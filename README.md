@@ -305,7 +305,7 @@ When reporting a bug, include:
 
 ## License
 
-© 2026 Nightmare in Cassmoor Team. All rights reserved.
+© 2026 SarahUniverse All rights reserved.
 Built with [Roblox Studio](https://create.roblox.com/). Roblox is a trademark of Roblox Corporation.
 
 ---
