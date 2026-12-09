@@ -1,26 +1,313 @@
-# Nightmare-in-Cassville
+# 🎄 Nightmare in Cassville
 
-Roblox game
+> *It was supposed to be a quiet Christmas. Then Logan opened the book.*
 
-Team:
-| Name | Role(s) |
-| --- | --- |
-| Logan | Product Owner & Tester |
-| Declan | Product Owner & Tester |
-| Sarah | Software Developer |
+![Platform](https://img.shields.io/badge/platform-Roblox-000000?style=flat-square)
+![Engine](https://img.shields.io/badge/engine-Roblox%20Studio-00A2FF?style=flat-square)
+![Language](https://img.shields.io/badge/language-Luau-2C2D72?style=flat-square)
+![Genre](https://img.shields.io/badge/genre-Holiday%20Horror%20%2F%20Adventure-8B0000?style=flat-square)
+![Status](https://img.shields.io/badge/status-Pre--Production-orange?style=flat-square)
 
-Requirements:
-- Ritual scene
-- menu
-- need to find a lighter, tiny but not that tiny
-- Ritual - have to do a ritual
-- Find candles
-- Pillow of (mommy?) to lure him
-- evil spirits
-- underworld
-- throw the lighter at it
-- Logan finds a strange book (book is black)
-- Evil reindeer & evil santa
-- Christmas
-- Logan & Declan are main characters
-- sound effects
+---
+
+## Table of Contents
+
+1. [Overview](#overview)
+2. [Story Premise](#story-premise)
+3. [Team](#team)
+4. [Core Gameplay Loop](#core-gameplay-loop)
+5. [Requirements](#requirements)
+6. [Characters](#characters)
+7. [Key Items](#key-items)
+8. [Locations](#locations)
+9. [Open Questions](#open-questions)
+10. [Project Structure](#project-structure)
+11. [Getting Started](#getting-started)
+12. [Development Workflow](#development-workflow)
+13. [Testing](#testing)
+14. [Roadmap](#roadmap)
+15. [License](#license)
+
+---
+
+## Overview
+
+**Nightmare in Cassville** is a Christmas-themed horror adventure game built on Roblox. Players take on the roles of **Logan** and **Declan**, two kids whose holiday turns sinister after the discovery of a mysterious black book. To save Cassville, they must search the town for ritual components, survive encounters with evil spirits, and confront a corrupted Santa and his reindeer, ultimately descending into the underworld to end the nightmare.
+
+| Attribute       | Detail                                      |
+| --------------- | ------------------------------------------- |
+| Platform        | Roblox (PC, Mobile, Console)                |
+| Genre           | Holiday Horror / Puzzle Adventure           |
+| Perspective     | Third-person (default Roblox camera)        |
+| Player Count    | 1–2 players (co-op as Logan & Declan) — *TBC* |
+| Setting         | The town of Cassville, Christmas Eve        |
+| Target Audience | All ages; spooky, not gory                  |
+
+---
+
+## Story Premise
+
+On Christmas Eve in the quiet town of Cassville, Logan stumbles across a **strange black book**. Opening it awakens something that should have stayed buried: **Evil Santa** and his **Evil Reindeer** rise, and **evil spirits** begin to haunt the town.
+
+The book holds the only way to stop them: a **ritual**. Logan and Declan must gather **candles**, track down a **lighter**, and use a **pillow** as a lure to draw the enemy into the ritual circle. In the final confrontation, they must **throw the lighter** to seal the darkness back into the **underworld** before Christmas morning.
+
+> ⚠️ *Narrative is in draft. Story beats are subject to change following Product Owner review.*
+
+---
+
+## Team
+
+| Name   | Role(s)                   | Responsibilities                                                       |
+| ------ | ------------------------- | ---------------------------------------------------------------------- |
+| Logan  | Product Owner & Tester    | Defines features and story, prioritises backlog, playtests builds      |
+| Declan | Product Owner & Tester    | Defines features and story, prioritises backlog, playtests builds      |
+| Sarah  | Software Developer        | Implementation, scripting (Luau), world building, technical direction  |
+
+---
+
+## Core Gameplay Loop
+
+```
+ ┌──────────────┐     ┌───────────────┐     ┌────────────────┐
+ │   Explore    │ ──▶ │  Find Items   │ ──▶ │ Avoid / Escape │
+ │   Cassville  │     │ (candles etc.)│     │  Evil Spirits  │
+ └──────────────┘     └───────────────┘     └────────────────┘
+        ▲                                            │
+        │                                            ▼
+ ┌──────────────┐     ┌───────────────┐     ┌────────────────┐
+ │  Next Area / │ ◀── │  Perform the  │ ◀── │  Lure the      │
+ │  Underworld  │     │    Ritual     │     │  Enemy (Pillow)│
+ └──────────────┘     └───────────────┘     └────────────────┘
+```
+
+1. **Explore** Cassville and uncover clues from the black book.
+2. **Collect** ritual components: candles, the lighter, and the lure pillow.
+3. **Survive** encounters with evil spirits, Evil Santa, and the Evil Reindeer.
+4. **Lure** the enemy into position using the pillow.
+5. **Perform** the ritual and **throw the lighter** to complete it.
+6. **Descend** to the underworld for the final act.
+
+---
+
+## Requirements
+
+Requirements are prioritised using the **MoSCoW** method: **M**ust have, **S**hould have, **C**ould have, **W**on't have (this release).
+
+### Functional Requirements
+
+| ID    | Requirement                                                                 | Priority | Status      |
+| ----- | --------------------------------------------------------------------------- | -------- | ----------- |
+| FR-01 | Main menu (Play, Settings, Credits, Quit)                                   | Must     | 🔲 Backlog  |
+| FR-02 | Logan and Declan as playable main characters                                | Must     | 🔲 Backlog  |
+| FR-03 | Opening event: Logan discovers the strange black book                       | Must     | 🔲 Backlog  |
+| FR-04 | Collectible candles placed throughout the map                               | Must     | 🔲 Backlog  |
+| FR-05 | Findable lighter (small but clearly visible; must not be frustrating to locate) | Must | 🔲 Backlog  |
+| FR-06 | Pillow item used to lure the enemy                                          | Must     | 🔲 Backlog  |
+| FR-07 | Ritual scene requiring all collected items to complete                      | Must     | 🔲 Backlog  |
+| FR-08 | Throwable lighter mechanic used during the ritual                           | Must     | 🔲 Backlog  |
+| FR-09 | Evil Santa enemy with AI behaviour                                          | Must     | 🔲 Backlog  |
+| FR-10 | Evil Reindeer enemies with AI behaviour                                     | Must     | 🔲 Backlog  |
+| FR-11 | Evil spirit enemies roaming the world                                       | Should   | 🔲 Backlog  |
+| FR-12 | Underworld level / zone                                                     | Should   | 🔲 Backlog  |
+
+### Non-Functional Requirements
+
+| ID     | Requirement                                                             | Priority | Status     |
+| ------ | ----------------------------------------------------------------------- | -------- | ---------- |
+| NFR-01 | Christmas theme across environment, lighting, and UI                    | Must     | 🔲 Backlog |
+| NFR-02 | Sound effects for items, enemies, ambience, and ritual                  | Must     | 🔲 Backlog |
+| NFR-03 | Spooky but age-appropriate tone (no gore)                               | Must     | 🔲 Backlog |
+| NFR-04 | Stable performance on mobile devices (target 30+ FPS)                   | Should   | 🔲 Backlog |
+| NFR-05 | Compliance with Roblox Community Standards and experience guidelines    | Must     | 🔲 Backlog |
+
+**Status Legend:** 🔲 Backlog · 🟡 In Progress · 🧪 In Testing · ✅ Done
+
+---
+
+## Characters
+
+### Playable
+
+| Character  | Description                                                                 |
+| ---------- | --------------------------------------------------------------------------- |
+| **Logan**  | Main character. Finds the strange black book that sets the story in motion. |
+| **Declan** | Main character. Logan's partner in stopping the nightmare.                  |
+
+### Antagonists
+
+| Character          | Description                                                       |
+| ------------------ | ----------------------------------------------------------------- |
+| **Evil Santa**     | A corrupted version of Santa Claus and the primary antagonist.    |
+| **Evil Reindeer**  | Santa's twisted herd; hunts the players around Cassville.         |
+| **Evil Spirits**   | Spectral entities released by the book; haunt the town and underworld. |
+
+---
+
+## Key Items
+
+| Item                   | Purpose                                     | Design Notes                                               |
+| ---------------------- | ------------------------------------------- | ---------------------------------------------------------- |
+| 📕 **Black Book**      | Story trigger; contains ritual instructions | All-black cover; strange and ominous appearance            |
+| 🕯️ **Candles**         | Required ritual component                   | Quantity TBD; scattered across the map                     |
+| 🔥 **Lighter**         | Lights the ritual; thrown in the finale     | Small, but not so small players can't find it              |
+| 🛏️ **Pillow**          | Lure for the enemy                          | Ownership/story significance to be confirmed (see below)   |
+
+---
+
+## Locations
+
+| Location         | Description                                                       |
+| ---------------- | ----------------------------------------------------------------- |
+| **Cassville**    | Snow-covered Christmas town; primary exploration area.           |
+| **Ritual Site**  | Location where the ritual scene takes place.                     |
+| **Underworld**   | Dark realm beneath Cassville; setting for the final act.         |
+
+---
+
+## Open Questions
+
+The following items need a decision from the Product Owners before implementation:
+
+- [ ] **Pillow lure:** Whose pillow is it, and who is it luring? *(Original note: "Pillow of (mommy?) to lure him.")*
+- [ ] **Lighter throw target:** What exactly is the lighter thrown at (Evil Santa, the ritual circle, the book)?
+- [ ] **Candle count:** How many candles are needed to complete the ritual?
+- [ ] **Underworld timing:** Is the underworld the final level, or do players visit it mid-game?
+- [ ] **Multiplayer:** Single-player with character switching, or two-player co-op?
+- [ ] **Fail state:** What happens if an enemy catches the player?
+
+---
+
+## Project Structure
+
+Recommended layout for the Roblox place (mirrored in the repository if using [Rojo](https://rojo.space/)):
+
+```
+NightmareInCassville/
+├── src/
+│   ├── ReplicatedStorage/
+│   │   ├── Modules/          # Shared modules (item definitions, config)
+│   │   └── Assets/           # Models, sounds, animations
+│   ├── ServerScriptService/
+│   │   ├── GameManager.server.luau
+│   │   ├── RitualSystem.server.luau
+│   │   └── EnemyAI/          # Evil Santa, Reindeer, Spirits
+│   ├── StarterPlayer/
+│   │   └── StarterPlayerScripts/
+│   │       ├── InventoryController.client.luau
+│   │       └── ThrowController.client.luau
+│   ├── StarterGui/
+│   │   └── MainMenu/         # Menu UI
+│   └── Workspace/
+│       ├── Cassville/
+│       ├── RitualSite/
+│       └── Underworld/
+├── docs/                     # Design notes, story drafts, concept art
+├── default.project.json      # Rojo project file
+└── README.md
+```
+
+---
+
+## Getting Started
+
+### Prerequisites
+
+- [Roblox Studio](https://create.roblox.com/) (latest version)
+- A Roblox account with access to the team's Group / Place
+- *(Optional)* [Rojo](https://rojo.space/) and [VS Code](https://code.visualstudio.com/) for file-based development
+
+### Running the Game Locally
+
+1. Open **Roblox Studio** and sign in.
+2. Open the **Nightmare in Cassville** place from the team's Group.
+3. Press **Play** (`F5`) to test as a single player, or use **Test → Start** with 2 players for co-op testing.
+
+### Using Rojo (Optional)
+
+```bash
+git clone <repository-url>
+cd NightmareInCassville
+rojo serve
+```
+
+Then connect from the Rojo plugin inside Roblox Studio.
+
+---
+
+## Development Workflow
+
+| Branch          | Purpose                                      |
+| --------------- | -------------------------------------------- |
+| `main`          | Stable, playable builds only                 |
+| `develop`       | Integration branch for completed features    |
+| `feature/<name>`| Individual features (e.g. `feature/ritual-system`) |
+| `fix/<name>`    | Bug fixes                                    |
+
+**Process**
+
+1. Product Owners add or update items in the backlog.
+2. Developer picks up an item and works on a `feature/` branch.
+3. Feature is merged to `develop` and handed to testers.
+4. Once accepted by the Product Owners, `develop` is merged to `main`.
+
+**Commit Message Convention**
+
+```
+feat: add candle pickup system
+fix: lighter no longer falls through floor
+chore: update sound assets
+```
+
+---
+
+## Testing
+
+Playtesting is led by the Product Owners, **Logan** and **Declan**.
+
+### Test Checklist (per build)
+
+- [ ] Main menu loads and all buttons work
+- [ ] Black book can be found and triggers the story
+- [ ] All candles can be collected
+- [ ] Lighter can be found without excessive difficulty
+- [ ] Pillow lure attracts the enemy as intended
+- [ ] Ritual completes only when all items are collected
+- [ ] Lighter can be thrown and hits its target
+- [ ] Evil Santa, Reindeer, and spirits behave correctly
+- [ ] Sound effects play at the correct moments
+- [ ] No players fall through the map or get stuck
+
+### Bug Reports
+
+When reporting a bug, include:
+
+- **What happened**
+- **What you expected to happen**
+- **Steps to make it happen again**
+- **Device used** (PC, tablet, phone, console)
+
+---
+
+## Roadmap
+
+| Milestone | Goal                                                      | Status     |
+| --------- | --------------------------------------------------------- | ---------- |
+| **M0**    | Pre-production: story, requirements, open questions       | 🟡 Active  |
+| **M1**    | Greybox Cassville map + main menu                         | 🔲 Planned |
+| **M2**    | Item system: book, candles, lighter, pillow               | 🔲 Planned |
+| **M3**    | Enemy AI: Evil Santa, Reindeer, spirits                   | 🔲 Planned |
+| **M4**    | Ritual scene + lighter throw mechanic                     | 🔲 Planned |
+| **M5**    | Underworld level                                          | 🔲 Planned |
+| **M6**    | Sound design, lighting, Christmas polish                  | 🔲 Planned |
+| **M7**    | Playtest, bug fixing, and public release                  | 🔲 Planned |
+
+---
+
+## License
+
+© 2026 SarahUniverse. All rights reserved.
+Built with [Roblox Studio](https://create.roblox.com/). Roblox is a trademark of Roblox Corporation.
+
+---
+
+<p align="center"><i>Made with ❤️ (and a little fear) by Logan, Declan & Sarah</i></p>
