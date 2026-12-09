@@ -1,0 +1,640 @@
+# 🛠️ Nightmare in Cassmoor — Implementation Plan
+
+> Step-by-step technical plan for building **Nightmare in Cassmoor** from an empty Roblox place to a published experience.
+
+![Phase](https://img.shields.io/badge/phase-Pre--Production-orange?style=flat-square)
+![Engine](https://img.shields.io/badge/engine-Roblox%20Studio-00A2FF?style=flat-square)
+![Language](https://img.shields.io/badge/language-Luau-2C2D72?style=flat-square)
+
+---
+
+## Table of Contents
+
+- [How to Use This Plan](#how-to-use-this-plan)
+- [Architecture Overview](#architecture-overview)
+- [Step 0 — Project Setup](#step-0--project-setup)
+- [Step 1 — Greybox Cassmoor](#step-1--greybox-cassmoor)
+- [Step 2 — Main Menu](#step-2--main-menu)
+- [Step 3 — Characters (Logan & Declan)](#step-3--characters-logan--declan)
+- [Step 4 — Item & Inventory System](#step-4--item--inventory-system)
+- [Step 5 — The Black Book (Story Trigger)](#step-5--the-black-book-story-trigger)
+- [Step 6 — Enemy AI](#step-6--enemy-ai)
+- [Step 7 — Pillow Lure Mechanic](#step-7--pillow-lure-mechanic)
+- [Step 8 — Lighter Throw Mechanic](#step-8--lighter-throw-mechanic)
+- [Step 9 — Ritual Scene](#step-9--ritual-scene)
+- [Step 10 — The Underworld](#step-10--the-underworld)
+- [Step 11 — Christmas Atmosphere & Sound](#step-11--christmas-atmosphere--sound)
+- [Step 12 — Game Icon & Thumbnails](#step-12--game-icon--thumbnails)
+- [Step 13 — Testing & Polish](#step-13--testing--polish)
+- [Step 14 — Publishing](#step-14--publishing)
+- [Dependency Map](#dependency-map)
+
+---
+
+## How to Use This Plan
+
+Each step contains:
+
+| Section               | Meaning                                                       |
+| --------------------- | ------------------------------------------------------------- |
+| **Goal**              | What the step delivers                                        |
+| **Owner**             | Who leads it (PO = Product Owners Logan & Declan, Dev = Sarah) |
+| **Requirements**      | Linked IDs from the main [README](README.md#requirements)     |
+| **Tasks**             | Checklist of work to complete                                 |
+| **Technical Notes**   | Services, patterns and sample code                            |
+| **Definition of Done**| Conditions that must be true before the step is closed        |
+
+Steps should be completed roughly in order; see the [Dependency Map](#dependency-map) for what can run in parallel.
+
+---
+
+## Architecture Overview
+
+The game follows a **server-authoritative** model: the server owns game state (inventory, ritual progress, enemies), and clients only handle input, UI and visual effects. Clients talk to the server through `RemoteEvent`s stored in `ReplicatedStorage.Remotes`.
+
+```
+┌─────────────────────────── CLIENT ───────────────────────────┐
+│  MainMenu UI · HUD / Inventory UI · ThrowController · Camera │
+└───────────────────────────┬──────────────────────────────────┘
+                            │ RemoteEvents (validated on server)
+┌───────────────────────────▼────── SERVER ────────────────────┐
+│  GameManager ── Inventory ── RitualSystem ── EnemyAI         │
+│        │                                         │           │
+│   StoryEvents (book, cutscenes)          LureSystem (pillow) │
+└──────────────────────────────────────────────────────────────┘
+                            │
+              ReplicatedStorage.Modules.ItemConfig (shared)
+```
+
+**Golden rule:** never trust the client. Any request from a client ("I picked up the lighter", "I threw the lighter") is checked on the server before it changes game state.
+
+---
+
+## Step 0 — Project Setup
+
+**Goal:** A shared, organised Roblox place that the whole team can open.
+**Owner:** Dev · **Requirements:** —
+
+### Tasks
+
+- [ ] Create a Roblox **Group** for the team and add Logan and Declan.
+- [ ] Create a new place in Roblox Studio (**Baseplate** template) and publish it to the Group.
+- [ ] Enable **Team Create** (*View → Collaborate*) so everyone can join sessions.
+- [ ] Create the folder structure below in the Explorer.
+- [ ] *(Optional)* Set up Git + Rojo for script version control.
+
+```
+ReplicatedStorage
+├── Modules/        ItemConfig, Constants
+├── Remotes/        RemoteEvents
+└── Assets/         Models, Sounds, Animations
+ServerScriptService
+├── GameManager
+├── Inventory
+├── RitualSystem
+├── LureSystem
+└── EnemyAI/
+StarterGui
+├── MainMenu
+└── HUD
+StarterPlayer/StarterPlayerScripts
+├── InventoryController
+└── ThrowController
+Workspace
+├── Cassmoor/
+├── RitualSite/
+└── Underworld/
+```
+
+### Definition of Done
+
+- All three team members can open the place in Studio at the same time.
+- Folder structure exists and is empty but named correctly.
+
+---
+
+## Step 1 — Greybox Cassmoor
+
+**Goal:** A rough, untextured version of the town so gameplay can be tested early.
+**Owner:** Dev (layout) · PO (design input) · **Requirements:** NFR-01
+
+### Tasks
+
+- [ ] **PO activity:** Logan and Declan invent and draw a paper map of a **made-up** Cassmoor showing houses, streets, the ritual site and where items might hide.
+- [ ] Block out the terrain and roads using simple Parts (grey, no detail).
+- [ ] Place blocky houses, including **the Main House** (the characters' home in the game) where the book is found.
+
+### 🔒 Privacy Rule: Cassmoor Is Fictional
+
+Because the game will be public, the map must **not** be based on where anyone on the team actually lives. When designing Cassmoor:
+
+- Don't recreate real homes, streets, schools, parks or neighbourhood layouts.
+- Don't use real addresses, street names, house numbers or recognisable local landmarks or businesses.
+- Don't model the inside of anyone's real house (room layout, belongings, family photos).
+- Mix ideas from movies, books and imagination instead. A good test: *someone who knows the team shouldn't be able to recognise any place in the game.*
+- [ ] Mark the **Ritual Site** location (e.g. town square, frozen lake, or forest clearing).
+- [ ] Add map boundaries (invisible walls) so players can't leave the play area.
+- [ ] Place `SpawnLocation`s and **checkpoints**.
+
+### Technical Notes
+
+- Keep the greybox in `Workspace.Cassmoor.Greybox` so it can be swapped for detailed models later.
+- Aim for a map that takes about **2–3 minutes** to cross on foot; bigger maps make item-hunting tiresome.
+
+### Definition of Done
+
+- Players can walk from spawn to every key location without getting stuck.
+- POs have walked the map and approved the layout.
+
+---
+
+## Step 2 — Main Menu
+
+**Goal:** A title screen shown before gameplay starts.
+**Owner:** Dev · **Requirements:** FR-01
+
+### Tasks
+
+- [ ] Create `StarterGui.MainMenu` (`ScreenGui`, `IgnoreGuiInset = true`).
+- [ ] Add title text/logo **"Nightmare in Cassmoor"**.
+- [ ] Add buttons: **Play**, **Settings** (volume), **Credits**.
+- [ ] Point the camera at a spooky scene behind the menu (e.g. the Main House at night).
+- [ ] Hide the menu and return camera control when **Play** is pressed.
+- [ ] Credits screen lists Logan, Declan & Sarah with their roles.
+
+### Technical Notes
+
+```lua
+-- StarterGui/MainMenu/MenuController (LocalScript)
+local Players = game:GetService("Players")
+local camera = workspace.CurrentCamera
+local menu = script.Parent
+
+camera.CameraType = Enum.CameraType.Scriptable
+camera.CFrame = workspace.Cassmoor.MenuCameraPoint.CFrame
+
+menu.PlayButton.Activated:Connect(function()
+	menu.Enabled = false
+	camera.CameraType = Enum.CameraType.Custom
+end)
+```
+
+> Roblox does not allow a "Quit" button that closes the app, so no Quit button is needed.
+
+### Definition of Done
+
+- Menu appears on join, all buttons work, and works on PC and mobile screen sizes.
+
+---
+
+## Step 3 — Characters (Logan & Declan)
+
+**Goal:** Players can play as Logan or Declan.
+**Owner:** Dev · PO (look and feel) · **Requirements:** FR-02
+
+### Tasks
+
+- [ ] **PO decision:** single-player with character choice, or two-player co-op? *(See README Open Questions.)*
+- [ ] **PO activity:** describe or draw each character's outfit (colours, hat, jacket).
+- [ ] Build each character as a `StarterCharacter` or apply outfits with `HumanoidDescription`.
+- [ ] Add a character select screen after **Play** (if single-player).
+- [ ] Show the character's name above their head.
+
+### Technical Notes
+
+```lua
+-- Server: apply an outfit when the character spawns
+local function applyOutfit(player, characterName)
+	local description = Instance.new("HumanoidDescription")
+	-- Set Shirt, Pants, HatAccessory, etc. from a config table
+	player:LoadCharacterWithHumanoidDescription(description)
+end
+```
+
+### Definition of Done
+
+- Both characters are selectable/playable and visually distinct.
+
+---
+
+## Step 4 — Item & Inventory System
+
+**Goal:** Players can find and collect the black book, candles, lighter and pillow.
+**Owner:** Dev · **Requirements:** FR-04, FR-05, FR-06
+
+### Tasks
+
+- [ ] Create `ReplicatedStorage.Modules.ItemConfig` defining every item.
+- [ ] Build item models: candle, lighter, pillow, black book.
+- [ ] Tag every collectible with **CollectionService** tag `Pickup` and set attribute `ItemId`.
+- [ ] Add a `ProximityPrompt` to each item ("Pick up").
+- [ ] Server-side inventory that tracks what each player (or the team) has collected.
+- [ ] HUD showing collected items, e.g. **🕯️ Candles 3/5**, **🔥 Lighter ✓**.
+- [ ] Play a pickup sound and small sparkle effect.
+- [ ] **Lighter tuning:** small, but with a faint glow or flicker so it can be spotted. Playtest until it is *"tiny but not that tiny."*
+
+### Technical Notes
+
+```lua
+-- ReplicatedStorage/Modules/ItemConfig (ModuleScript)
+return {
+	BlackBook = { DisplayName = "Strange Black Book", Required = 1 },
+	Candle    = { DisplayName = "Candle",             Required = 5 },
+	Lighter   = { DisplayName = "Lighter",            Required = 1 },
+	Pillow    = { DisplayName = "Pillow",             Required = 1 },
+}
+```
+
+```lua
+-- ServerScriptService/Inventory (Script)
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local InventoryChanged = ReplicatedStorage.Remotes.InventoryChanged
+
+local inventories = {} -- [player] = { Candle = 2, ... }
+
+local function addItem(player, itemId)
+	local inv = inventories[player] or {}
+	inv[itemId] = (inv[itemId] or 0) + 1
+	inventories[player] = inv
+	InventoryChanged:FireClient(player, inv)
+end
+
+local function setupPickup(item)
+	local prompt = item:FindFirstChildWhichIsA("ProximityPrompt", true)
+	prompt.Triggered:Connect(function(player)
+		addItem(player, item:GetAttribute("ItemId"))
+		item:Destroy()
+	end)
+end
+
+for _, item in CollectionService:GetTagged("Pickup") do
+	setupPickup(item)
+end
+CollectionService:GetInstanceAddedSignal("Pickup"):Connect(setupPickup)
+```
+
+### Definition of Done
+
+- Every item can be collected exactly once, the HUD updates correctly, and testers can find the lighter in under ~5 minutes on average.
+
+---
+
+## Step 5 — The Black Book (Story Trigger)
+
+**Goal:** Logan finds the strange black book, which starts the nightmare.
+**Owner:** Dev · PO (story) · **Requirements:** FR-03
+
+### Tasks
+
+- [ ] **PO activity:** write the words inside the book (ritual instructions, warning message).
+- [ ] Model the book: **all black**, with subtle glowing symbols.
+- [ ] Place it in the Main House.
+- [ ] On pickup, play a short **cutscene**: lights flicker, snow turns red/dark, a distant sleigh bell rings, Evil Santa's laugh.
+- [ ] Show the book's pages as a UI panel the player can reopen (acts as the **quest log**).
+- [ ] Unlock the rest of the game (enemies spawn, other items become collectable).
+
+### Technical Notes
+
+- Use `TweenService` to move the camera between preset `CFrame` points for the cutscene.
+- Use a `BoolValue` or attribute `workspace:SetAttribute("NightmareStarted", true)` so other systems know the story has begun.
+
+### Definition of Done
+
+- Cutscene plays once, can't be skipped into a broken state, and the book UI shows current objectives.
+
+---
+
+## Step 6 — Enemy AI
+
+**Goal:** Evil Santa, Evil Reindeer and evil spirits hunt the players.
+**Owner:** Dev · **Requirements:** FR-09, FR-10, FR-11
+
+### Tasks
+
+- [ ] Build enemy models (rigged so they can animate).
+- [ ] Create a shared AI state machine: **Patrol → Chase → Lured → Return**.
+- [ ] Use `PathfindingService` to navigate around buildings.
+- [ ] **Evil Reindeer:** fast, patrol streets, lose interest quickly.
+- [ ] **Evil Santa:** slower, smarter, always roughly tracks the player. Main threat.
+- [ ] **Evil spirits:** float through walls, appear and fade near the player, mostly for scares.
+- [ ] Catch behaviour: screen fades to black, player respawns at last checkpoint (no gore).
+- [ ] Add warning cues: sleigh bells for Santa, hoof stomps for reindeer.
+
+### Technical Notes
+
+```lua
+-- ServerScriptService/EnemyAI/EnemyBrain (ModuleScript, simplified)
+local PathfindingService = game:GetService("PathfindingService")
+
+local function moveTo(humanoid, root, targetPosition)
+	local path = PathfindingService:CreatePath({ AgentRadius = 3, AgentHeight = 6 })
+	local ok = pcall(function()
+		path:ComputeAsync(root.Position, targetPosition)
+	end)
+	if not ok or path.Status ~= Enum.PathStatus.Success then return end
+
+	for _, waypoint in path:GetWaypoints() do
+		if waypoint.Action == Enum.PathWaypointAction.Jump then
+			humanoid.Jump = true
+		end
+		humanoid:MoveTo(waypoint.Position)
+		humanoid.MoveToFinished:Wait()
+	end
+end
+```
+
+- Re-compute the path every ~0.5 s while chasing; don't recompute every frame.
+- Set enemy `HumanoidRootPart:SetNetworkOwner(nil)` so the server controls movement smoothly.
+
+### Definition of Done
+
+- Enemies navigate the whole map without getting stuck, chases feel scary but escapable, and POs agree the difficulty is fair.
+
+---
+
+## Step 7 — Pillow Lure Mechanic
+
+**Goal:** Players place the pillow to draw an enemy to a chosen spot.
+**Owner:** Dev · PO (story) · **Requirements:** FR-06
+
+### Tasks
+
+- [ ] **PO decision:** whose pillow is it, and which enemy does it lure? *(README Open Question.)*
+- [ ] Allow the player to **place** the pillow (press a key/button while holding it).
+- [ ] While placed, the target enemy switches to the **Lured** state and walks to it.
+- [ ] Lure lasts a set time (e.g. 20 seconds) or until the ritual triggers.
+- [ ] Add a visual cue (soft glow, floating particles) and a sound to show it's working.
+
+### Technical Notes
+
+```lua
+-- LureSystem: publish the lure position for the AI to read
+workspace:SetAttribute("LurePosition", pillow.Position)
+task.delay(20, function()
+	workspace:SetAttribute("LurePosition", nil)
+end)
+```
+
+The AI checks `workspace:GetAttribute("LurePosition")` each tick and prioritises it over chasing players.
+
+### Definition of Done
+
+- Placing the pillow reliably pulls the enemy into the ritual circle.
+
+---
+
+## Step 8 — Lighter Throw Mechanic
+
+**Goal:** Players throw the lighter at the target to complete the ritual.
+**Owner:** Dev · **Requirements:** FR-08
+
+### Tasks
+
+- [ ] **PO decision:** what is the lighter thrown at? *(README Open Question.)*
+- [ ] Add a throw input: mouse click (PC), on-screen button (mobile), trigger (console) using `ContextActionService`.
+- [ ] Show a simple aiming arc or crosshair.
+- [ ] Server spawns the thrown lighter and launches it with physics.
+- [ ] Detect a hit on the target (tagged `RitualTarget`) and fire the ritual finale.
+- [ ] On a miss, the lighter lands and can be picked up again (no soft-lock).
+
+### Technical Notes
+
+```lua
+-- ServerScriptService (server side of the throw)
+local ThrowLighter = game.ReplicatedStorage.Remotes.ThrowLighter
+local THROW_SPEED = 60
+
+ThrowLighter.OnServerEvent:Connect(function(player, direction)
+	-- Validate input from the client
+	if typeof(direction) ~= "Vector3" then return end
+	if not Inventory.Has(player, "Lighter") then return end
+	direction = direction.Unit
+
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if not root then return end
+
+	Inventory.Remove(player, "Lighter")
+	local lighter = ReplicatedStorage.Assets.ThrownLighter:Clone()
+	lighter.Position = root.Position + direction * 3 + Vector3.new(0, 2, 0)
+	lighter.Parent = workspace
+	lighter.AssemblyLinearVelocity = direction * THROW_SPEED + Vector3.new(0, 20, 0)
+end)
+```
+
+### Definition of Done
+
+- Throwing works on PC, mobile and console; hits register reliably; misses can be retried.
+
+---
+
+## Step 9 — Ritual Scene
+
+**Goal:** The climactic ritual that ties every mechanic together.
+**Owner:** Dev · PO (story & staging) · **Requirements:** FR-07
+
+### Tasks
+
+- [ ] Build the ritual site: circle on the ground, candle stands, the book on a pedestal.
+- [ ] **Phase 1 — Prepare:** place all candles on the stands (ProximityPrompt per stand).
+- [ ] **Phase 2 — Light:** use the lighter to light each candle.
+- [ ] **Phase 3 — Lure:** place the pillow to draw the enemy into the circle.
+- [ ] **Phase 4 — Finish:** throw the lighter at the target to complete the ritual.
+- [ ] Ritual can't start until all required items are collected (book shows what's missing).
+- [ ] Finale effects: flash of light, wind, enemy dragged down/vanishes, portal opens to the underworld.
+
+### Technical Notes
+
+- Implement the ritual as a server-side state machine in `RitualSystem`:
+
+```
+Locked → Preparing → Lit → Luring → Complete
+```
+
+- Each phase change fires a `RemoteEvent` so clients can play effects and update the book UI.
+
+### Definition of Done
+
+- The ritual can be completed start-to-finish in every playtest, and cannot break if players do steps in the wrong order.
+
+---
+
+## Step 10 — The Underworld
+
+**Goal:** A dark final area beneath Cassmoor.
+**Owner:** Dev · PO (design) · **Requirements:** FR-12
+
+### Tasks
+
+- [ ] **PO decision:** is the underworld the final level or visited mid-game?
+- [ ] **PO activity:** describe what the underworld looks like (frozen caves? broken toys? upside-down Christmas trees?).
+- [ ] Build the area in `Workspace.Underworld` far below the map (or as a separate place).
+- [ ] Teleport players in when the ritual portal opens.
+- [ ] Add a final objective/escape sequence and an **ending scene** (Christmas morning, everything back to normal).
+
+### Technical Notes
+
+- **Same place (recommended to start):** move characters with `character:PivotTo(spawn.CFrame)`. Simpler and no loading screen.
+- **Separate place:** use `TeleportService:TeleportAsync()` if the underworld becomes large.
+
+### Definition of Done
+
+- Players can enter, complete, and exit the underworld and see the ending.
+
+---
+
+## Step 11 — Christmas Atmosphere & Sound
+
+**Goal:** Replace the greybox with a cosy-but-creepy Christmas town and full audio.
+**Owner:** Dev · PO (feedback) · **Requirements:** NFR-01, NFR-02, NFR-03
+
+### Tasks
+
+**Visuals**
+- [ ] Swap greybox parts for detailed houses, fences, lamp posts, Christmas trees.
+- [ ] Snowfall using `ParticleEmitter`s attached to the camera area.
+- [ ] Night lighting: `Lighting.ClockTime ≈ 0`, `Atmosphere` with fog, coloured Christmas lights.
+- [ ] After the book is found, shift lighting to colder, darker tones.
+
+**Audio**
+- [ ] Ambient wind and distant bells.
+- [ ] Footsteps on snow.
+- [ ] Item pickup sounds.
+- [ ] Enemy sounds (sleigh bells, hooves, spirit whispers, Evil Santa laugh).
+- [ ] Ritual sounds (candle ignite, rumble, portal).
+- [ ] Menu music and a creepy music-box version of a public-domain carol.
+- [ ] Group sounds into `SoundGroup`s (Music, SFX, Ambience) so the Settings menu can control volume.
+
+### Technical Notes
+
+- Only use audio you own or that is free to use in the **Creator Store**, or that is in the public domain. Don't upload copyrighted songs.
+- Keep it **spooky, not gory** (NFR-03): scares come from sound, darkness, and surprise.
+
+### Definition of Done
+
+- POs confirm the game "feels like Christmas but scary," and there are no missing or overly loud sounds.
+
+---
+
+## Step 12 — Game Icon & Thumbnails
+
+**Goal:** Create the experience icon and thumbnails shown on the Roblox website and app.
+**Owner:** PO (concepts) · Dev (final asset & upload) · **Requirements:** —
+
+The **icon** is the first thing players see in search results and on the home page, so it has a big impact on whether people click.
+
+### Specifications
+
+| Asset       | Size                     | Format       | Notes                                             |
+| ----------- | ------------------------ | ------------ | ------------------------------------------------- |
+| Icon        | **512 × 512 px** (square) | PNG or JPG   | Shown small and with rounded corners; keep subject centred |
+| Thumbnails  | **1920 × 1080 px** (16:9) | PNG or JPG   | Up to 10; shown on the experience page            |
+
+> Check the current [Roblox Creator Documentation](https://create.roblox.com/docs) for the latest sizes and rules before uploading, as they can change.
+
+### Tasks
+
+**1. Concept (Logan & Declan)**
+- [ ] Each PO sketches **2–3 icon ideas** on paper.
+- [ ] Team votes on a favourite. Suggested directions:
+  - Evil Santa silhouette with glowing red eyes against a snowy night
+  - The black book lit by a single candle
+  - An evil reindeer peering through a frosted window
+
+**2. Stage the shot in Studio (Sarah)**
+- [ ] Build a small "photo set" scene with the characters/enemies posed.
+- [ ] Turn on dramatic lighting (one strong light source, dark background).
+- [ ] Hide the UI and capture a high-resolution screenshot.
+
+**3. Edit the image**
+- [ ] Open the screenshot in an image editor (free options: **Photopea**, **GIMP**, **Krita**, **Canva**).
+- [ ] Crop to **512 × 512**, keep the main subject in the centre ~80%.
+- [ ] Boost contrast and colour so it pops at small sizes (red, white and dark blue work well).
+- [ ] Optional: add a short title. Avoid small text, since it becomes unreadable at icon size.
+- [ ] Test by shrinking it to ~100 px. Can you still tell what it is?
+
+**4. Thumbnails**
+- [ ] Capture 3–5 gameplay shots at **1920 × 1080**: the town, the ritual, an enemy chase, the underworld.
+
+**5. Upload**
+- [ ] In Roblox Studio, open **Home → Game Settings → Basic Info**.
+- [ ] Upload the icon and thumbnails, then **Save**.
+- [ ] Wait for moderation approval (images show as pending until reviewed).
+
+### Content Rules
+
+- Don't use the Roblox logo or other games' characters/logos.
+- Don't use copyrighted art or images from the internet. Use only your own screenshots and drawings.
+- Don't use real photos of the team, their homes or their town; use in-game screenshots only.
+- Keep it spooky but within Roblox Community Standards (no blood or gore).
+- The icon must honestly represent the game.
+
+### Definition of Done
+
+- Icon and at least 3 thumbnails are approved by moderation and look clear on both phone and PC.
+
+---
+
+## Step 13 — Testing & Polish
+
+**Goal:** A stable, fun, bug-free build.
+**Owner:** PO (testing) · Dev (fixes) · **Requirements:** NFR-04, NFR-05
+
+### Tasks
+
+- [ ] Run the full test checklist from the [README](README.md#testing) on every build.
+- [ ] Test on **PC, phone and tablet** (and console if available).
+- [ ] Use Studio's **Test → Start (2 players)** for multiplayer bugs.
+- [ ] Use the **MicroProfiler** (`Ctrl+F6`) to find frame-rate drops; target 30+ FPS on mobile.
+- [ ] Track bugs in a simple list or GitHub Issues with labels: `bug`, `polish`, `blocker`.
+- [ ] Hold a **friends & family playtest** and collect feedback.
+
+### Definition of Done
+
+- No open `blocker` bugs, game completes start-to-finish on all target devices.
+
+---
+
+## Step 14 — Publishing
+
+**Goal:** Release Nightmare in Cassmoor to the public.
+**Owner:** Dev · PO (final sign-off)
+
+### Tasks
+
+- [ ] Fill in the experience **description** (use the repository About text).
+- [ ] Complete the **Maturity & Compliance questionnaire** on the Creator Dashboard (required for horror themes).
+- [ ] Set genre and supported devices.
+- [ ] Final playthrough sign-off from Logan and Declan.
+- [ ] **File → Publish to Roblox**, then set the experience to **Public**.
+- [ ] Tag the release in Git as `v1.0.0`.
+- [ ] 🎉 Celebrate with a team launch-night playthrough.
+
+### Definition of Done
+
+- The game is public, playable, and the team has played it together live.
+
+---
+
+## Dependency Map
+
+```
+Step 0 Setup
+   └─▶ Step 1 Greybox ─┬─▶ Step 2 Menu
+                       ├─▶ Step 3 Characters
+                       └─▶ Step 4 Items ─┬─▶ Step 5 Black Book
+                                         ├─▶ Step 6 Enemy AI ─▶ Step 7 Lure
+                                         └─▶ Step 8 Throw
+                         Steps 5 + 7 + 8 ─▶ Step 9 Ritual ─▶ Step 10 Underworld
+                                                                  │
+            Step 11 Atmosphere & Sound (can start after Step 1) ──┤
+            Step 12 Icon (concepts any time; final after Step 11) ┤
+                                                                  ▼
+                                         Step 13 Testing ─▶ Step 14 Publishing
+```
+
+**Can run in parallel:** icon concept sketches (Step 12) and story writing for the book (Step 5) can start on day one. These are great early tasks for the Product Owners.
+
+---
+
+<p align="center"><i>Nightmare in Cassmoor · Implementation Plan · Maintained by the Nightmare in Cassmoor Team</i></p>
