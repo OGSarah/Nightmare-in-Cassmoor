@@ -1,4 +1,4 @@
-# 🎄 Nightmare in Cassville
+# 🎄 Nightmare in Cassmoor
 
 > *It was supposed to be a quiet Christmas. Then Logan opened the book.*
 
@@ -32,7 +32,7 @@
 
 ## Overview
 
-**Nightmare in Cassville** is a Christmas-themed horror adventure game built on Roblox. Players take on the roles of **Logan** and **Declan**, two kids whose holiday turns sinister after the discovery of a mysterious black book. To save Cassville, they must search the town for ritual components, survive encounters with evil spirits, and confront a corrupted Santa and his reindeer, ultimately descending into the underworld to end the nightmare.
+**Nightmare in Cassmoor** is a Christmas-themed horror adventure game built on Roblox. Players take on the roles of **Logan** and **Declan**, two kids whose holiday turns sinister after the discovery of a mysterious black book. To save Cassmoor, they must search the town for ritual components, survive encounters with evil spirits, and confront a corrupted Santa and his reindeer, ultimately descending into the underworld to end the nightmare.
 
 | Attribute       | Detail                                      |
 | --------------- | ------------------------------------------- |
@@ -40,14 +40,14 @@
 | Genre           | Holiday Horror / Puzzle Adventure           |
 | Perspective     | Third-person (default Roblox camera)        |
 | Player Count    | 1–2 players (co-op as Logan & Declan) — *TBC* |
-| Setting         | The town of Cassville, Christmas Eve        |
+| Setting         | The town of Cassmoor, Christmas Eve        |
 | Target Audience | All ages; spooky, not gory                  |
 
 ---
 
 ## Story Premise
 
-On Christmas Eve in the quiet town of Cassville, Logan stumbles across a **strange black book**. Opening it awakens something that should have stayed buried: **Evil Santa** and his **Evil Reindeer** rise, and **evil spirits** begin to haunt the town.
+On Christmas Eve in the quiet town of Cassmoor, Logan stumbles across a **strange black book**. Opening it awakens something that should have stayed buried: **Evil Santa** and his **Evil Reindeer** rise, and **evil spirits** begin to haunt the town.
 
 The book holds the only way to stop them: a **ritual**. Logan and Declan must gather **candles**, track down a **lighter**, and use a **pillow** as a lure to draw the enemy into the ritual circle. In the final confrontation, they must **throw the lighter** to seal the darkness back into the **underworld** before Christmas morning.
 
@@ -70,7 +70,7 @@ The book holds the only way to stop them: a **ritual**. Logan and Declan must ga
 ```
  ┌──────────────┐     ┌───────────────┐     ┌────────────────┐
  │   Explore    │ ──▶ │  Find Items   │ ──▶ │ Avoid / Escape │
- │   Cassville  │     │ (candles etc.)│     │  Evil Spirits  │
+ │   Cassmoor  │     │ (candles etc.)│     │  Evil Spirits  │
  └──────────────┘     └───────────────┘     └────────────────┘
         ▲                                            │
         │                                            ▼
@@ -80,7 +80,7 @@ The book holds the only way to stop them: a **ritual**. Logan and Declan must ga
  └──────────────┘     └───────────────┘     └────────────────┘
 ```
 
-1. **Explore** Cassville and uncover clues from the black book.
+1. **Explore** Cassmoor and uncover clues from the black book.
 2. **Collect** ritual components: candles, the lighter, and the lure pillow.
 3. **Survive** encounters with evil spirits, Evil Santa, and the Evil Reindeer.
 4. **Lure** the enemy into position using the pillow.
@@ -138,7 +138,7 @@ Requirements are prioritised using the **MoSCoW** method: **M**ust have, **S**ho
 | Character          | Description                                                       |
 | ------------------ | ----------------------------------------------------------------- |
 | **Evil Santa**     | A corrupted version of Santa Claus and the primary antagonist.    |
-| **Evil Reindeer**  | Santa's twisted herd; hunts the players around Cassville.         |
+| **Evil Reindeer**  | Santa's twisted herd; hunts the players around Cassmoor.         |
 | **Evil Spirits**   | Spectral entities released by the book; haunt the town and underworld. |
 
 ---
@@ -158,9 +158,9 @@ Requirements are prioritised using the **MoSCoW** method: **M**ust have, **S**ho
 
 | Location         | Description                                                       |
 | ---------------- | ----------------------------------------------------------------- |
-| **Cassville**    | Snow-covered Christmas town; primary exploration area.           |
+| **Cassmoor**    | Fictional snow-covered Christmas town; primary exploration area. Not based on any real location. |
 | **Ritual Site**  | Location where the ritual scene takes place.                     |
-| **Underworld**   | Dark realm beneath Cassville; setting for the final act.         |
+| **Underworld**   | Dark realm beneath Cassmoor; setting for the final act.         |
 
 ---
 
@@ -182,7 +182,7 @@ The following items need a decision from the Product Owners before implementatio
 Recommended layout for the Roblox place (mirrored in the repository if using [Rojo](https://rojo.space/)):
 
 ```
-NightmareInCassville/
+NightmareInCassmoor/
 ├── src/
 │   ├── ReplicatedStorage/
 │   │   ├── Modules/          # Shared modules (item definitions, config)
@@ -198,7 +198,7 @@ NightmareInCassville/
 │   ├── StarterGui/
 │   │   └── MainMenu/         # Menu UI
 │   └── Workspace/
-│       ├── Cassville/
+│       ├── Cassmoor/
 │       ├── RitualSite/
 │       └── Underworld/
 ├── docs/                     # Design notes, story drafts, concept art
@@ -219,14 +219,14 @@ NightmareInCassville/
 ### Running the Game Locally
 
 1. Open **Roblox Studio** and sign in.
-2. Open the **Nightmare in Cassville** place from the team's Group.
+2. Open the **Nightmare in Cassmoor** place from the team's Group.
 3. Press **Play** (`F5`) to test as a single player, or use **Test → Start** with 2 players for co-op testing.
 
 ### Using Rojo (Optional)
 
 ```bash
 git clone <repository-url>
-cd NightmareInCassville
+cd NightmareInCassmoor
 rojo serve
 ```
 
@@ -293,7 +293,7 @@ When reporting a bug, include:
 | Milestone | Goal                                                      | Status     |
 | --------- | --------------------------------------------------------- | ---------- |
 | **M0**    | Pre-production: story, requirements, open questions       | 🟡 Active  |
-| **M1**    | Greybox Cassville map + main menu                         | 🔲 Planned |
+| **M1**    | Greybox Cassmoor map + main menu                         | 🔲 Planned |
 | **M2**    | Item system: book, candles, lighter, pillow               | 🔲 Planned |
 | **M3**    | Enemy AI: Evil Santa, Reindeer, spirits                   | 🔲 Planned |
 | **M4**    | Ritual scene + lighter throw mechanic                     | 🔲 Planned |
@@ -305,7 +305,7 @@ When reporting a bug, include:
 
 ## License
 
-© 2026 SarahUniverse. All rights reserved.
+© 2026 Nightmare in Cassmoor Team. All rights reserved.
 Built with [Roblox Studio](https://create.roblox.com/). Roblox is a trademark of Roblox Corporation.
 
 ---
