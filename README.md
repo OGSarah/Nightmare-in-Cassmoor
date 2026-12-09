@@ -1,6 +1,15 @@
 # Nightmare-in-Cassville
 
-Notes from the Product Owners:
+Roblox game
+
+Team:
+| Name | Role(s) |
+| --- | --- |
+| Logan | Product Owner & Tester |
+| Declan | Product Owner & Tester |
+| Sarah | Software Developer |
+
+Requirements:
 - Ritual scene
 - menu
 - need to find a lighter, tiny but not that tiny
