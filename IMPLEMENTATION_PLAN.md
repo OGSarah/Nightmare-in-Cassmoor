@@ -17,6 +17,7 @@
 - [Step 2 — Main Menu](#step-2--main-menu)
 - [Step 3 — Characters (Logan & Declan)](#step-3--characters-logan--declan)
 - [Step 4 — Item & Inventory System](#step-4--item--inventory-system)
+- [Step 4b — Invite the Team (When There's Something to Play)](#step-4b--invite-the-team-when-theres-something-to-play)
 - [Step 5 — The Black Book (Story Trigger)](#step-5--the-black-book-story-trigger)
 - [Step 6 — Enemy AI](#step-6--enemy-ai)
 - [Step 7 — Pillow Lure Mechanic](#step-7--pillow-lure-mechanic)
@@ -72,16 +73,18 @@ The game follows a **server-authoritative** model: the server owns game state (i
 
 ## Step 0 — Project Setup
 
-**Goal:** A shared, organised Roblox place that the whole team can open.
+**Goal:** An organised Roblox place that the developer can build in solo. No one else is invited until there is a playable build to share (see Step 4b).
 **Owner:** Dev · **Requirements:** —
 
 ### Tasks
 
-- [ ] Create a Roblox **Group** for the team and add Logan and Declan.
-- [ ] Create a new place in Roblox Studio (**Baseplate** template) and publish it to the Group.
-- [ ] Enable **Team Create** (*View → Collaborate*) so everyone can join sessions.
+- [ ] Create a new place in Roblox Studio (**Baseplate** template) and save/publish it to the **developer's own account** (no Group yet).
+- [ ] Keep the experience **Private** while it is being built.
 - [ ] Create the folder structure below in the Explorer.
 - [ ] *(Optional)* Set up Git + Rojo for script version control.
+- [ ] Logan and Declan stay involved through the paper activities in later steps (map, outfits, book text, icon sketches) and by watching or playing on the developer's device, with no Roblox collaborator access needed yet.
+
+> 🔒 **Deliberately not done yet:** creating a Group, adding members, or turning on Team Create collaborators. These are postponed to [Step 4b](#step-4b--invite-the-team-when-theres-something-to-play).
 
 ```
 ReplicatedStorage
@@ -108,8 +111,9 @@ Workspace
 
 ### Definition of Done
 
-- All three team members can open the place in Studio at the same time.
+- The place opens in Studio under the developer's account and is set to Private.
 - Folder structure exists and is empty but named correctly.
+- No Group exists and no one else has been added as a collaborator.
 
 ---
 
@@ -277,6 +281,55 @@ CollectionService:GetInstanceAddedSignal("Pickup"):Connect(setupPickup)
 ### Definition of Done
 
 - Every item can be collected exactly once, the HUD updates correctly, and testers can find the lighter in under ~5 minutes on average.
+
+---
+
+## Step 4b — Invite the Team (When There's Something to Play)
+
+**Goal:** Give Logan and Declan real access once there is a build worth testing: the map, the menu, and collectible items work.
+**Owner:** Dev (setup) · PO (parents' approval, where needed)
+
+### Why wait
+
+Early builds are mostly grey boxes and broken scripts. Waiting means the first thing the Product Owners see is something fun, and no accounts, permissions or safety settings need managing until they matter.
+
+### Tasks
+
+- [ ] Confirm the build has at least: walkable map, main menu, and the items from Step 4 collectable.
+- [ ] **Check age rules first** (see the table below). Do this *before* sending any invitations.
+- [ ] **Parents/guardians:** review and approve each child's Roblox account settings. Linking a parent account gives access to parental controls, including who a child may collaborate with.
+- [ ] **Developer completes Roblox's age check** (needed to enable collaborators in Team Create).
+- [ ] Create the **Group (Community)** if you want a shared home for the experience. Creating one has a one-time Robux cost, so check the current price.
+- [ ] Transfer or publish the experience to the Group from the Creator Hub, and set permissions so Logan and Declan are **testers/viewers** rather than editors, unless they need to edit.
+- [ ] *(Optional)* Enable **Team Create** (*View → Collaborate*) and invite them, if live co-building is wanted.
+- [ ] Set up **trusted friends** between the developer's account and each child's account if Roblox asks for it (see table).
+
+### Age Rules to Know (as of Dec 2026)
+
+Roblox changes these rules often, so check the current pages before inviting anyone:
+[Team Create & collaboration](https://create.roblox.com/docs/projects/collaboration) · [Age check info](https://about.roblox.com/age-estimation)
+
+| Situation | What Roblox currently requires |
+| --------- | ------------------------------ |
+| Group / Community membership | No separate age minimum was found for joining or creating a group. Features differ by age: for example, the group **Wall** is limited to users **13+**. |
+| Adding collaborators in Team Create | The Group or game **owner must complete an age check** before collaborators can join. |
+| Collaborating across age groups | By default, collaborators must be in compatible age groups. An under-9 account can collaborate with users under 13; 9–12 with users under 16; 13–15 with users 9–17; 18+ with users 16 and older. |
+| Collaborating outside your age group | Each person must be a **trusted friend** of the collaborators, or have **permission from a linked parent account**. Trusted-friend requests from users under 13 need parental approval. |
+| Working alone in Team Create | No age check needed. The requirement applies only when adding collaborators. |
+
+> ⚠️ **Parents:** because the developer is an adult and Logan and Declan are children, Roblox's rules likely require the trusted-friend or parent-permission route (or both). Link a parent account and review the collaboration settings.
+
+### Alternatives if collaboration is blocked
+
+- Skip Team Create. The developer builds everything solo; Logan and Declan **playtest builds** and give feedback in person or on screen share.
+- Playtest on the developer's device or account while the experience is Private.
+- Use Git for sharing scripts instead of live co-editing (see the optional Rojo setup).
+
+### Definition of Done
+
+- Each invited person has the access they need and no more.
+- Parents have reviewed settings and approved the account connections.
+- Logan and Declan can open and play the build.
 
 ---
 
