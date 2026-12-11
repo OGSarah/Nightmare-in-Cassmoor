@@ -1,71 +1,55 @@
 {
-  "name": "Nightmare-in-Cassmoor",
+  "name": "Nightmare in Cassmoor",
   "tree": {
     "$className": "DataModel",
 
     "ReplicatedStorage": {
-      "Shared": {
-        "$path": "src/shared"
+      "Modules": {
+        "$path": "src/ReplicatedStorage/Modules"
+      },
+      "Remotes": {
+        "$path": "src/ReplicatedStorage/Remotes",
+        "$ignoreUnknownInstances": true
+      },
+      "Assets": {
+        "$path": "src/ReplicatedStorage/Assets",
+        "$ignoreUnknownInstances": true
       }
     },
 
     "ServerScriptService": {
-      "Server": {
-        "$path": "src/server"
+      "$path": "src/ServerScriptService"
+    },
+
+    "StarterGui": {
+      "MainMenu": {
+        "$path": "src/StarterGui/MainMenu",
+        "$ignoreUnknownInstances": true
+      },
+      "HUD": {
+        "$path": "src/StarterGui/HUD",
+        "$ignoreUnknownInstances": true
       }
     },
 
     "StarterPlayer": {
       "StarterPlayerScripts": {
-        "Client": {
-          "$path": "src/client"
-        }
+        "$path": "src/StarterPlayer/StarterPlayerScripts"
       }
     },
 
     "Workspace": {
-      "$properties": {
-        "FilteringEnabled": true
+      "Cassmoor": {
+        "$path": "src/Workspace/Cassmoor",
+        "$ignoreUnknownInstances": true
       },
-      "Baseplate": {
-        "$className": "Part",
-        "$properties": {
-          "Anchored": true,
-          "Color": [
-            0.38823,
-            0.37254,
-            0.38823
-          ],
-          "Locked": true,
-          "Position": [
-            0,
-            -10,
-            0
-          ],
-          "Size": [
-            512,
-            20,
-            512
-          ]
-        }
-      }
-    },
-    "Lighting": {
-      "$properties": {
-        "Ambient": [
-          0,
-          0,
-          0
-        ],
-        "Brightness": 2,
-        "GlobalShadows": true,
-        "Outlines": false,
-        "Technology": "Voxel"
-      }
-    },
-    "SoundService": {
-      "$properties": {
-        "RespectFilteringEnabled": true
+      "RitualSite": {
+        "$path": "src/Workspace/RitualSite",
+        "$ignoreUnknownInstances": true
+      },
+      "Underworld": {
+        "$path": "src/Workspace/Underworld",
+        "$ignoreUnknownInstances": true
       }
     }
   }

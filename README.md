@@ -25,10 +25,11 @@ Currently WIP
 9. [Open Questions](#open-questions)
 10. [Project Structure](#project-structure)
 11. [Getting Started](#getting-started)
-12. [Development Workflow](#development-workflow)
-13. [Testing](#testing)
-14. [Roadmap](#roadmap)
-15. [License](#license)
+12. [How to Use Rojo](#how-to-use-rojo)
+13. [Development Workflow](#development-workflow)
+14. [Testing](#testing)
+15. [Roadmap](#roadmap)
+16. [License](#license)
 
 ---
 
@@ -224,15 +225,58 @@ NightmareInCassmoor/
 2. Open the **Nightmare in Cassmoor** place from the team's Group.
 3. Press **Play** (`F5`) to test as a single player, or use **Test → Start** with 2 players for co-op testing.
 
-### Using Rojo (Optional)
+---
+
+## How to Use Rojo
+
+[Rojo](https://rojo.space/) syncs the scripts in `src/` into Roblox Studio, so code can live in Git and be edited in VS Code. The layout is defined in `default.project.json`.
+
+### One-time setup
+
+1. Install [Aftman](https://github.com/LPGhatguy/aftman), then from the repo folder run:
+
+   ```bash
+   aftman install        # installs the Rojo version pinned in aftman.toml (7.7.1)
+   ```
+
+2. Install the **Rojo** plugin in Roblox Studio (Toolbox → Plugins, or run `rojo plugin install`). Use the same version as the CLI.
+
+### Live sync with Studio
 
 ```bash
-git clone <repository-url>
-cd NightmareInCassmoor
-rojo serve
+rojo serve            # starts the sync server on localhost:34872; keep it running
 ```
 
-Then connect from the Rojo plugin inside Roblox Studio.
+1. Open the **Nightmare in Cassmoor** place in Studio.
+2. Go to **Plugins → Rojo**, leave the address as `localhost` / `34872`, and click **Connect**.
+3. Review the changes Rojo shows and accept them.
+4. Edit files in `src/`. Changes appear in Studio as soon as you save.
+5. Save or publish the place in Studio when you're done.
+
+### Other useful commands
+
+| Command | What it does |
+| --- | --- |
+| `rojo --version` | Shows the installed Rojo version |
+| `rojo serve --port 34873` | Serves on a different port if 34872 is in use |
+| `rojo build -o Cassmoor.rbxlx` | Builds a place file from the repo (ignored by Git) |
+| `rojo sourcemap -o sourcemap.json` | Writes a sourcemap so the Luau language server in VS Code can resolve `require` paths |
+| `rojo plugin install` | Installs the Studio plugin that matches the CLI |
+
+### File naming
+
+| File | Becomes in Studio |
+| --- | --- |
+| `Name.server.luau` | `Script` |
+| `Name.client.luau` | `LocalScript` |
+| `Name.luau` | `ModuleScript` |
+| a folder | `Folder` |
+
+### Things to know
+
+- **Sync goes one way: files → Studio.** Script edits made in Studio are not written back to `src/`, and they get overwritten on the next sync. Edit code in VS Code.
+- **`ServerScriptService` and `StarterPlayerScripts` are fully controlled by the repo.** Any script added there in Studio is removed when Rojo syncs.
+- **Map and UI work stays in Studio.** Parts, models and GUIs built in Studio inside `Workspace.Cassmoor`, `RitualSite`, `Underworld`, `StarterGui.MainMenu`, `HUD`, `ReplicatedStorage.Assets` and `Remotes` are kept during sync. They are saved in the place file, not in Git.
 
 ---
 
