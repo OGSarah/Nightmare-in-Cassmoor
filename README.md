@@ -46,7 +46,6 @@ Currently WIP
 | Setting         | The town of Cassmoor, Christmas Eve        |
 | Target Audience | All ages; spooky, not gory                  |
 
----
 
 ## Story Premise
 
@@ -56,7 +55,6 @@ The book holds the only way to stop them: a **ritual**. Logan and Declan must ga
 
 > ⚠️ *Narrative is in draft. Story beats are subject to change following Product Owner review.*
 
----
 
 ## Team
 
@@ -66,7 +64,6 @@ The book holds the only way to stop them: a **ritual**. Logan and Declan must ga
 | Declan | Product Owner & Tester    | Defines features and story, prioritises backlog, playtests builds      |
 | Sarah  | Software Developer        | Implementation, scripting (Luau), world building, technical direction  |
 
----
 
 ## Core Gameplay Loop
 
@@ -90,7 +87,6 @@ The book holds the only way to stop them: a **ritual**. Logan and Declan must ga
 5. **Perform** the ritual and **throw the lighter** to complete it.
 6. **Descend** to the underworld for the final act.
 
----
 
 ## Requirements
 
@@ -125,8 +121,6 @@ Requirements are prioritised using the **MoSCoW** method: **M**ust have, **S**ho
 
 **Status Legend:** 🔲 Backlog · 🟡 In Progress · 🧪 In Testing · ✅ Done
 
----
-
 ## Characters
 
 ### Playable
@@ -144,7 +138,6 @@ Requirements are prioritised using the **MoSCoW** method: **M**ust have, **S**ho
 | **Evil Reindeer**  | Santa's twisted herd; hunts the players around Cassmoor.         |
 | **Evil Spirits**   | Spectral entities released by the book; haunt the town and underworld. |
 
----
 
 ## Key Items
 
@@ -155,8 +148,6 @@ Requirements are prioritised using the **MoSCoW** method: **M**ust have, **S**ho
 | 🔥 **Lighter**         | Lights the ritual; thrown in the finale     | Small, but not so small players can't find it              |
 | 🛏️ **Pillow**          | Lure for the enemy                          | Ownership/story significance to be confirmed (see below)   |
 
----
-
 ## Locations
 
 | Location         | Description                                                       |
@@ -164,8 +155,6 @@ Requirements are prioritised using the **MoSCoW** method: **M**ust have, **S**ho
 | **Cassmoor**    | Fictional snow-covered Christmas town; primary exploration area. Not based on any real location. |
 | **Ritual Site**  | Location where the ritual scene takes place.                     |
 | **Underworld**   | Dark realm beneath Cassmoor; setting for the final act.         |
-
----
 
 ## Open Questions
 
@@ -177,8 +166,6 @@ The following items need a decision from the Product Owners before implementatio
 - [ ] **Underworld timing:** Is the underworld the final level, or do players visit it mid-game?
 - [ ] **Multiplayer:** Single-player with character switching, or two-player co-op?
 - [ ] **Fail state:** What happens if an enemy catches the player?
-
----
 
 ## Project Structure
 
@@ -209,8 +196,6 @@ NightmareInCassmoor/
 └── README.md
 ```
 
----
-
 ## Getting Started
 
 ### Prerequisites
@@ -224,8 +209,6 @@ NightmareInCassmoor/
 1. Open **Roblox Studio** and sign in.
 2. Open the **Nightmare in Cassmoor** place from the team's Group.
 3. Press **Play** (`F5`) to test as a single player, or use **Test → Start** with 2 players for co-op testing.
-
----
 
 ## How to Use Rojo
 
@@ -304,8 +287,6 @@ fix: lighter no longer falls through floor
 chore: update sound assets
 ```
 
----
-
 ## Testing
 
 Playtesting is led by the Product Owners, **Logan** and **Declan**.
@@ -332,8 +313,6 @@ When reporting a bug, include:
 - **Steps to make it happen again**
 - **Device used** (PC, tablet, phone, console)
 
----
-
 ## Roadmap
 
 | Milestone | Goal                                                      | Status     |
@@ -347,13 +326,10 @@ When reporting a bug, include:
 | **M6**    | Sound design, lighting, Christmas polish                  | 🔲 Planned |
 | **M7**    | Playtest, bug fixing, and public release                  | 🔲 Planned |
 
----
-
 ## License
 
 © 2026 SarahUniverse All rights reserved.
 Built with [Roblox Studio](https://create.roblox.com/). Roblox is a trademark of Roblox Corporation.
 
----
 
 <p align="center"><i>Made with ❤️ (and a little fear) by Logan, Declan & Sarah</i></p>
