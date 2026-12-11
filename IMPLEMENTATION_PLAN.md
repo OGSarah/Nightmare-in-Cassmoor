@@ -78,7 +78,7 @@ The game follows a **server-authoritative** model: the server owns game state (i
 
 ### Tasks
 
-- [ ] Create a new place in Roblox Studio (**Baseplate** template) and save/publish it to the **developer's own account** (no Group yet).
+- [x] Create a new place in Roblox Studio (**Baseplate** template) and save/publish it to the **developer's own account** (no Group yet).
 - [ ] Keep the experience **Private** while it is being built.
 - [ ] Create the folder structure below in the Explorer.
 - [ ] *(Optional)* Set up Git + Rojo for script version control.
