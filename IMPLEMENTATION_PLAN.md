@@ -67,6 +67,10 @@ The game follows a **server-authoritative** model: the server owns game state (i
               ReplicatedStorage.Modules.ItemConfig (shared)
 ```
 
+Each server system (Inventory, RitualSystem, LureSystem, EnemyAI) is a **ModuleScript**. A single `GameManager` Script requires them and starts them in order, so systems can call each other (e.g. `Inventory.Has(player, "Lighter")`).
+
+All code lives in Git under `src/` and is synced into Studio with **Rojo** (see the README's *How to Use Rojo*). The map, UI layouts and models are built in Studio and saved in the place file.
+
 **Golden rule:** never trust the client. Any request from a client ("I picked up the lighter", "I threw the lighter") is checked on the server before it changes game state.
 
 ---
@@ -80,39 +84,41 @@ The game follows a **server-authoritative** model: the server owns game state (i
 
 - [x] Create a new place in Roblox Studio (**Baseplate** template) and save/publish it to the **developer's own account** (no Group yet).
 - [ ] Keep the experience **Private** while it is being built.
-- [ ] Create the folder structure below in the Explorer.
-- [ ] *(Optional)* Set up Git + Rojo for script version control.
+- [x] Set up Git + Rojo for script version control (`default.project.json`, `src/`, Rojo 7.7.1 pinned in `aftman.toml`).
+- [ ] Sync the folder structure below into the place: run `rojo serve`, connect from the Rojo plugin, then save/publish the place.
 - [ ] Logan and Declan stay involved through the paper activities in later steps (map, outfits, book text, icon sketches) and by watching or playing on the developer's device, with no Roblox collaborator access needed yet.
 
 > 🔒 **Deliberately not done yet:** creating a Group, adding members, or turning on Team Create collaborators. These are postponed to [Step 4b](#step-4b--invite-the-team-when-theres-something-to-play).
 
 ```
 ReplicatedStorage
-├── Modules/        ItemConfig, Constants
-├── Remotes/        RemoteEvents
-└── Assets/         Models, Sounds, Animations
-ServerScriptService
-├── GameManager
-├── Inventory
-├── RitualSystem
-├── LureSystem
+├── Modules/        ItemConfig, Constants                 [repo]
+├── Remotes/        InventoryChanged, ThrowLighter        [repo]
+└── Assets/         Models, Sounds, Animations            [Studio]
+ServerScriptService                                       [repo]
+├── GameManager     (Script: starts every system)
+├── Inventory       (ModuleScript)
+├── RitualSystem    (ModuleScript)
+├── LureSystem      (ModuleScript)
 └── EnemyAI/
 StarterGui
-├── MainMenu
-└── HUD
-StarterPlayer/StarterPlayerScripts
-├── InventoryController
-└── ThrowController
+├── MainMenu                                              [Studio]
+└── HUD                                                   [Studio]
+StarterPlayer/StarterPlayerScripts                        [repo]
+├── InventoryController (LocalScript)
+└── ThrowController     (LocalScript)
 Workspace
-├── Cassmoor/
-├── RitualSite/
-└── Underworld/
+├── Cassmoor/                                             [Studio]
+├── RitualSite/                                           [Studio]
+└── Underworld/                                           [Studio]
 ```
+
+**[repo]** = defined by files in `src/`; Rojo replaces anything added there in Studio. **[Studio]** = the folder comes from the repo, but its contents are built in Studio and kept when Rojo syncs.
 
 ### Definition of Done
 
 - The place opens in Studio under the developer's account and is set to Private.
-- Folder structure exists and is empty but named correctly.
+- The structure above exists in the place, with placeholder scripts in the right spots.
 - No Group exists and no one else has been added as a collaborator.
 
 ---
@@ -250,32 +256,46 @@ return {
 ```
 
 ```lua
--- ServerScriptService/Inventory (Script)
+-- ServerScriptService/Inventory (ModuleScript, started by GameManager)
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local InventoryChanged = ReplicatedStorage.Remotes.InventoryChanged
 
+local Inventory = {}
 local inventories = {} -- [player] = { Candle = 2, ... }
 
-local function addItem(player, itemId)
+local function changeCount(player, itemId, amount)
 	local inv = inventories[player] or {}
-	inv[itemId] = (inv[itemId] or 0) + 1
+	inv[itemId] = math.max((inv[itemId] or 0) + amount, 0)
 	inventories[player] = inv
 	InventoryChanged:FireClient(player, inv)
+end
+
+function Inventory.Has(player, itemId)
+	local inv = inventories[player]
+	return inv ~= nil and (inv[itemId] or 0) > 0
+end
+
+function Inventory.Remove(player, itemId)
+	changeCount(player, itemId, -1)
 end
 
 local function setupPickup(item)
 	local prompt = item:FindFirstChildWhichIsA("ProximityPrompt", true)
 	prompt.Triggered:Connect(function(player)
-		addItem(player, item:GetAttribute("ItemId"))
+		changeCount(player, item:GetAttribute("ItemId"), 1)
 		item:Destroy()
 	end)
 end
 
-for _, item in CollectionService:GetTagged("Pickup") do
-	setupPickup(item)
+function Inventory.Init()
+	for _, item in CollectionService:GetTagged("Pickup") do
+		setupPickup(item)
+	end
+	CollectionService:GetInstanceAddedSignal("Pickup"):Connect(setupPickup)
 end
-CollectionService:GetInstanceAddedSignal("Pickup"):Connect(setupPickup)
+
+return Inventory
 ```
 
 ### Definition of Done
@@ -301,7 +321,7 @@ Early builds are mostly grey boxes and broken scripts. Waiting means the first t
 - [ ] **Developer completes Roblox's age check** (needed to enable collaborators in Team Create).
 - [ ] Create the **Group (Community)** if you want a shared home for the experience. Creating one has a one-time Robux cost, so check the current price.
 - [ ] Transfer or publish the experience to the Group from the Creator Hub, and set permissions so Logan and Declan are **testers/viewers** rather than editors, unless they need to edit.
-- [ ] *(Optional)* Enable **Team Create** (*View → Collaborate*) and invite them, if live co-building is wanted.
+- [ ] *(Optional)* Enable **Team Create** (*View → Collaborate*) and invite them, if live co-building is wanted. Collaborators build the map and UI only. They must not edit scripts, `ReplicatedStorage.Modules` or `Remotes`, because Rojo overwrites those on the next sync.
 - [ ] Set up **trusted friends** between the developer's account and each child's account if Roblox asks for it (see table).
 
 ### Age Rules to Know (as of Dec 2026)
@@ -323,7 +343,7 @@ Roblox changes these rules often, so check the current pages before inviting any
 
 - Skip Team Create. The developer builds everything solo; Logan and Declan **playtest builds** and give feedback in person or on screen share.
 - Playtest on the developer's device or account while the experience is Private.
-- Use Git for sharing scripts instead of live co-editing (see the optional Rojo setup).
+- Code stays with the developer either way: all scripts live in Git and sync through Rojo.
 
 ### Definition of Done
 
@@ -454,26 +474,36 @@ The AI checks `workspace:GetAttribute("LurePosition")` each tick and prioritises
 ### Technical Notes
 
 ```lua
--- ServerScriptService (server side of the throw)
-local ThrowLighter = game.ReplicatedStorage.Remotes.ThrowLighter
+-- ServerScriptService/ThrowSystem (ModuleScript, started by GameManager)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Inventory = require(script.Parent.Inventory)
+local ThrowLighter = ReplicatedStorage.Remotes.ThrowLighter
 local THROW_SPEED = 60
 
-ThrowLighter.OnServerEvent:Connect(function(player, direction)
-	-- Validate input from the client
-	if typeof(direction) ~= "Vector3" then return end
-	if not Inventory.Has(player, "Lighter") then return end
-	direction = direction.Unit
+local ThrowSystem = {}
 
-	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	if not root then return end
+function ThrowSystem.Init()
+	ThrowLighter.OnServerEvent:Connect(function(player, direction)
+		-- Validate input from the client
+		if typeof(direction) ~= "Vector3" or direction.Magnitude == 0 then return end
+		if not Inventory.Has(player, "Lighter") then return end
+		direction = direction.Unit
 
-	Inventory.Remove(player, "Lighter")
-	local lighter = ReplicatedStorage.Assets.ThrownLighter:Clone()
-	lighter.Position = root.Position + direction * 3 + Vector3.new(0, 2, 0)
-	lighter.Parent = workspace
-	lighter.AssemblyLinearVelocity = direction * THROW_SPEED + Vector3.new(0, 20, 0)
-end)
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if not root then return end
+
+		Inventory.Remove(player, "Lighter")
+		local lighter = ReplicatedStorage.Assets.ThrownLighter:Clone()
+		lighter.Position = root.Position + direction * 3 + Vector3.new(0, 2, 0)
+		lighter.Parent = workspace
+		lighter.AssemblyLinearVelocity = direction * THROW_SPEED + Vector3.new(0, 20, 0)
+	end)
+end
+
+return ThrowSystem
 ```
+
+- Add `ThrowSystem.luau` to `src/ServerScriptService/` and start it from `GameManager` with the other systems.
 
 ### Definition of Done
 
@@ -504,7 +534,7 @@ end)
 Locked → Preparing → Lit → Luring → Complete
 ```
 
-- Each phase change fires a `RemoteEvent` so clients can play effects and update the book UI.
+- Each phase change fires the `RitualPhaseChanged` RemoteEvent so clients can play effects and update the book UI. Add it as `src/ReplicatedStorage/Remotes/RitualPhaseChanged.model.json` containing `{ "ClassName": "RemoteEvent" }`.
 
 ### Definition of Done
 

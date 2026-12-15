@@ -176,24 +176,33 @@ NightmareInCassmoor/
 ├── src/
 │   ├── ReplicatedStorage/
 │   │   ├── Modules/          # Shared modules (item definitions, config)
-│   │   └── Assets/           # Models, sounds, animations
+│   │   ├── Remotes/          # RemoteEvents, one .model.json file each
+│   │   │   ├── InventoryChanged.model.json
+│   │   │   └── ThrowLighter.model.json
+│   │   └── Assets/           # Models, sounds, animations (built in Studio)
 │   ├── ServerScriptService/
-│   │   ├── GameManager.server.luau
-│   │   ├── RitualSystem.server.luau
+│   │   ├── GameManager.server.luau   # Server entry point; starts each system
+│   │   ├── Inventory.luau
+│   │   ├── RitualSystem.luau
+│   │   ├── LureSystem.luau
 │   │   └── EnemyAI/          # Evil Santa, Reindeer, Spirits
 │   ├── StarterPlayer/
 │   │   └── StarterPlayerScripts/
 │   │       ├── InventoryController.client.luau
 │   │       └── ThrowController.client.luau
 │   ├── StarterGui/
-│   │   └── MainMenu/         # Menu UI
-│   └── Workspace/
+│   │   ├── MainMenu/         # Menu UI (built in Studio)
+│   │   └── HUD/              # In-game UI (built in Studio)
+│   └── Workspace/            # Map areas (built in Studio)
 │       ├── Cassmoor/
 │       ├── RitualSite/
 │       └── Underworld/
 ├── docs/                     # Design notes, story drafts, concept art
+├── aftman.toml               # Pins the Rojo version
 ├── default.project.json      # Rojo project file
 └── README.md
+
+To add a RemoteEvent, create a file in `src/ReplicatedStorage/Remotes/` named after it, e.g. `RitualPhaseChanged.model.json`, containing `{ "ClassName": "RemoteEvent" }`.
 ```
 
 ## Getting Started
@@ -258,8 +267,8 @@ rojo serve            # starts the sync server on localhost:34872; keep it runni
 ### Things to know
 
 - **Sync goes one way: files → Studio.** Script edits made in Studio are not written back to `src/`, and they get overwritten on the next sync. Edit code in VS Code.
-- **`ServerScriptService` and `StarterPlayerScripts` are fully controlled by the repo.** Any script added there in Studio is removed when Rojo syncs.
-- **Map and UI work stays in Studio.** Parts, models and GUIs built in Studio inside `Workspace.Cassmoor`, `RitualSite`, `Underworld`, `StarterGui.MainMenu`, `HUD`, `ReplicatedStorage.Assets` and `Remotes` are kept during sync. They are saved in the place file, not in Git.
+- **`ServerScriptService`, `StarterPlayerScripts`, `ReplicatedStorage.Modules` and `ReplicatedStorage.Remotes` are fully controlled by the repo.** Anything added there in Studio is removed when Rojo syncs.
+- **Map and UI work stays in Studio.** Parts, models and GUIs built in Studio inside `Workspace.Cassmoor`, `RitualSite`, `Underworld`, `StarterGui.MainMenu`, `HUD` and `ReplicatedStorage.Assets` are kept during sync. They are saved in the place file, not in Git.
 
 ---
 

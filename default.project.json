@@ -8,8 +8,7 @@
         "$path": "src/ReplicatedStorage/Modules"
       },
       "Remotes": {
-        "$path": "src/ReplicatedStorage/Remotes",
-        "$ignoreUnknownInstances": true
+        "$path": "src/ReplicatedStorage/Remotes"
       },
       "Assets": {
         "$path": "src/ReplicatedStorage/Assets",
