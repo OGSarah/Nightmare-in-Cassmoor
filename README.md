@@ -191,8 +191,11 @@ NightmareInCassmoor/
 │   │       ├── InventoryController.client.luau
 │   │       └── ThrowController.client.luau
 │   ├── StarterGui/
-│   │   ├── MainMenu/         # Menu UI (built in Studio)
-│   │   └── HUD/              # In-game UI (built in Studio)
+│   │   ├── MainMenu/         # ScreenGui; layout built in Studio
+│   │   │   ├── init.meta.json            # Makes the folder a ScreenGui and sets its properties
+│   │   │   └── MenuController.client.luau
+│   │   └── HUD/              # ScreenGui; layout built in Studio
+│   │       └── init.meta.json
 │   └── Workspace/            # Map areas (built in Studio)
 │       ├── Cassmoor/
 │       ├── RitualSite/
@@ -269,6 +272,7 @@ rojo serve            # starts the sync server on localhost:34872; keep it runni
 - **Sync goes one way: files → Studio.** Script edits made in Studio are not written back to `src/`, and they get overwritten on the next sync. Edit code in VS Code.
 - **`ServerScriptService`, `StarterPlayerScripts`, `ReplicatedStorage.Modules` and `ReplicatedStorage.Remotes` are fully controlled by the repo.** Anything added there in Studio is removed when Rojo syncs.
 - **Map and UI work stays in Studio.** Parts, models and GUIs built in Studio inside `Workspace.Cassmoor`, `RitualSite`, `Underworld`, `StarterGui.MainMenu`, `HUD` and `ReplicatedStorage.Assets` are kept during sync. They are saved in the place file, not in Git.
+- **MainMenu and HUD are ScreenGuis defined in the repo.** Their settings (such as `ResetOnSpawn`) are in each folder's `init.meta.json`, and their scripts live next to it. Only the buttons, frames and labels are built in Studio. Change ScreenGui settings in `init.meta.json`, not in Studio, or the next sync will undo them.
 
 ---
 

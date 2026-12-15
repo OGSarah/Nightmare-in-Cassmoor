@@ -102,8 +102,8 @@ ServerScriptService                                       [repo]
 ├── LureSystem      (ModuleScript)
 └── EnemyAI/
 StarterGui
-├── MainMenu                                              [Studio]
-└── HUD                                                   [Studio]
+├── MainMenu        (ScreenGui, with MenuController)      [repo + Studio]
+└── HUD             (ScreenGui)                           [repo + Studio]
 StarterPlayer/StarterPlayerScripts                        [repo]
 ├── InventoryController (LocalScript)
 └── ThrowController     (LocalScript)
@@ -113,7 +113,7 @@ Workspace
 └── Underworld/                                           [Studio]
 ```
 
-**[repo]** = defined by files in `src/`; Rojo replaces anything added there in Studio. **[Studio]** = the folder comes from the repo, but its contents are built in Studio and kept when Rojo syncs.
+**[repo]** = defined by files in `src/`; Rojo replaces anything added there in Studio. **[Studio]** = the folder comes from the repo, but its contents are built in Studio and kept when Rojo syncs. **[repo + Studio]** = the ScreenGui, its settings (`init.meta.json`) and its scripts are in the repo; the layout (buttons, frames, labels) is built in Studio.
 
 ### Definition of Done
 
@@ -165,7 +165,8 @@ Because the game will be public, the map must **not** be based on where anyone o
 
 ### Tasks
 
-- [ ] Create `StarterGui.MainMenu` (`ScreenGui`, `IgnoreGuiInset = true`).
+- [x] Create `StarterGui.MainMenu` (`ScreenGui`, `IgnoreGuiInset = true`, `ResetOnSpawn = false`). Defined in `src/StarterGui/MainMenu/init.meta.json`, so the menu doesn't reappear when a caught player respawns.
+- [ ] Build the menu layout in Studio inside the `MainMenu` ScreenGui.
 - [ ] Add title text/logo **"Nightmare in Cassmoor"**.
 - [ ] Add buttons: **Play**, **Settings** (volume), **Credits**.
 - [ ] Point the camera at a spooky scene behind the menu (e.g. the Main House at night).
@@ -176,6 +177,7 @@ Because the game will be public, the map must **not** be based on where anyone o
 
 ```lua
 -- StarterGui/MainMenu/MenuController (LocalScript)
+-- File: src/StarterGui/MainMenu/MenuController.client.luau
 local Players = game:GetService("Players")
 local camera = workspace.CurrentCamera
 local menu = script.Parent
