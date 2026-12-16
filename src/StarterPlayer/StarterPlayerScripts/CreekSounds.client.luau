@@ -1,11 +1,11 @@
--- CreekSounds: the sound of Cassmoor Creek running through town (behind the
--- Main House, the Modern House and the Log Cabin, under Main Street and the
--- 4-way stop, into the pond and the moat and on through Frostbite Hollow).
--- The creek itself is terrain built in Studio; CreekLines remembers where it
--- runs. The babbling plays from the point on the creek closest to the player,
--- and the two waterfalls at the ends of the tunnel under the 4-way stop roar
--- when you're near them. The creek in the Town Park has its own sound in
--- Crayfish.client.luau.
+-- CreekSounds: the sound of Cassmoor Creek running through town (out of the
+-- moat, behind the Main House backyard, the Modern House and the Log Cabin,
+-- into the pond, under the 4-way stop and down the gorge through Frostbite
+-- Hollow). The creek itself is terrain built in Studio; CreekLines remembers
+-- where it runs. The babbling plays from the point on the creek closest to the
+-- player, and the pond waterfall (into the tunnel) and the park waterfall (into
+-- the gorge) roar when you're near them. The creek in the Town Park has its own
+-- sound in Crayfish.client.luau.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")

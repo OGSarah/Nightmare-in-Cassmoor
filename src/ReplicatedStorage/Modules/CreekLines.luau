@@ -1,27 +1,29 @@
 -- CreekLines: where Cassmoor Creek runs. The creek itself is terrain (carved in
 -- Studio), this module only remembers its centre lines so scripts can find the
 -- water, e.g. CreekSounds.client.luau plays the running water near it.
--- The lines are {x, z} points. The town water sits at y = -4, like the pond and
--- the moat. Under the 4-way stop the creek drops over two waterfalls into a deep
--- walkable tunnel where the water sits at y = -20.
+-- The lines are {x, z} points. The water flows from the moat to the pond at
+-- y = -4 (the same level as the pond and the moat), then drops over a waterfall
+-- into a deep walkable tunnel under the 4-way stop and flows out of its south end
+-- into a deep rocky gorge, where the water stays at y = -20 the rest of the way.
 --
---   West:   moat -> under Main Street -> behind the Main House -> the pond
+--   West:   moat -> under Main Street -> behind the Main House's backyard -> the pond
 --   East:   moat -> past the cow pasture -> behind the Modern House -> under
 --           Main Street -> joins the West line just before the pond
---   Tunnel: the pond -> waterfall -> tunnel under the 4-way stop -> waterfall
---   South:  the tunnel's south waterfall -> behind the Log Cabin -> past the
---           gravel clearing -> through Frostbite Hollow to a pool near the lair
---   Park:   behind the Log Cabin -> the creek in the Town Park
+--   Tunnel: the pond -> waterfall -> tunnel under the 4-way stop -> out the south end
+--   South:  the gorge from the tunnel -> behind the Log Cabin -> past the gravel
+--           clearing -> through Frostbite Hollow to a pool near the lair
+--   Park:   from the gorge behind the Log Cabin to the creek in the Town Park,
+--           which pours into the gorge over a waterfall
 
 local CreekLines = {}
 
 CreekLines.WATER_Y = -4
-CreekLines.TUNNEL_WATER_Y = -20
+CreekLines.GORGE_WATER_Y = -20 -- the tunnel and everything downstream of it
 
 -- The tunnel runs straight under the crossroads at TUNNEL_CENTRE, along
 -- TUNNEL_DIRECTION, from TUNNEL_FROM to TUNNEL_TO studs along it. The open
--- ravines at each end reach out to RAVINE_FROM and RAVINE_TO, where the
--- waterfalls are.
+-- ravines at each end reach out to RAVINE_FROM (where the pond's waterfall is)
+-- and RAVINE_TO (where the gorge starts).
 CreekLines.TUNNEL_CENTRE = Vector3.new(-23, 0, 247)
 CreekLines.TUNNEL_DIRECTION = Vector3.new(0.81, 0, 0.587).Unit
 CreekLines.TUNNEL_FROM = -44
@@ -37,8 +39,8 @@ end
 CreekLines.lines = {
 	West = {
 		{ 126, -1246 }, { 95, -1200 }, { 55, -1140 }, { 14, -1075 }, { -40, -1030 }, { -110, -985 },
-		{ -175, -940 }, { -210, -880 }, { -218, -813 }, { -215, -700 }, { -205, -500 }, { -200, -300 },
-		{ -190, -120 }, { -175, 20 }, { -160, 90 }, { -140, 150 },
+		{ -190, -955 }, { -260, -915 }, { -282, -845 }, { -282, -760 }, { -262, -670 }, { -228, -590 },
+		{ -205, -500 }, { -200, -300 }, { -190, -120 }, { -175, 20 }, { -160, 90 }, { -140, 150 }, { -124, 178 },
 	},
 	East = {
 		{ 184, -1242 }, { 215, -1180 }, { 225, -1060 }, { 250, -960 }, { 255, -850 }, { 255, -700 },
@@ -46,7 +48,7 @@ CreekLines.lines = {
 		{ 0, -95 }, { -60, -70 }, { -120, -20 }, { -172, 30 },
 	},
 	Tunnel = {
-		{ -92, 203 }, along(CreekLines.RAVINE_FROM), along(CreekLines.TUNNEL_FROM),
+		{ -118, 190 }, { -92, 203 }, along(CreekLines.RAVINE_FROM), along(CreekLines.TUNNEL_FROM),
 		along(CreekLines.TUNNEL_TO), along(CreekLines.RAVINE_TO),
 	},
 	South = {
@@ -56,23 +58,24 @@ CreekLines.lines = {
 		{ 130, 2620 }, { 85, 2720 },
 	},
 	Park = {
-		{ 152, 900 }, { 230, 920 }, { 330, 935 }, { 450, 945 }, { 560, 951 },
+		{ 152, 900 }, { 230, 920 }, { 330, 935 }, { 450, 945 }, { 530, 948 },
 	},
 }
 
--- The two waterfalls at the ends of the tunnel's ravines.
-CreekLines.waterfalls = {}
-for _, distance in { CreekLines.RAVINE_FROM, CreekLines.RAVINE_TO } do
-	local point = along(distance)
-	table.insert(CreekLines.waterfalls, Vector3.new(point[1], -12, point[2]))
-end
+-- The waterfalls: from the pond into the tunnel's north ravine, and from the
+-- Town Park creek into the end of the gorge.
+local pondFall = along(CreekLines.RAVINE_FROM)
+CreekLines.waterfalls = {
+	Vector3.new(pondFall[1], -12, pondFall[2]),
+	Vector3.new(551, -10, 949),
+}
 
 -- The closest point on any creek line to `position` (at the water's height),
 -- and how far away it is across the ground.
 function CreekLines.closest(position: Vector3): (Vector3, number)
 	local best, bestDistance = Vector3.zero, math.huge
 	for name, line in CreekLines.lines do
-		local y = if name == "Tunnel" then CreekLines.TUNNEL_WATER_Y else CreekLines.WATER_Y
+		local y = if name == "West" or name == "East" then CreekLines.WATER_Y else CreekLines.GORGE_WATER_Y
 		for i = 1, #line - 1 do
 			local a = Vector3.new(line[i][1], y, line[i][2])
 			local b = Vector3.new(line[i + 1][1], y, line[i + 1][2])
