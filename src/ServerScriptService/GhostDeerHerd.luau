@@ -21,7 +21,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GhostDeerHerd = {}
 
 local HERD_SIZE = 6
-local ZONE_MIN_Z = 2000 -- the creepy-only forest, up to the mountain
+local ZONE_MIN_Z = 1600 -- just inside the archway, all the way up to the mountain
 local ZONE_MAX_Z = 2750
 local ZONE_HALF_WIDTH = 230
 local NEAR_RADIUS = 90 -- only one deer may be this close to a player

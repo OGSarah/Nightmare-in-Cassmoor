@@ -14,8 +14,8 @@ local RITUAL_CENTER = Vector3.new(157, 0, -1277)
 local RITUAL_FULL_DARK_RADIUS = 75 -- fully dark inside this distance (the moat is 50)
 local RITUAL_FADE_START_RADIUS = 190 -- starts getting darker at this distance
 
-local FOREST_FADE_START_Z = 1680 -- just past the archway, where the sky starts to darken
-local FOREST_FULL_DARK_Z = 2350 -- fully dark from here to the lair
+local FOREST_FADE_START_Z = 1565 -- the archway, where the sky starts to darken
+local FOREST_FULL_DARK_Z = 1900 -- fully cold, foggy and dark from here to the lair
 local FOREST_HALF_WIDTH = 260 -- the forest fills the map from side to side
 
 type Palette = {
