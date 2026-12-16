@@ -8,6 +8,9 @@
 -- The door creaks as it swings and thuds shut when it closes. The sounds play
 -- from the door's prompt part, and playing them on the server plays them for
 -- every player nearby.
+-- LairDoor.IsOpen() tells other systems (LairGiants) whether the way through is
+-- clear: only once the door has swung fully open. A door that is closing, or
+-- still opening, keeps Santa and Rudolph shut in.
 
 local CollectionService = game:GetService("CollectionService")
 local TweenService = game:GetService("TweenService")
@@ -20,6 +23,8 @@ local SWING_TIME = 2.2 -- seconds; slow, so the door feels heavy
 local CREAK_ASSET = "rbxassetid://9120838740" -- "Wood Door Creak Squeak 1 (SFX)", Pro Sound Effects
 local SLAM_ASSET = "rbxassetid://9114129501" -- "Door Bang Rattle 7 (SFX)", Pro Sound Effects
 local HEARING_DISTANCE = 90 -- studs; the creak fades out by this distance
+
+local passable: { [Instance]: boolean } = {} -- door -> fully open
 
 type Leaf = {
 	part: BasePart,
@@ -89,6 +94,7 @@ local function setupDoor(door: Instance)
 		end
 		busy = true
 		isOpen = not isOpen
+		passable[door] = false
 		prompt.Enabled = false
 
 		if creak then
@@ -111,10 +117,21 @@ local function setupDoor(door: Instance)
 			slam:Play()
 		end
 
+		passable[door] = isOpen
 		prompt.ActionText = if isOpen then "Close" else "Open"
 		prompt.Enabled = true
 		busy = false
 	end)
+end
+
+-- True if any lair door is fully open.
+function LairDoor.IsOpen(): boolean
+	for _, open in passable do
+		if open then
+			return true
+		end
+	end
+	return false
 end
 
 function LairDoor.Init()

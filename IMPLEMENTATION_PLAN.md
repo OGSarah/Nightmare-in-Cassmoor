@@ -64,7 +64,7 @@ The game follows a **server-authoritative** model: the server owns game state (i
 │   StoryEvents (book, cutscenes)          LureSystem (pillow) │
 │                                                              │
 │   Ambient life: CowSystem (cows, bull) · PetSystem (dog, cat)│
-│   World: LairDoor (Santa's lair door)                        │
+│   World: LairDoor · LairGiants (Santa, Rudolph) · OwlSystem  │
 └──────────────────────────────────────────────────────────────┘
                             │
               ReplicatedStorage.Modules.ItemConfig (shared)
@@ -95,9 +95,9 @@ All code lives in Git under `src/` and is synced into Studio with **Rojo** (see 
 
 ```
 ReplicatedStorage
-├── Modules/        ItemConfig, Constants                 [repo]
+├── Modules/        ItemConfig, SantaVoice, Constants     [repo]
 ├── Remotes/        InventoryChanged, ThrowLighter        [repo]
-└── Assets/         Models, Sounds, Animations            [Studio]
+└── Assets/         Models (Ghost_Deer), Sounds, Animations [Studio]
 ServerScriptService                                       [repo]
 ├── GameManager     (Script: starts every system)
 ├── Inventory       (ModuleScript)
@@ -106,6 +106,8 @@ ServerScriptService                                       [repo]
 ├── CowSystem       (ModuleScript: pasture cows and bull)
 ├── PetSystem       (ModuleScript: porch dog and cat)
 ├── LairDoor        (ModuleScript: the lair's double door)
+├── LairGiants      (ModuleScript: Santa and Rudolph hunt players)
+├── OwlSystem       (ModuleScript: owls fly away)
 └── EnemyAI/
 StarterGui
 ├── MainMenu        (ScreenGui, with MenuController)      [repo + Studio]
@@ -113,7 +115,10 @@ StarterGui
 StarterPlayer/StarterPlayerScripts                        [repo]
 ├── InventoryController (LocalScript)
 ├── RitualAtmosphere    (LocalScript: dark sky near the ritual site and in the lair forest)
-├── CreepySounds        (LocalScript: forest, owl and lair sounds, Santa's voice)
+├── CreepySounds        (LocalScript: forest and lair sounds, Santa's greeting)
+├── CreepyOwls          (LocalScript: owls watch, hoot and fly away)
+├── GhostDeer           (LocalScript: ghost deer in the creepy forest)
+├── GiantChase          (LocalScript: chase sounds, taunts, caught screen)
 └── ThrowController     (LocalScript)
 Workspace
 ├── Cassmoor/                                             [Studio]
@@ -178,9 +183,12 @@ Because the game will be public, the map must **not** be based on where anyone o
   - A thick forest of about 1,900 trees around the path: regular pines between the snowy hills, slowly mixing with creepy, twisted, snow-dusted dead trees until there are only creepy trees (from about z 2000). Trees are thickest near the path; far trees use a simpler model to save parts.
   - Eleven warning signs along the path, from "TRAIL CLOSED" to "TOO LATE".
   - `RitualAtmosphere` now also darkens the forest: the sky fades to a cold, misty dusk from z 1680, fully dark from z 2350 to the lair.
-  - Fourteen creepy owls with glowing yellow eyes (`Lair_Forest.Owls`, tag `CreepyOwl`) sit on branches beside the path in the creepy part of the forest. They turn their heads to watch players who come within 70 studs.
-  - Creepy forest sounds (`CreepySounds` LocalScript): once you reach the creepy trees, cold wind and a ghostly whine fade in. Every so often the nearest owl hoots, a branch snaps close by, or wolves howl, a coyote calls or something growls out in the trees.
+  - Fourteen creepy owls with glowing yellow eyes (`Lair_Forest.Owls`, tag `CreepyOwl`) sit on branches beside the path in the creepy part of the forest. They turn their heads to watch players who come within 70 studs, and fly away when a player (or a hunting giant) comes within 22 studs (`OwlSystem` decides, `CreepyOwls` LocalScript plays the flight with wing flaps). They come back to their branch a minute later, once nobody is near.
+  - About 700 wind-blown snow drifts (terrain) between the trees in the Lair Forest. They taper off before the dirt path, so they bank up along its edges without covering it, and stay clear of the warning signs and the door.
+  - Evil ghost deer (`GhostDeer` LocalScript, template `ReplicatedStorage.Assets.Ghost_Deer`): up to six see-through, glowing deer with red eyes and long jagged antlers wander through the creepy forest around each player, walking straight through tree trunks. Every 16–32 seconds one fades in beside the path ahead of you and crosses it with a ghostly moan. Get close and a deer stops and stares; get too close and it snorts and fades away.
+  - Creepy forest sounds (`CreepySounds` LocalScript): once you reach the creepy trees, cold wind and a ghostly whine fade in. Every so often a branch snaps close by, or wolves howl, a coyote calls or something growls out in the trees.
 - [x] **Santa and Rudolph's lair** (`Greybox.Evil_Lair`): a tall snowy terrain mountain (about 290 studs) with a slate cliff face. In the cliff is a tall wooden double door between stone pillars and torches, covered in warnings (KEEP OUT, TURN BACK, DANGER, NO ENTRY, WARNING: DO NOT OPEN, BEWARE OF THE REINDEER, NO ONE RETURNS). Hold **E** to swing it open (`LairDoor` module, tag `LairDoor`); the door creaks as it swings and bangs shut when closed. Inside, a torch-lit tunnel leads to a cavern carved out of the mountain: giant evil Santa on a spiked throne with glowing red eyes and a sharpened candy cane, giant evil Rudolph with a glowing red nose, antlers and a spiked collar, a red carpet between braziers, fire pits, a cage of stolen presents, a sack of toys, the Naughty List (Logan and Declan are on it), a bench of broken toys, a bubbling green cauldron, coal heaps, NAUGHTY banners, hanging chains and icicles. Inside the lair an evil drone and threatening pulses play, and Rudolph growls now and then. At the end of the tunnel Santa booms "Who goes there?" (text-to-speech, pitched down with a cave echo, with a speech bubble), then laughs and says "You should not have come here." He speaks again if you leave and come back after 30 seconds.
+  - **Santa and Rudolph hunt you** (`LairGiants` module, models tagged `LairGiant`): walk halfway into the cavern and they wake with a roar in a burst of red smoke, shrink to about 23 studs tall so they fit through the 26-stud door, and chase the nearest player (Santa 13.5 studs/s, Rudolph 15; players walk at 16). They follow you through the tunnel and along the winding path, and cut straight at you when you're close. **Shutting the lair door traps them inside:** they wait at the door, then give up and go home. If the door is left open they chase you through the creepy forest but stop where the pines start mixing back in (z 2050). If they catch you, the screen fades to black ("Santa caught you!") and you respawn. When they lose you they walk home and grow back onto their spots. `GiantChase` plays their roars, ground-shaking stomps, Rudolph's slow jingling collar bell, and Santa's lines ("Get them, Rudolph!", "Come back here!", "You cannot hide from me!", "I see you...", "Naughty!"). Santa's throne was moved out of his model (`Lair_Interior.Santa_Throne`) so it stays behind.
 - [x] **4-way stop** where Main Street meets the Market Crossroad (Town Square): four STOP signs with ALL WAY plaques, stop lines and STOP painted on each approach. Edge lines and centre dashes no longer run through the intersection, and the disabled Town Square spawn pad was moved off the road onto the square.
 - [x] **Fluffy white cat** by the Modern House front door: a white, slightly larger copy of the orange cat with blue eyes, a chest ruff and a bushy tail (fluff welded to the tail so it follows the wag).
 - Animals are found by attribute, so more can be added in Studio without code changes: `AnimalInteractionReady = true` for cows and bulls (a name starting with "Bull" makes it a bull), `PetKind = "Dog"` or `"Cat"` for pets. Pet models need their pivot at their feet.

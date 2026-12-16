@@ -173,7 +173,7 @@ Requirements are prioritised using the **MoSCoW** method: **M**ust have, **S**ho
 | **Cassmoor Police Station** | Two-storey blue and grey station on Main Street with a glass entrance, canopy and blue lamps, a flagpole and a parking lot with a police car. You can walk inside the ground floor: a lobby with waiting benches, a front desk, officer desks, a WANTED board and a holding cell. Decorated for Christmas with blue and white lights, a light tree around the flagpole, wreaths, a snowman in a police hat and a toy drive box full of presents. |
 | **Cassmoor Woods** | Snowy pine forest just west of the Town Square, reached by a trail from Main Street. In the middle is a pond with a dock and a red canoe. |
 | **Countryside hills** | Snow-covered hills dotted with pine trees at the edges of town: two ridges past the south end of Main Street, two past the ritual site at the north end, one on the east side and one at the west end of the Market Crossroad. |
-| **The Lair Forest and Santa's Lair** | Past the end of Main Street by the police station, a large gravel clearing leads to a very long, winding dirt path. Pine trees between the snowy hills slowly mix with creepy, snow-covered dead trees until there are only creepy trees, and signs along the path warn you to turn back. It gets darker and mistier the deeper you go. The path ends at a tall snowy mountain, where a tall wooden door covered in warnings opens (hold **E**) into a torch-lit tunnel and the giant evil lair of Santa and Rudolph. In the creepy part of the forest, owls with glowing eyes watch you from the branches and turn their heads as you pass, and you hear wind, hooting, snapping branches, wolves and growls. The door creaks open, the lair rumbles with evil sounds, Rudolph growls, and Santa asks, "Who goes there?" |
+| **The Lair Forest and Santa's Lair** | Past the end of Main Street by the police station, a large gravel clearing leads to a very long, winding dirt path. Pine trees between the snowy hills slowly mix with creepy, snow-covered dead trees until there are only creepy trees, and signs along the path warn you to turn back. It gets darker and mistier the deeper you go. The path ends at a tall snowy mountain, where a tall wooden door covered in warnings opens (hold **E**) into a torch-lit tunnel and the giant evil lair of Santa and Rudolph. In the creepy part of the forest, wind-blown snow drifts bank up between the trees and along the path, owls with glowing eyes watch you from the branches and fly away if you get too close, glowing ghost deer with red eyes wander through the trees and cross the path, and you hear wind, hooting, snapping branches, wolves and growls. The door creaks open, the lair rumbles with evil sounds, Rudolph growls, and Santa asks, "Who goes there?" Get too close and Santa and Rudolph wake up in red smoke, shrink to fit through the tunnel and chase you. Shut the lair door behind you to trap them inside; leave it open and they hunt you through the creepy forest until you reach the pines. If they catch you, the screen fades to black and you respawn. |
 | **Town Square crossroad** | Where Main Street meets the Market Crossroad: an all-way (4-way) stop with STOP signs, stop lines and STOP painted on each approach. |
 | **Ritual Site**  | Stone circle on an island in a dark moat, reached by an old rope bridge. Dead trees, gravestones, mist and purple glowing runes. It gets dark and eerie as you walk toward it. |
 | **Underworld**   | Dark realm beneath Cassmoor; setting for the final act.         |
@@ -200,11 +200,12 @@ NightmareInCassmoor/
 ├── src/
 │   ├── ReplicatedStorage/
 │   │   ├── Modules/          # Shared modules
-│   │   │   └── ItemConfig.luau       # Every collectible item: name, icon, how many are needed
+│   │   │   ├── ItemConfig.luau       # Every collectible item: name, icon, how many are needed
+│   │   │   └── SantaVoice.luau       # Giant Santa's spoken lines (text-to-speech that follows his head)
 │   │   ├── Remotes/          # RemoteEvents, one .model.json file each
 │   │   │   ├── InventoryChanged.model.json
 │   │   │   └── ThrowLighter.model.json
-│   │   └── Assets/           # Models, sounds, animations (built in Studio)
+│   │   └── Assets/           # Models, sounds, animations (built in Studio), e.g. the Ghost_Deer template
 │   ├── ServerScriptService/
 │   │   ├── GameManager.server.luau   # Server entry point; starts each system
 │   │   ├── CowSystem.luau    # Pasture cows moo and tip; the bull chases
@@ -213,10 +214,15 @@ NightmareInCassmoor/
 │   │   ├── LureSystem.luau
 │   │   ├── PetSystem.luau    # House pets (dog and cats) greet players, follow them indoors (but not into the street) and can be petted
 │   │   ├── LairDoor.luau     # Opens and closes the heavy double door into Santa and Rudolph's lair (hold E), with a creak and a slam
+│   │   ├── LairGiants.luau   # Giant Santa and Rudolph wake, shrink, chase players out of the lair and catch them
+│   │   ├── OwlSystem.luau    # Scares the creepy owls off their branches when someone gets close
 │   │   └── EnemyAI/          # Evil Santa, Reindeer, Spirits
 │   ├── StarterPlayer/
 │   │   └── StarterPlayerScripts/
-│   │       ├── CreepySounds.client.luau          # Creepy forest and owl sounds, owls watching players, lair sounds and Santa's voice
+│   │       ├── CreepyOwls.client.luau            # Owls watch you, hoot and fly away
+│   │       ├── CreepySounds.client.luau          # Creepy forest sounds, lair sounds and Santa's "Who goes there?"
+│   │       ├── GhostDeer.client.luau             # Ghost deer wander the creepy forest and cross the path
+│   │       ├── GiantChase.client.luau            # Roars, stomps, Rudolph's bell, Santa's taunts and the caught screen
 │   │       ├── InventoryController.client.luau   # Draws the ritual item list on the HUD
 │   │       ├── RitualAtmosphere.client.luau      # Darkens the sky and colours near the ritual site and deep in the lair forest
 │   │       └── ThrowController.client.luau
@@ -252,8 +258,8 @@ Workspace.Cassmoor.Greybox
 ├── Items                    # Collectible book, candles, lighter and pillow (tagged Pickup)
 ├── Cassmoor_Woods           # Pine forest, trail, sign, dock and canoe by the pond
 ├── Countryside_Hills        # Pine trees on the snowy terrain hills at the edges of the map
-├── Lair_Forest              # Gravel clearing, winding dirt path, warning signs, the pine/creepy forest and the creepy owls south of town
-├── Evil_Lair                # Door, torches, tunnel and the lair inside the mountain (Santa, Rudolph, props)
+├── Lair_Forest              # Gravel clearing, winding dirt path, warning signs, the pine/creepy forest and the creepy owls (tag CreepyOwl) south of town
+├── Evil_Lair                # Door, torches, tunnel and the lair inside the mountain (Santa and Rudolph are tagged LairGiant and always streamed in, props)
 └── Pets                     # German Shepherd, orange cat, tabby cat and fluffy white cat (driven by PetSystem)
 Workspace.RitualSite         # Bridge, gate, runes, dead trees, gravestones, mist, wisps
 Workspace.Terrain            # The moat and island around the ritual site, the woods pond, the snowy hills at the map edges and the lair mountain
