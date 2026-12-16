@@ -1,7 +1,8 @@
 -- HomeLife: little things that move and make noise around the Main House, on
 -- each client.
---   * Fire crackle: parts tagged "FireCrackle" (the backyard fire pit's flames)
---     crackle when you're near them.
+--   * Fire crackle: parts tagged "FireCrackle" (the flames of the backyard fire
+--     pit and the campfire in the pine forest) crackle when you're near them,
+--     unless the fire has been put out (its model's Lit attribute is false).
 --   * Singing fish: the singing bass on the wall of Declan's room (a Model tagged
 --     "SingingFish"). When the server writes SongStart (SingingFish.luau), the
 --     song plays from the fish and it flaps its tail, turns its head out from the
@@ -22,7 +23,7 @@ local FIRE_SOUND = "rbxassetid://84505057446001" -- "Knisterndes Lagerfeuer" (cr
 local FIRE_HEARING = 45
 
 local FISH_TAG = "SingingFish"
-local FISH_SONG = "rbxassetid://9042459574" -- "Goodnight Ladies", bouncy banjo and fiddle (APM Music)
+local FISH_SONG = "rbxassetid://9043476036" -- "Amusing Fellow", happy whistling with banjo and tuba (APM Music)
 local FISH_HEARING = 45
 local FISH_ACTIVE = 70 -- the fish only moves when the camera is this close
 local HEAD_TURN = math.rad(32)
@@ -80,6 +81,12 @@ end
 -- Fire crackle
 
 type Fire = { part: BasePart, player: AudioPlayer, playing: boolean }
+
+-- A fire is out when its model (tagged "Campfire") has Lit = false.
+local function isLit(part: BasePart): boolean
+	local model = part:FindFirstAncestorWhichIsA("Model")
+	return not (model and model:GetAttribute("Lit") == false)
+end
 local fires: { [BasePart]: Fire } = {}
 
 local function addFire(part: Instance)
@@ -120,7 +127,7 @@ local fishes: { [Model]: Fish } = {}
 
 local function songState(fish: Fish): (number, number)
 	local start = fish.model:GetAttribute("SongStart") or 0
-	local length = fish.model:GetAttribute("SongLength") or 13.2
+	local length = fish.model:GetAttribute("SongLength") or 12.3
 	return workspace:GetServerTimeNow() - start, length
 end
 
@@ -351,7 +358,7 @@ RunService.Heartbeat:Connect(function()
 	if now >= nextCheck then
 		nextCheck = now + CHECK_EVERY
 		for _, fire in fires do
-			local near = (fire.part.Position - focus).Magnitude < FIRE_HEARING + 10
+			local near = (fire.part.Position - focus).Magnitude < FIRE_HEARING + 10 and isLit(fire.part)
 			if near and not fire.playing then
 				fire.playing = true
 				fire.player:Play()

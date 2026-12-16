@@ -12,7 +12,7 @@ local SingingFish = {}
 
 local TAG = "SingingFish"
 local PRESS_DISTANCE = 12 -- how far from the button you can be when you press it
-local DEFAULT_LENGTH = 13.2 -- seconds, if the model has no SongLength attribute
+local DEFAULT_LENGTH = 12.3 -- seconds, if the model has no SongLength attribute
 
 local function addFish(model: Instance)
 	if not model:IsA("Model") then

@@ -1,0 +1,458 @@
+-- Campsite (client): the player's side of Campsite.luau.
+--   * Messages from the server ("You filled the bucket with water." and so on).
+--   * Sleeping: while you're asleep in a sleeping bag (your Sleeping attribute)
+--     the screen goes dark with a hint, and jumping wakes you up.
+--   * Telescope: looking through the tree house telescope swaps the camera for a
+--     zoomed-in view of Frostbite Hollow inside a round eyepiece. The hollow is
+--     too far away for Roblox to draw from the tree house, so the view is taken
+--     from the telescope's ViewFrom attribute (a spot inside the hollow, under
+--     the gloom) looking at its Target. Move the mouse, drag, or use the right stick to look
+--     around; scroll, the +/- buttons or the bumpers to zoom; Space, the B button
+--     or the Back button to stop looking.
+
+local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+local remote = ReplicatedStorage.Remotes:WaitForChild("Camp")
+
+local FONT = Enum.Font.FredokaOne
+local CREAM = Color3.fromRGB(255, 244, 220)
+
+local LOOK_YAW = math.rad(35) -- how far you can turn the telescope from its target
+local LOOK_PITCH = math.rad(12)
+local FOV_START = 40
+local FOV_MIN = 6
+local FOV_MAX = 60
+local MOUSE_TURN = 0.0025 -- radians per pixel, scaled by the zoom
+local STICK_TURN = 0.9 -- radians per second, scaled by the zoom
+
+local playerGui = player:WaitForChild("PlayerGui")
+
+---------------------------------------------------------------------------
+-- Messages
+---------------------------------------------------------------------------
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "CampMessages"
+gui.ResetOnSpawn = false
+gui.DisplayOrder = 5
+gui.Parent = playerGui
+
+local message = Instance.new("TextLabel")
+message.AnchorPoint = Vector2.new(0.5, 1)
+message.Position = UDim2.new(0.5, 0, 0.72, 0)
+message.Size = UDim2.fromOffset(560, 40)
+message.BackgroundTransparency = 1
+message.Font = FONT
+message.TextSize = 28
+message.TextColor3 = CREAM
+message.TextTransparency = 1
+message.TextStrokeTransparency = 1
+message.Parent = gui
+
+local messageId = 0
+local function say(text: string)
+	messageId += 1
+	local id = messageId
+	message.Text = text
+	message.TextTransparency = 0
+	message.TextStrokeTransparency = 0.4
+	task.delay(2.4, function()
+		if id == messageId then
+			TweenService:Create(message, TweenInfo.new(0.6), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+		end
+	end)
+end
+
+local function jumpName(): string
+	local preferred = UserInputService.PreferredInput
+	if preferred == Enum.PreferredInput.Gamepad then
+		return "A"
+	elseif preferred == Enum.PreferredInput.Touch then
+		return "the jump button"
+	end
+	return "Space"
+end
+
+---------------------------------------------------------------------------
+-- Sleeping
+---------------------------------------------------------------------------
+
+local sleepGui = Instance.new("ScreenGui")
+sleepGui.Name = "CampSleep"
+sleepGui.ResetOnSpawn = false
+sleepGui.IgnoreGuiInset = true
+sleepGui.DisplayOrder = 4
+sleepGui.Enabled = false
+sleepGui.Parent = playerGui
+
+local dark = Instance.new("Frame")
+dark.Size = UDim2.fromScale(1, 1)
+dark.BackgroundColor3 = Color3.fromRGB(6, 8, 20)
+dark.BackgroundTransparency = 1
+dark.BorderSizePixel = 0
+dark.Parent = sleepGui
+
+local sleepHint = Instance.new("TextLabel")
+sleepHint.AnchorPoint = Vector2.new(0.5, 0.5)
+sleepHint.Position = UDim2.fromScale(0.5, 0.82)
+sleepHint.Size = UDim2.fromOffset(520, 40)
+sleepHint.BackgroundTransparency = 1
+sleepHint.Font = FONT
+sleepHint.TextSize = 24
+sleepHint.TextColor3 = CREAM
+sleepHint.TextStrokeTransparency = 0.5
+sleepHint.Parent = sleepGui
+
+local function updateSleeping()
+	local asleep = player:GetAttribute("Sleeping") == true
+	if asleep then
+		sleepHint.Text = "Zzz... press " .. jumpName() .. " to wake up"
+		sleepGui.Enabled = true
+		dark.BackgroundTransparency = 1
+		TweenService:Create(dark, TweenInfo.new(1.5), { BackgroundTransparency = 0.25 }):Play()
+	else
+		sleepGui.Enabled = false
+	end
+end
+player:GetAttributeChangedSignal("Sleeping"):Connect(updateSleeping)
+
+local lastWake = 0
+UserInputService.JumpRequest:Connect(function()
+	if player:GetAttribute("Sleeping") == true and os.clock() - lastWake > 0.5 then
+		lastWake = os.clock()
+		remote:FireServer("Wake")
+	end
+end)
+
+---------------------------------------------------------------------------
+-- Telescope
+---------------------------------------------------------------------------
+
+local scopeGui = Instance.new("ScreenGui")
+scopeGui.Name = "Telescope"
+scopeGui.ResetOnSpawn = false
+scopeGui.IgnoreGuiInset = true
+scopeGui.DisplayOrder = 6
+scopeGui.Enabled = false
+scopeGui.Parent = playerGui
+
+-- the round eyepiece: a clear circle with a huge black outline around it
+local lensFrame = Instance.new("Frame")
+lensFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+lensFrame.Position = UDim2.fromScale(0.5, 0.5)
+lensFrame.Size = UDim2.fromScale(0.9, 0.9)
+lensFrame.BackgroundTransparency = 1
+lensFrame.Parent = scopeGui
+do
+	local aspect = Instance.new("UIAspectRatioConstraint")
+	aspect.AspectRatio = 1
+	aspect.Parent = lensFrame
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0.5, 0)
+	corner.Parent = lensFrame
+	local stroke = Instance.new("UIStroke")
+	stroke.Thickness = 4000
+	stroke.Color = Color3.new(0, 0, 0)
+	stroke.Parent = lensFrame
+	local rim = Instance.new("Frame")
+	rim.Size = UDim2.fromScale(1, 1)
+	rim.BackgroundTransparency = 1
+	rim.Parent = lensFrame
+	local rimCorner = Instance.new("UICorner")
+	rimCorner.CornerRadius = UDim.new(0.5, 0)
+	rimCorner.Parent = rim
+	local rimStroke = Instance.new("UIStroke")
+	rimStroke.Thickness = 6
+	rimStroke.Color = Color3.fromRGB(120, 92, 40)
+	rimStroke.Parent = rim
+	for _, size in { UDim2.new(0, 2, 0, 26), UDim2.new(0, 26, 0, 2) } do
+		local line = Instance.new("Frame")
+		line.AnchorPoint = Vector2.new(0.5, 0.5)
+		line.Position = UDim2.fromScale(0.5, 0.5)
+		line.Size = size
+		line.BackgroundColor3 = Color3.new(0, 0, 0)
+		line.BackgroundTransparency = 0.4
+		line.BorderSizePixel = 0
+		line.Parent = lensFrame
+	end
+end
+
+local scopeHint = Instance.new("TextLabel")
+scopeHint.AnchorPoint = Vector2.new(0.5, 1)
+scopeHint.Position = UDim2.new(0.5, 0, 1, -18)
+scopeHint.Size = UDim2.fromOffset(700, 30)
+scopeHint.BackgroundTransparency = 1
+scopeHint.Font = FONT
+scopeHint.TextSize = 20
+scopeHint.TextColor3 = CREAM
+scopeHint.TextStrokeTransparency = 0.5
+scopeHint.Parent = scopeGui
+
+local function scopeButton(name: string, text: string, position: UDim2): TextButton
+	local button = Instance.new("TextButton")
+	button.Name = name
+	button.AnchorPoint = Vector2.new(1, 0.5)
+	button.Position = position
+	button.Size = UDim2.fromOffset(64, 64)
+	button.BackgroundColor3 = Color3.fromRGB(120, 92, 40)
+	button.Font = FONT
+	button.TextSize = 32
+	button.TextColor3 = CREAM
+	button.Text = text
+	button.AutoButtonColor = true
+	button.Parent = scopeGui
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0.5, 0)
+	corner.Parent = button
+	return button
+end
+local zoomInButton = scopeButton("ZoomIn", "+", UDim2.new(1, -24, 0.42, 0))
+local zoomOutButton = scopeButton("ZoomOut", "-", UDim2.new(1, -24, 0.58, 0))
+local backButton = scopeButton("Back", "X", UDim2.new(1, -24, 0, 60))
+
+local context = Instance.new("InputContext")
+context.Name = "TelescopeContext"
+context.Enabled = false
+context.Priority = 100
+context.Sink = true
+
+local function action(name: string, actionType: Enum.InputActionType, bindings: { { [string]: any } }): InputAction
+	local inputAction = Instance.new("InputAction")
+	inputAction.Name = name
+	inputAction.Type = actionType
+	for i, props in bindings do
+		local binding = Instance.new("InputBinding")
+		binding.Name = name .. "Binding" .. i
+		for key, value in props do
+			(binding :: any)[key] = value
+		end
+		binding.Parent = inputAction
+	end
+	inputAction.Parent = context
+	return inputAction
+end
+
+local exitAction = action("StopLooking", Enum.InputActionType.Bool, {
+	{ KeyCode = Enum.KeyCode.Space },
+	{ KeyCode = Enum.KeyCode.ButtonB },
+	{ UIButton = backButton },
+})
+local zoomInAction = action("ZoomIn", Enum.InputActionType.Bool, {
+	{ KeyCode = Enum.KeyCode.ButtonR1 },
+	{ UIButton = zoomInButton },
+})
+local zoomOutAction = action("ZoomOut", Enum.InputActionType.Bool, {
+	{ KeyCode = Enum.KeyCode.ButtonL1 },
+	{ UIButton = zoomOutButton },
+})
+local lookAction = action("LookAround", Enum.InputActionType.Direction2D, {
+	{ KeyCode = Enum.KeyCode.Thumbstick2 },
+	{ KeyCode = Enum.KeyCode.Thumbstick1 },
+})
+-- the movement keys do nothing while you're looking
+action("HoldStill", Enum.InputActionType.Bool, {
+	{ KeyCode = Enum.KeyCode.W },
+	{ KeyCode = Enum.KeyCode.A },
+	{ KeyCode = Enum.KeyCode.S },
+	{ KeyCode = Enum.KeyCode.D },
+	{ KeyCode = Enum.KeyCode.Up },
+	{ KeyCode = Enum.KeyCode.Down },
+	{ KeyCode = Enum.KeyCode.Left },
+	{ KeyCode = Enum.KeyCode.Right },
+})
+context.Parent = scopeGui
+
+type View = {
+	eye: Vector3,
+	base: CFrame,
+	yaw: number,
+	pitch: number,
+	fov: number,
+	saved: {
+		cameraType: Enum.CameraType,
+		fov: number,
+		mouse: Enum.MouseBehavior,
+		density: number?,
+		haze: number?,
+		walkSpeed: number?,
+		jumpPower: number?,
+		jumpHeight: number?,
+	},
+}
+local view: View? = nil
+local renderConnection: RBXScriptConnection? = nil
+
+local function updateScopeHint()
+	local preferred = UserInputService.PreferredInput
+	if preferred == Enum.PreferredInput.Gamepad then
+		scopeHint.Text = "Right stick to look around   RB / LB to zoom   B to stop looking"
+	elseif preferred == Enum.PreferredInput.Touch then
+		scopeHint.Text = "Drag to look around   + / - to zoom   X to stop looking"
+	else
+		scopeHint.Text = "Move the mouse to look around   Scroll to zoom   Space to stop looking"
+	end
+end
+UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function()
+	updateScopeHint()
+	if player:GetAttribute("Sleeping") == true then
+		sleepHint.Text = "Zzz... press " .. jumpName() .. " to wake up"
+	end
+end)
+
+local function zoomBy(factor: number)
+	local current = view
+	if current then
+		current.fov = math.clamp(current.fov * factor, FOV_MIN, FOV_MAX)
+	end
+end
+
+local function turnBy(dx: number, dy: number)
+	local current = view
+	if current then
+		current.yaw = math.clamp(current.yaw - dx, -LOOK_YAW, LOOK_YAW)
+		current.pitch = math.clamp(current.pitch - dy, -LOOK_PITCH, LOOK_PITCH)
+	end
+end
+
+local function stopLooking()
+	local current = view
+	if not current then
+		return
+	end
+	view = nil
+	if renderConnection then
+		renderConnection:Disconnect()
+		renderConnection = nil
+	end
+	context.Enabled = false
+	scopeGui.Enabled = false
+
+	local camera = workspace.CurrentCamera
+	camera.FieldOfView = current.saved.fov
+	camera.CameraType = current.saved.cameraType
+	UserInputService.MouseBehavior = current.saved.mouse
+	local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
+	if atmosphere and current.saved.density then
+		atmosphere.Density = current.saved.density
+		atmosphere.Haze = current.saved.haze :: number
+	end
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if humanoid and current.saved.walkSpeed then
+		humanoid.WalkSpeed = current.saved.walkSpeed
+		humanoid.JumpPower = current.saved.jumpPower :: number
+		humanoid.JumpHeight = current.saved.jumpHeight :: number
+	end
+	remote:FireServer("TelescopeDone")
+end
+
+local function startLooking(model: Model)
+	if view then
+		return
+	end
+	local eye = model:GetAttribute("ViewFrom")
+	local target = model:GetAttribute("Target")
+	if typeof(eye) ~= "Vector3" or typeof(target) ~= "Vector3" then
+		return
+	end
+	local camera = workspace.CurrentCamera
+	local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	local current: View = {
+		eye = eye,
+		base = CFrame.lookAt(eye, target),
+		yaw = 0,
+		pitch = 0,
+		fov = FOV_START,
+		saved = {
+			cameraType = camera.CameraType,
+			fov = camera.FieldOfView,
+			mouse = UserInputService.MouseBehavior,
+			density = atmosphere and atmosphere.Density,
+			haze = atmosphere and atmosphere.Haze,
+			walkSpeed = humanoid and humanoid.WalkSpeed,
+			jumpPower = humanoid and humanoid.JumpPower,
+			jumpHeight = humanoid and humanoid.JumpHeight,
+		},
+	}
+	view = current
+
+	if humanoid then
+		humanoid.WalkSpeed = 0
+		humanoid.JumpPower = 0
+		humanoid.JumpHeight = 0
+	end
+	-- clear the haze so you can see that far
+	if atmosphere then
+		atmosphere.Density = math.min(atmosphere.Density, 0.05)
+		atmosphere.Haze = 0
+	end
+	camera.CameraType = Enum.CameraType.Scriptable
+	updateScopeHint()
+	scopeGui.Enabled = true
+	context.Enabled = true
+	if UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse then
+		UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
+	end
+
+	renderConnection = RunService.RenderStepped:Connect(function(dt)
+		local v = view
+		if not v then
+			return
+		end
+		local scale = v.fov / FOV_START
+		if UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter then
+			local delta = UserInputService:GetMouseDelta()
+			turnBy(delta.X * MOUSE_TURN * scale, delta.Y * MOUSE_TURN * scale)
+		end
+		local stick = lookAction:GetState()
+		if typeof(stick) == "Vector2" and stick.Magnitude > 0.15 then
+			turnBy(stick.X * STICK_TURN * scale * dt, -stick.Y * STICK_TURN * scale * dt)
+		end
+		if zoomInAction:GetState() == true then
+			zoomBy(1 - dt * 1.5)
+		end
+		if zoomOutAction:GetState() == true then
+			zoomBy(1 + dt * 1.5)
+		end
+		local cam = workspace.CurrentCamera
+		cam.CameraType = Enum.CameraType.Scriptable
+		cam.FieldOfView = v.fov
+		cam.CFrame = v.base * CFrame.Angles(0, v.yaw, 0) * CFrame.Angles(v.pitch, 0, 0)
+		local h = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+		if not h or h.Health <= 0 then
+			stopLooking()
+		end
+	end)
+end
+
+exitAction.Pressed:Connect(stopLooking)
+
+UserInputService.InputChanged:Connect(function(input, processed)
+	if not view then
+		return
+	end
+	if input.UserInputType == Enum.UserInputType.MouseWheel then
+		zoomBy(if input.Position.Z > 0 then 0.85 else 1 / 0.85)
+	elseif input.UserInputType == Enum.UserInputType.Touch and not processed then
+		local scale = view.fov / FOV_START
+		turnBy(input.Delta.X * MOUSE_TURN * scale, input.Delta.Y * MOUSE_TURN * scale)
+	end
+end)
+
+player.CharacterRemoving:Connect(stopLooking)
+
+---------------------------------------------------------------------------
+
+remote.OnClientEvent:Connect(function(kind: string, value: any)
+	if kind == "Say" and typeof(value) == "string" then
+		say(value)
+	elseif kind == "Telescope" and typeof(value) == "Instance" and value:IsA("Model") then
+		startLooking(value)
+	end
+end)
