@@ -1,6 +1,7 @@
--- Vehicles: the things players can ride: the three Public Works snowmobiles and
--- the bicycle leaning on the Main House porch.
--- Each one is a Model tagged "Snowmobile" or "Bicycle" (built in Studio) with:
+-- Vehicles: the things players can ride: the three Public Works snowmobiles,
+-- the bicycle leaning on the Main House porch and the canoe at the woods pond.
+-- Each one is a Model tagged "Snowmobile", "Bicycle" or "Canoe" (built in
+-- Studio) with:
 --   * "Hull": the invisible body everything else is welded to, holding the
 --     "Drive" LinearVelocity and "Upright" AlignOrientation constraints,
 --   * "Seat": a VehicleSeat with a "RidePrompt" ProximityPrompt.
@@ -14,10 +15,17 @@
 --     from Santa and Rudolph. It rings its bell when you get on and you hear the
 --     pedals and chain while you ride. A parked bicycle is held still (anchored),
 --     so it stays leaning on the porch, or standing where you got off.
+--   * The canoe floats on the water and can be paddled anywhere the creek goes
+--     (VehicleDriver keeps it on the water). It and its paddler are in the
+--     "Canoe" collision group, which doesn't collide with anything else, so it
+--     slides under the low bridges. When you get out you're put on the nearest
+--     dry land, so you aren't left swimming at the bottom of the gorge. A
+--     parked canoe floats where you left it.
 -- Anything left lying around with nobody on it goes back to its spot after a
 -- while.
 
 local CollectionService = game:GetService("CollectionService")
+local PhysicsService = game:GetService("PhysicsService")
 local Players = game:GetService("Players")
 
 local Vehicles = {}
@@ -25,6 +33,8 @@ local Vehicles = {}
 local RETURN_AFTER = 150 -- seconds left empty away from its spot before it goes home
 local AT_HOME_DISTANCE = 8
 local FALLEN_Y = -60 -- fell out of the world
+local CANOE_GROUP = "Canoe"
+local LANDING_SEARCH = 32 -- how far from the canoe to look for dry land when you get out
 
 type Kind = {
 	tag: string,
@@ -35,6 +45,7 @@ type Kind = {
 	parkAnchored: boolean, -- held still while nobody is riding it
 	onSound: string?, -- played once when someone gets on
 	silentWhenStill: boolean, -- the loop only plays while it's moving
+	onWater: boolean, -- a boat: no collisions, and you get out onto dry land
 }
 
 local KINDS: { Kind } = {
@@ -47,6 +58,7 @@ local KINDS: { Kind } = {
 		parkAnchored = false,
 		onSound = nil,
 		silentWhenStill = false,
+		onWater = false,
 	},
 	{
 		tag = "Bicycle",
@@ -57,6 +69,18 @@ local KINDS: { Kind } = {
 		parkAnchored = true,
 		onSound = "rbxassetid://9125390321", -- "Bicycle Bell Ringing Single Double One Deeper 1 (SFX)"
 		silentWhenStill = true,
+		onWater = false,
+	},
+	{
+		tag = "Canoe",
+		sound = "rbxassetid://9120609652", -- "Water Wading Walking Through Shallow Pool 2 (SFX)", Pro Sound Effects
+		soundVolume = 0.5,
+		topSpeed = 14,
+		spray = false,
+		parkAnchored = true,
+		onSound = nil,
+		silentWhenStill = true,
+		onWater = true,
 	},
 }
 
@@ -72,6 +96,7 @@ type Vehicle = {
 	spray: ParticleEmitter?,
 	beam: SpotLight?,
 	leftAt: number?,
+	rider: Player?,
 }
 
 local vehicles: { Vehicle } = {}
@@ -139,6 +164,56 @@ local function park(vehicle: Vehicle, at: CFrame?)
 	end
 end
 
+local function setGroup(model: Instance, group: string)
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.CollisionGroup = group
+		end
+	end
+end
+
+-- The closest dry ground near `around` to step out onto: not water, not too
+-- steep, and above the water.
+local function dryLandNear(around: Vector3, ignore: { Instance }): Vector3?
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = ignore
+	params.IgnoreWater = false
+	for radius = 3, LANDING_SEARCH, 2.5 do
+		local tries = math.max(8, math.floor(radius * 1.5))
+		for i = 0, tries - 1 do
+			local angle = i / tries * math.pi * 2
+			local spot = around + Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius)
+			local hit = workspace:Raycast(spot + Vector3.new(0, 30, 0), Vector3.new(0, -60, 0), params)
+			if hit and hit.Material ~= Enum.Material.Water and hit.Normal.Y > 0.7 and hit.Position.Y > around.Y + 0.2 then
+				return hit.Position
+			end
+		end
+	end
+	return nil
+end
+
+-- Out of the canoe: back to normal collisions, and onto the bank.
+local function stepAshore(vehicle: Vehicle, player: Player)
+	local character = player.Character
+	if not character then
+		return
+	end
+	setGroup(character, "Default")
+	local root = character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if not (root and root:IsA("BasePart") and humanoid) or humanoid.Health <= 0 then
+		return
+	end
+	local land = dryLandNear(vehicle.hull.Position, { vehicle.model, character })
+	if land then
+		local standAt = land + Vector3.new(0, humanoid.HipHeight + root.Size.Y / 2 + 0.2, 0)
+		local facing = (land - vehicle.hull.Position) * Vector3.new(1, 0, 1)
+		facing = if facing.Magnitude > 0.1 then facing.Unit else Vector3.new(0, 0, -1)
+		character:PivotTo(CFrame.lookAt(standAt, standAt + facing))
+	end
+end
+
 local function sendHome(vehicle: Vehicle)
 	park(vehicle, vehicle.home)
 	vehicle.leftAt = nil
@@ -179,7 +254,18 @@ local function onOccupantChanged(vehicle: Vehicle)
 			vehicle.beam.Enabled = true
 		end
 		vehicle.model:SetAttribute("Rider", player.UserId)
+		vehicle.rider = player
+		if vehicle.kind.onWater and humanoid.Parent then
+			setGroup(humanoid.Parent, CANOE_GROUP)
+		end
 	else
+		local leaving = vehicle.rider
+		vehicle.rider = nil
+		if vehicle.kind.onWater and leaving then
+			task.delay(0.15, function()
+				stepAshore(vehicle, leaving)
+			end)
+		end
 		vehicle.leftAt = os.clock()
 		if vehicle.kind.parkAnchored then
 			local pivot = vehicle.model:GetPivot()
@@ -233,6 +319,9 @@ local function addVehicle(kind: Kind, model: Instance)
 		leftAt = nil,
 	}
 	table.insert(vehicles, vehicle)
+	if kind.onWater then
+		setGroup(model, CANOE_GROUP)
+	end
 	park(vehicle, nil)
 
 	if prompt then
@@ -288,6 +377,12 @@ local function update()
 end
 
 function Vehicles.Init()
+	-- boats slide under bridges and over rocks: they don't collide with anything
+	if not PhysicsService:IsCollisionGroupRegistered(CANOE_GROUP) then
+		PhysicsService:RegisterCollisionGroup(CANOE_GROUP)
+	end
+	PhysicsService:CollisionGroupSetCollidable(CANOE_GROUP, "Default", false)
+	PhysicsService:CollisionGroupSetCollidable(CANOE_GROUP, CANOE_GROUP, false)
 	for _, kind in KINDS do
 		for _, model in CollectionService:GetTagged(kind.tag) do
 			addVehicle(kind, model)
