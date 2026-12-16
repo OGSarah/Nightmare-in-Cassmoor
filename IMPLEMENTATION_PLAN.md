@@ -2,7 +2,7 @@
 
 > Step-by-step technical plan for building **Nightmare in Cassmoor** from an empty Roblox place to a published experience.
 
-![Phase](https://img.shields.io/badge/phase-Pre--Production-orange?style=flat-square)
+![Phase](https://img.shields.io/badge/phase-Greybox%20%26%20Menu-orange?style=flat-square)
 ![Engine](https://img.shields.io/badge/engine-Roblox%20Studio-00A2FF?style=flat-square)
 ![Language](https://img.shields.io/badge/language-Luau-2C2D72?style=flat-square)
 
@@ -62,12 +62,14 @@ The game follows a **server-authoritative** model: the server owns game state (i
 │  GameManager ── Inventory ── RitualSystem ── EnemyAI         │
 │        │                                         │           │
 │   StoryEvents (book, cutscenes)          LureSystem (pillow) │
+│                                                              │
+│   Ambient life: CowSystem (cows, bull) · PetSystem (dog, cat)│
 └──────────────────────────────────────────────────────────────┘
                             │
               ReplicatedStorage.Modules.ItemConfig (shared)
 ```
 
-Each server system (Inventory, RitualSystem, LureSystem, EnemyAI) is a **ModuleScript**. A single `GameManager` Script requires them and starts them in order, so systems can call each other (e.g. `Inventory.Has(player, "Lighter")`).
+Each server system (Inventory, RitualSystem, LureSystem, EnemyAI, plus the ambient CowSystem and PetSystem) is a **ModuleScript**. A single `GameManager` Script requires them and starts them in order, so systems can call each other (e.g. `Inventory.Has(player, "Lighter")`).
 
 All code lives in Git under `src/` and is synced into Studio with **Rojo** (see the README's *How to Use Rojo*). The map, UI layouts and models are built in Studio and saved in the place file.
 
@@ -85,7 +87,7 @@ All code lives in Git under `src/` and is synced into Studio with **Rojo** (see 
 - [x] Create a new place in Roblox Studio (**Baseplate** template) and save/publish it to the **developer's own account** (no Group yet).
 - [ ] Keep the experience **Private** while it is being built.
 - [x] Set up Git + Rojo for script version control (`default.project.json`, `src/`, Rojo 7.7.1 pinned in `aftman.toml`).
-- [ ] Sync the folder structure below into the place: run `rojo serve`, connect from the Rojo plugin, then save/publish the place.
+- [x] Sync the folder structure below into the place: run `rojo serve`, connect from the Rojo plugin, then save/publish the place.
 - [ ] Logan and Declan stay involved through the paper activities in later steps (map, outfits, book text, icon sketches) and by watching or playing on the developer's device, with no Roblox collaborator access needed yet.
 
 > 🔒 **Deliberately not done yet:** creating a Group, adding members, or turning on Team Create collaborators. These are postponed to [Step 4b](#step-4b--invite-the-team-when-theres-something-to-play).
@@ -100,6 +102,8 @@ ServerScriptService                                       [repo]
 ├── Inventory       (ModuleScript)
 ├── RitualSystem    (ModuleScript)
 ├── LureSystem      (ModuleScript)
+├── CowSystem       (ModuleScript: pasture cows and bull)
+├── PetSystem       (ModuleScript: porch dog and cat)
 └── EnemyAI/
 StarterGui
 ├── MainMenu        (ScreenGui, with MenuController)      [repo + Studio]
@@ -131,8 +135,8 @@ Workspace
 ### Tasks
 
 - [ ] **PO activity:** Logan and Declan invent and draw a paper map of a **made-up** Cassmoor showing houses, streets, the ritual site and where items might hide.
-- [ ] Block out the terrain and roads using simple Parts (grey, no detail).
-- [ ] Place blocky houses, including **the Main House** (the characters' home in the game) where the book is found.
+- [x] Block out the terrain and roads using simple Parts (grey, no detail).
+- [x] Place blocky houses, including **the Main House** (the characters' home in the game) where the book is found.
 
 ### 🔒 Privacy Rule: Cassmoor Is Fictional
 
@@ -142,14 +146,21 @@ Because the game will be public, the map must **not** be based on where anyone o
 - Don't use real addresses, street names, house numbers or recognisable local landmarks or businesses.
 - Don't model the inside of anyone's real house (room layout, belongings, family photos).
 - Mix ideas from movies, books and imagination instead. A good test: *someone who knows the team shouldn't be able to recognise any place in the game.*
-- [ ] Mark the **Ritual Site** location (e.g. town square, frozen lake, or forest clearing).
-- [ ] Add map boundaries (invisible walls) so players can't leave the play area.
-- [ ] Place `SpawnLocation`s and **checkpoints**.
+- [x] Mark the **Ritual Site** location (e.g. town square, frozen lake, or forest clearing).
+- [x] Add map boundaries (invisible walls) so players can't leave the play area.
+- [x] Place `SpawnLocation`s and **checkpoints**. Only `Spawn_Main_House` (on the porch) is enabled, so every player starts at the Main House. The other spawns are kept but disabled; checkpoints are placed, and respawning at them is added in Step 6.
+
+### Extras Added During the Greybox
+
+- [x] **Cow pasture** (`Greybox.CowPasture`): fenced field with five cows and a bull. `CowSystem` makes cows moo when a player comes near and lets players tip them over; the bull has its own sound, can't be tipped, and instead chases the player for up to 5 seconds inside the pasture, throwing them if it catches them (no damage).
+- [x] **Porch pets** (`Greybox.Pets`): a German Shepherd and an orange and white cat on the Main House porch. `PetSystem` makes them walk up to players near the house (only players they can see from the porch, so they never walk through walls) and return when players leave. Players pet them with **E** (dog) and **F** (cat); each pet has a sound, tail wag, sparkles and a hop.
+- Animals are found by attribute, so more can be added in Studio without code changes: `AnimalInteractionReady = true` for cows and bulls (a name starting with "Bull" makes it a bull), `PetKind = "Dog"` or `"Cat"` for pets. Pet models need their pivot at their feet.
 
 ### Technical Notes
 
 - Keep the greybox in `Workspace.Cassmoor.Greybox` so it can be swapped for detailed models later.
 - Aim for a map that takes about **2–3 minutes** to cross on foot; bigger maps make item-hunting tiresome.
+- The cow and pet models are anchored and moved by the server with `PivotTo`. When they are swapped for detailed models (Step 11), keep the same attributes, part names (`Head`, `Tail`, `CowMoo`) and pivot-at-feet setup so the scripts keep working.
 
 ### Definition of Done
 
@@ -166,32 +177,22 @@ Because the game will be public, the map must **not** be based on where anyone o
 ### Tasks
 
 - [x] Create `StarterGui.MainMenu` (`ScreenGui`, `IgnoreGuiInset = true`, `ResetOnSpawn = false`). Defined in `src/StarterGui/MainMenu/init.meta.json`, so the menu doesn't reappear when a caught player respawns.
-- [ ] Build the menu layout in Studio inside the `MainMenu` ScreenGui.
-- [ ] Add title text/logo **"Nightmare in Cassmoor"**.
-- [ ] Add buttons: **Play**, **Settings** (volume), **Credits**.
-- [ ] Point the camera at a spooky scene behind the menu (e.g. the Main House at night).
-- [ ] Hide the menu and return camera control when **Play** is pressed.
-- [ ] Credits screen lists Logan, Declan & Sarah with their roles.
+- [x] Build the menu layout in Studio inside the `MainMenu` ScreenGui.
+- [x] Add title text/logo **"Nightmare in Cassmoor"**.
+- [x] Add buttons: **Play**, **Settings** (volume), **Credits**, **Quit**.
+- [ ] Point the camera at a spooky scene behind the menu (e.g. the Main House at night): add a Part named `MenuCameraPoint` under `Workspace.Cassmoor`, facing the scene. The script already uses it if it exists.
+- [x] Hide the menu and return camera control when **Play** is pressed.
+- [x] Credits screen lists Logan, Declan & Sarah with their roles.
+- [ ] Stop the character walking around behind the menu while it is open (best done with the Input Action System in Step 8).
+- [ ] Test the menu on phone and tablet screen sizes.
 
 ### Technical Notes
 
-```lua
--- StarterGui/MainMenu/MenuController (LocalScript)
--- File: src/StarterGui/MainMenu/MenuController.client.luau
-local Players = game:GetService("Players")
-local camera = workspace.CurrentCamera
-local menu = script.Parent
-
-camera.CameraType = Enum.CameraType.Scriptable
-camera.CFrame = workspace.Cassmoor.MenuCameraPoint.CFrame
-
-menu.PlayButton.Activated:Connect(function()
-	menu.Enabled = false
-	camera.CameraType = Enum.CameraType.Custom
-end)
-```
-
-> Roblox does not allow a "Quit" button that closes the app, so no Quit button is needed.
+- The layout is built in Studio: `MainMenu.Card` holds `MainPage` (title, tagline and `ButtonStack` with Play, Settings, Credits and Quit) plus `SettingsPage`, `CreditsPage` and `QuitPage`, each with a `BackButton`.
+- `src/StarterGui/MainMenu/MenuController.client.luau` shows one page at a time, hides the menu and restores the camera on **Play**, and uses `MenuCameraPoint` if it exists.
+- The volume buttons change the readout in steps of 10% and save the value as the player attribute `MasterVolume` (0 to 1). Nothing applies it to audio yet; that happens in Step 11.
+- Roblox doesn't let a game close itself, so **Quit** opens a page explaining how to leave through the Roblox menu.
+- If you rename buttons or pages in Studio, update `MenuController` to match.
 
 ### Definition of Done
 
@@ -393,7 +394,7 @@ Roblox changes these rules often, so check the current pages before inviting any
 - [ ] **Evil Reindeer:** fast, patrol streets, lose interest quickly.
 - [ ] **Evil Santa:** slower, smarter, always roughly tracks the player. Main threat.
 - [ ] **Evil spirits:** float through walls, appear and fade near the player, mostly for scares.
-- [ ] Catch behaviour: screen fades to black, player respawns at last checkpoint (no gore).
+- [ ] Catch behaviour: screen fades to black, player respawns at last checkpoint (no gore). The checkpoint parts already exist in `Greybox.Checkpoints`; when a player reaches one, set `player.RespawnLocation` to a SpawnLocation there (right now everyone respawns at `Spawn_Main_House`).
 - [ ] Add warning cues: sleigh bells for Santa, hoof stomps for reindeer.
 
 ### Technical Notes
@@ -589,6 +590,7 @@ Locked → Preparing → Lit → Luring → Complete
 - [ ] Ritual sounds (candle ignite, rumble, portal).
 - [ ] Menu music and a creepy music-box version of a public-domain carol.
 - [ ] Group sounds into `SoundGroup`s (Music, SFX, Ambience) so the Settings menu can control volume.
+- [ ] Apply the menu's `MasterVolume` player attribute to all audio, including the sounds that already exist: cow moos (`CowMoo`), the bull (`BullSound`), and the dog and cat (`PetSound`).
 
 ### Technical Notes
 
@@ -672,6 +674,7 @@ The **icon** is the first thing players see in search results and on the home pa
 - [ ] Use Studio's **Test → Start (2 players)** for multiplayer bugs.
 - [ ] Use the **MicroProfiler** (`Ctrl+F6`) to find frame-rate drops; target 30+ FPS on mobile.
 - [ ] Track bugs in a simple list or GitHub Issues with labels: `bug`, `polish`, `blocker`.
+- [ ] Known issue: the Output shows `rbxassetid://203785492 failed due to: Asset type does not match requested type` on every playtest. Something in the place uses that ID in the wrong kind of field (e.g. an image ID as a sound or mesh). It isn't in the usual texture, image, sky, mesh or sound properties, so check Toolbox models.
 - [ ] Hold a **friends & family playtest** and collect feedback.
 
 ### Definition of Done

@@ -6,7 +6,7 @@
 ![Engine](https://img.shields.io/badge/engine-Roblox%20Studio-00A2FF?style=flat-square)
 ![Language](https://img.shields.io/badge/language-Luau-2C2D72?style=flat-square)
 ![Genre](https://img.shields.io/badge/genre-Holiday%20Horror%20%2F%20Adventure-8B0000?style=flat-square)
-![Status](https://img.shields.io/badge/status-Pre--Production-orange?style=flat-square)
+![Status](https://img.shields.io/badge/status-In%20Development%20(Greybox)-orange?style=flat-square)
 
 ---
 
@@ -96,7 +96,7 @@ Requirements are prioritised using the **MoSCoW** method: **M**ust have, **S**ho
 
 | ID    | Requirement                                                                 | Priority | Status      |
 | ----- | --------------------------------------------------------------------------- | -------- | ----------- |
-| FR-01 | Main menu (Play, Settings, Credits, Quit)                                   | Must     | 🔲 Backlog  |
+| FR-01 | Main menu (Play, Settings, Credits, Quit)                                   | Must     | 🟡 In Progress |
 | FR-02 | Logan and Declan as playable main characters                                | Must     | 🔲 Backlog  |
 | FR-03 | Opening event: Logan discovers the strange black book                       | Must     | 🔲 Backlog  |
 | FR-04 | Collectible candles placed throughout the map                               | Must     | 🔲 Backlog  |
@@ -138,6 +138,15 @@ Requirements are prioritised using the **MoSCoW** method: **M**ust have, **S**ho
 | **Evil Reindeer**  | Santa's twisted herd; hunts the players around Cassmoor.         |
 | **Evil Spirits**   | Spectral entities released by the book; haunt the town and underworld. |
 
+### Friendly & Ambient
+
+| Character                | Where             | Behaviour                                                                 |
+| ------------------------ | ----------------- | ------------------------------------------------------------------------- |
+| **German Shepherd**      | Main House porch  | Walks up to players near the house; press **E** to pet it.                |
+| **Orange & white cat**   | Main House porch  | Walks up to players near the house; press **F** to pet it.                |
+| **Cows**                 | Cow pasture       | Moo when a player comes near; can be tipped over and get back up.         |
+| **Bull**                 | Cow pasture       | Too heavy to tip. Trying makes it chase you for a few seconds inside the pasture and throw you if it catches you (no damage). |
+
 
 ## Key Items
 
@@ -153,6 +162,8 @@ Requirements are prioritised using the **MoSCoW** method: **M**ust have, **S**ho
 | Location         | Description                                                       |
 | ---------------- | ----------------------------------------------------------------- |
 | **Cassmoor**    | Fictional snow-covered Christmas town; primary exploration area. Not based on any real location. |
+| **Main House**   | The characters' home, where the book is found. Players start on its porch, where the family dog and cat live. |
+| **Cow Pasture**  | Fenced winter field with cows and a bull.                         |
 | **Ritual Site**  | Location where the ritual scene takes place.                     |
 | **Underworld**   | Dark realm beneath Cassmoor; setting for the final act.         |
 
@@ -169,7 +180,9 @@ The following items need a decision from the Product Owners before implementatio
 
 ## Project Structure
 
-Recommended layout for the Roblox place (mirrored in the repository if using [Rojo](https://rojo.space/)):
+All code lives in this repository under `src/`, and [Rojo](https://rojo.space/) syncs it into the Roblox place. The map, UI layouts and models are built in Studio and saved in the place file (see [How to Use Rojo](#how-to-use-rojo)).
+
+### Repository
 
 ```
 NightmareInCassmoor/
@@ -182,7 +195,7 @@ NightmareInCassmoor/
 │   │   └── Assets/           # Models, sounds, animations (built in Studio)
 │   ├── ServerScriptService/
 │   │   ├── GameManager.server.luau   # Server entry point; starts each system
-│   │   ├── CowSystem.luau    # Pasture cows moo and can be tipped
+│   │   ├── CowSystem.luau    # Pasture cows moo and tip; the bull chases
 │   │   ├── Inventory.luau
 │   │   ├── RitualSystem.luau
 │   │   ├── LureSystem.luau
@@ -205,24 +218,42 @@ NightmareInCassmoor/
 ├── docs/                     # Design notes, story drafts, concept art
 ├── aftman.toml               # Pins the Rojo version
 ├── default.project.json      # Rojo project file
+├── IMPLEMENTATION_PLAN.md    # Step-by-step build plan and progress
 └── README.md
+```
 
 To add a RemoteEvent, create a file in `src/ReplicatedStorage/Remotes/` named after it, e.g. `RitualPhaseChanged.model.json`, containing `{ "ClassName": "RemoteEvent" }`.
+
+### Built in Studio (place file only)
+
 ```
+Workspace.Cassmoor.Greybox
+├── Terrain, Roads, Houses   # Blockout town; Houses includes Main_House with its porch
+├── Markers/RitualSite       # Ritual circle and stones
+├── Boundaries               # Invisible walls around the play area
+├── Spawns                   # Only Spawn_Main_House is enabled, so everyone starts on the porch
+├── Checkpoints              # Placed; respawn-at-checkpoint logic comes with Enemy AI
+├── CowPasture               # Field, fence, cows and the bull (driven by CowSystem)
+└── Pets                     # German Shepherd and orange cat (driven by PetSystem)
+StarterGui.MainMenu          # Menu layout: Card with Main, Settings, Credits and Quit pages
+```
+
+Animals are found by attribute, so new ones work without code changes: cows and bulls need `AnimalInteractionReady = true` (a name starting with "Bull" makes it a bull), and pets need `PetKind` set to `Dog` or `Cat`.
 
 ## Getting Started
 
 ### Prerequisites
 
 - [Roblox Studio](https://create.roblox.com/) (latest version)
-- A Roblox account with access to the team's Group / Place
-- *(Optional)* [Rojo](https://rojo.space/) and [VS Code](https://code.visualstudio.com/) for file-based development
+- A Roblox account with access to the place (it is on the developer's account; a Group comes later, see the Implementation Plan's Step 4b)
+- [Rojo](https://rojo.space/) and [VS Code](https://code.visualstudio.com/) to edit scripts (see [How to Use Rojo](#how-to-use-rojo))
 
 ### Running the Game Locally
 
 1. Open **Roblox Studio** and sign in.
-2. Open the **Nightmare in Cassmoor** place from the team's Group.
-3. Press **Play** (`F5`) to test as a single player, or use **Test → Start** with 2 players for co-op testing.
+2. Open the **Nightmare in Cassmoor** place.
+3. If you changed any scripts, run `rojo serve` and connect the Rojo plugin first.
+4. Press **Play** (`F5`) to test as a single player, or use **Test → Start** with 2 players for co-op testing. You start on the Main House porch behind the main menu; press **Play** in the menu to begin.
 
 ## How to Use Rojo
 
@@ -275,6 +306,8 @@ rojo serve            # starts the sync server on localhost:34872; keep it runni
 - **`ServerScriptService`, `StarterPlayerScripts`, `ReplicatedStorage.Modules` and `ReplicatedStorage.Remotes` are fully controlled by the repo.** Anything added there in Studio is removed when Rojo syncs.
 - **Map and UI work stays in Studio.** Parts, models and GUIs built in Studio inside `Workspace.Cassmoor`, `RitualSite`, `Underworld`, `StarterGui.MainMenu`, `HUD` and `ReplicatedStorage.Assets` are kept during sync. They are saved in the place file, not in Git.
 - **MainMenu and HUD are ScreenGuis defined in the repo.** Their settings (such as `ResetOnSpawn`) are in each folder's `init.meta.json`, and their scripts live next to it. Only the buttons, frames and labels are built in Studio. Change ScreenGui settings in `init.meta.json`, not in Studio, or the next sync will undo them.
+- **Check removals before accepting a sync.** If the Rojo connect screen lists scripts to remove, they exist only in Studio and will be deleted. Copy them into `src/` first. (The original cow script was lost this way.)
+- **Duplicate scripts after quick edits.** Creating a file and editing it again within a few seconds can leave two copies in Studio. To clean up, click **Disconnect** then **Connect** in the Rojo plugin, accept removing the extra copy, and save the place.
 
 ---
 
@@ -296,10 +329,14 @@ rojo serve            # starts the sync server on localhost:34872; keep it runni
 
 **Commit Message Convention**
 
+A short summary line, then past-tense bullet points for each change:
+
 ```
-feat: add candle pickup system
-fix: lighter no longer falls through floor
-chore: update sound assets
+Added porch pets that can be petted
+
+- Added a PetSystem module for the German Shepherd and orange cat
+- Made the pets walk up to players near the house
+- Fixed the lighter falling through the floor
 ```
 
 ## Testing
@@ -308,7 +345,10 @@ Playtesting is led by the Product Owners, **Logan** and **Declan**.
 
 ### Test Checklist (per build)
 
-- [ ] Main menu loads and all buttons work
+- [ ] Main menu loads and all buttons work (Play, Settings, Credits, Quit, and Back on each page)
+- [ ] Players start on the Main House porch, and respawn there
+- [ ] The dog and cat walk up to you near the house, can be petted (E and F), and go back to the porch when you leave
+- [ ] Cows moo when you come near and can be tipped; the bull chases you and stays inside the pasture
 - [ ] Black book can be found and triggers the story
 - [ ] All candles can be collected
 - [ ] Lighter can be found without excessive difficulty
@@ -333,7 +373,7 @@ When reporting a bug, include:
 | Milestone | Goal                                                      | Status     |
 | --------- | --------------------------------------------------------- | ---------- |
 | **M0**    | Pre-production: story, requirements, open questions       | 🟡 Active  |
-| **M1**    | Greybox Cassmoor map + main menu                         | 🔲 Planned |
+| **M1**    | Greybox Cassmoor map + main menu                         | 🟡 Active  |
 | **M2**    | Item system: book, candles, lighter, pillow               | 🔲 Planned |
 | **M3**    | Enemy AI: Evil Santa, Reindeer, spirits                   | 🔲 Planned |
 | **M4**    | Ritual scene + lighter throw mechanic                     | 🔲 Planned |
