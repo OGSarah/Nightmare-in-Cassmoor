@@ -163,6 +163,8 @@ Because the game will be public, the map must **not** be based on where anyone o
 - [x] South West House became the **Cassmoor Police Station**: a two-storey blue and grey station facing Main Street with a lit glass entrance, a canopy, blue lamps, a CASSMOOR POLICE STATION sign, a rooftop antenna, a flagpole, and a parking lot with a black-and-white police car.
 - [x] **Police Station is walk-in:** the ground floor is hollow, with an open doorway (the sliding doors are pushed aside) and see-through windows. Inside: waiting benches, a front desk with dispatch monitors, two officer desks (one with a box of donuts), filing cabinets, a water cooler, a WANTED board (Evil Santa, a red-eyed reindeer and a missing cat), a holding cell with an open door, and a small blue-and-white Christmas tree. The upper floor is still solid.
 - [x] **Main House is walk-in:** the front door swings open into the ground floor (the back of the house next to the tower and west wing stays solid). Inside: a fireplace with a fire and stockings for Logan, Declan, Mom and EJ, a sofa, armchair and coffee table, a decorated Christmas tree with presents, a dining table with six chairs and a candelabra, a bookshelf, a grandfather clock, and the old writing desk with a dusty outline where the black book used to lie. The front windows and two new side windows are see-through.
+- [x] **NY Pizzeria is walk-in:** steps up from the patio and an open front door lead into a dining room with a red-and-white checkered floor, brick lower walls, four tables with checked tablecloths and stools, a counter with a register and a pizza display, a menu board, pendant lights and a brick pizza oven with glowing embers (a candle sits inside the oven).
+- [x] **Cassmoor Woods and pond** just west of the Town Square: about 130 snowy pine trees, a snowy trail from Main Street with a sign, and a terrain pond with a dock, a lantern and a red canoe tied to the dock (a candle sits in the canoe). The ground part and the Baseplate were split around the pond so the water shows (`Cassmoor_Ground_West`/`_East`/`_Pond_North`/`_Pond_South`, `Baseplate_*`).
 - [x] **4-way stop** where Main Street meets the Market Crossroad (Town Square): four STOP signs with ALL WAY plaques, stop lines and STOP painted on each approach. Edge lines and centre dashes no longer run through the intersection, and the disabled Town Square spawn pad was moved off the road onto the square.
 - [x] **Fluffy white cat** by the Modern House front door: a white, slightly larger copy of the orange cat with blue eyes, a chest ruff and a bushy tail (fluff welded to the tail so it follows the wag).
 - Animals are found by attribute, so more can be added in Studio without code changes: `AnimalInteractionReady = true` for cows and bulls (a name starting with "Bull" makes it a bull), `PetKind = "Dog"` or `"Cat"` for pets. Pet models need their pivot at their feet.
@@ -263,10 +265,10 @@ end
 
 | Item        | Where                                                                 |
 | ----------- | --------------------------------------------------------------------- |
-| Black Book  | Main House porch                                                      |
+| Black Book  | Main House, on the old writing desk by the back wall                  |
 | Pillow      | NY Pizzeria patio, on the table by the door (across Main Street from the Main House) |
-| Candles × 5 | NY Pizzeria patio, beside the Modern House paver path, beside the CassMoor School path, beside the Log Cabin walkway, and beside the Police Station walkway |
-| Lighter     | Town square                                                           |
+| Candles × 5 | Inside the NY Pizzeria brick oven (`Candle_1`), on the Modern House workbench (`Candle_2`), on a hay bale in the cow pasture (`Candle_3`), on top of the Log Cabin bookshelf (`Candle_4`), and in the canoe tied to the dock on the Cassmoor Woods pond (`Candle_5`) |
+| Lighter     | Police Station, on the bench inside the holding cell                  |
 
 ### Technical Notes
 
