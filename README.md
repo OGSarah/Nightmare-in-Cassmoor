@@ -164,8 +164,8 @@ Requirements are prioritised using the **MoSCoW** method: **M**ust have, **S**ho
 | **Cassmoor**    | Fictional snow-covered Christmas town; primary exploration area. Not based on any real location. |
 | **Main House**   | The characters' home, where the book is found. Players start on its porch, where the family dog and cat live. |
 | **Cow Pasture**  | Fenced winter field with cows and a bull.                         |
-| **NY Pizzeria**  | Pizza place across Main Street from the Main House. The pillow is on its patio table. |
-| **Ritual Site**  | Location where the ritual scene takes place.                     |
+| **NY Pizzeria**  | Pizza place across Main Street from the Main House, with an outdoor patio. The pillow is on a patio table by the door. |
+| **Ritual Site**  | Stone circle on an island in a dark moat, reached by an old rope bridge. Dead trees, gravestones, mist and purple glowing runes. It gets dark and eerie as you walk toward it. |
 | **Underworld**   | Dark realm beneath Cassmoor; setting for the final act.         |
 
 ## Open Questions
@@ -206,6 +206,7 @@ NightmareInCassmoor/
 │   ├── StarterPlayer/
 │   │   └── StarterPlayerScripts/
 │   │       ├── InventoryController.client.luau   # Draws the ritual item list on the HUD
+│   │       ├── RitualAtmosphere.client.luau      # Darkens the sky and colours near the ritual site
 │   │       └── ThrowController.client.luau
 │   ├── StarterGui/
 │   │   ├── MainMenu/         # ScreenGui; layout built in Studio
@@ -231,12 +232,15 @@ To add a RemoteEvent, create a file in `src/ReplicatedStorage/Remotes/` named af
 ```
 Workspace.Cassmoor.Greybox
 ├── Terrain, Roads, Houses   # Blockout town; Houses includes Main_House with its porch
-├── Markers/RitualSite       # Ritual circle and stones
+├── Markers/RitualSite       # Ritual circle, altar pillar and standing stones
 ├── Boundaries               # Invisible walls around the play area
 ├── Spawns                   # Only Spawn_Main_House is enabled, so everyone starts on the porch
 ├── Checkpoints              # Placed; respawn-at-checkpoint logic comes with Enemy AI
 ├── CowPasture               # Field, fence, cows and the bull (driven by CowSystem)
+├── Items                    # Collectible book, candles, lighter and pillow (tagged Pickup)
 └── Pets                     # German Shepherd and orange cat (driven by PetSystem)
+Workspace.RitualSite         # Bridge, gate, runes, dead trees, gravestones, mist, wisps
+Workspace.Terrain            # The moat and island around the ritual site
 StarterGui.MainMenu          # Menu layout: Card with Main, Settings, Credits and Quit pages
 ```
 
@@ -351,6 +355,7 @@ Playtesting is led by the Product Owners, **Logan** and **Declan**.
 - [ ] Players start on the Main House porch, and respawn there
 - [ ] The dog and cat walk up to you near the house, can be petted (G for the dog, F for the cat), and go back to the porch when you leave
 - [ ] Cows moo when you come near and can be tipped; the bull chases you and stays inside the pasture
+- [ ] It gets dark and eerie as you walk toward the ritual site, and normal again when you leave; you can cross the bridge and swim in the moat
 - [ ] Black book can be found and triggers the story
 - [ ] Every item (book, 5 candles, lighter, pillow) can be picked up with **E**, exactly once, and the HUD list updates for everyone
 - [ ] Lighter can be found without excessive difficulty

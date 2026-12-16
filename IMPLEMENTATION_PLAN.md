@@ -253,7 +253,7 @@ end
 | Item        | Where                                                                 |
 | ----------- | --------------------------------------------------------------------- |
 | Black Book  | Main House porch                                                      |
-| Pillow      | NY Pizzeria patio table (across Main Street from the Main House)      |
+| Pillow      | NY Pizzeria patio, on the table by the door (across Main Street from the Main House) |
 | Candles × 5 | Outside the NY Pizzeria, East House, West House, East Cottage and South West House |
 | Lighter     | Town square                                                           |
 
@@ -486,7 +486,9 @@ return ThrowSystem
 
 ### Tasks
 
-- [ ] Build the ritual site: circle on the ground, candle stands, the book on a pedestal.
+- [x] Make the ritual site spooky (Studio, `Workspace.RitualSite`): a terrain moat of dark water around an island, an old rope bridge from the ritual road, gate pillars with purple flames, a glowing rune rim on the stone circle, dead trees, gravestones, mist over the water and floating wisps. The standing stones now form a proper ring around the circle.
+- [x] `RitualAtmosphere.client.luau`: as a player walks toward the site, their sky fades to midnight with dim purple light, thicker haze and washed-out colour. Fully dark within 75 studs of the centre; fades out by 190 studs. Each player sees it only when they are near the site.
+- [ ] Build the rest of the ritual site: candle stands and the book on a pedestal.
 - [ ] **Phase 1 — Prepare:** place all candles on the stands (ProximityPrompt per stand).
 - [ ] **Phase 2 — Light:** use the lighter to light each candle.
 - [ ] **Phase 3 — Lure:** place the pillow to draw the enemy into the circle.
