@@ -148,7 +148,7 @@ Requirements are prioritised using the **MoSCoW** method: **M**ust have, **S**ho
 | **Fluffy white cat**     | Modern House front step | Walks up to players in the front yard and follows them inside; press **F** (Y on gamepad) to pet it. |
 | **Cows**                 | Cow pasture       | Moo when a player comes near; can be tipped over and get back up.         |
 | **Bull**                 | Cow pasture       | Too heavy to tip. Trying makes it chase you for a few seconds inside the pasture and throw you if it catches you (no damage). |
-| **Crayfish**             | Town Park creek   | Crawl along the creek bed and dart backwards to hide when you come close. |
+| **Crayfish**             | Town Park creek   | Crawl along the creek bed and dart backwards to hide when you move close. Stand still and the curious ones creep up to you: press **E** to catch one and hold it. Click to make it snap its claws, or click by the creek to let it go. |
 
 
 ## Key Items
@@ -177,7 +177,7 @@ Requirements are prioritised using the **MoSCoW** method: **M**ust have, **S**ho
 | **Frostbite Hollow and Santa's Lair** | Past the end of Main Street by the police station, a large gravel clearing leads under a massive wrought-iron archway onto a very long, winding dirt path. The archway has carved stone pillars topped with glowing lanterns, scrolled iron panels, ravens perched on top and flying iron raven silhouettes, and big iron letters spelling FROSTBITE HOLLOW. The whole forest is dark, twisted, half-rotten Burmis trees leaning hard to one side, with mossy, fungus-covered patches and a few dying leaves still clinging to their twigs, and clumps of tangled trunks twisted round each other. Icicles drip from their branches. The trees sway in the wind and their branches creak and groan. Rotting logs, broken stumps and fallen branches lie scattered through the snow, dead leaves crunch underfoot on the path, and rickety wooden signs with white painted letters warn you to turn back. A low, heavy storm cloud hangs over the whole hollow, so from far away the forest looks dark, shadowed and misty, and thick fog clings round the middle of the mountain. As soon as you pass under the archway it gets darker and foggier the deeper you go: fog rolls along the ground, the damp, cold air is full of drifting droplets and you can see your breath. The path ends at a tall snowy mountain, where a tall wooden door covered in warnings opens (hold **E**) into a torch-lit tunnel and the giant evil lair of Santa and Rudolph, where creepy Christmas dolls with glowing red eyes sit on the thrones, benches, cages and toy sack and turn their heads to watch you whenever you look away, while a slow music box plays and something giggles. In Frostbite Hollow, wind-blown snow drifts bank up between the trees and along the path, owls with glowing eyes watch you from the branches (some fly away if you get too close, the rest just keep staring), six glowing ghost deer with red eyes roam the trees and cross the path (only one comes near you at a time, and they scream when they fade away), and you hear wind, hooting, snapping branches, wolves and growls. The door creaks open, the lair rumbles with evil sounds, Rudolph growls, and Santa asks, "Who goes there?" Get too close and Santa and Rudolph wake up in red smoke, the lair door bursts open and stays locked open, and they shrink to fit through the tunnel and chase you. They are faster than you can run, so on foot they always catch you; the only way to escape is on a snowmobile from the Public Works garage, and they can never catch a player riding one. The bicycle isn't fast enough to get away from them. They give up about a third of the way back along the path. If they catch you, the screen fades to black and you respawn. |
 | **East Roads** | At the east end of the Market Crossroad the road splits in two: the left road goes to the Public Works facility and the right road goes to the Town Park. Snow plows come out every so often and plow the roads, so watch out for them. |
 | **Cassmoor Public Works Facility** | A huge snowy parking lot in front of a brick-and-metal building. Inside are offices (a lobby with a reception counter, the director's office, dispatch with a radio console and a snow route map, a break room and a records room) and a big garage with 2 snow plows, 3 snowmobiles, salt spreaders, snow blowers, shovels, a tool bench, spare plow blades, tire chains, pallets of salt bags and a salt pile. The plows drive out with flashing beacons, honk at players in the road, knock over anyone they hit and leave a plowed lane behind them (the snow grows back slowly). Hold **E** on a snowmobile to ride it at three times running speed. |
-| **Cassmoor Town Park** | A snowy park with its own parking lot, footpaths, benches and lamps, a picnic shelter, a creek with a footbridge and crayfish that dart away when you come close, and a snow-covered baseball field with bases, a pitcher's mound, a backstop, dugouts, bleachers, a scoreboard, light towers and a snowman. |
+| **Cassmoor Town Park** | A snowy park with its own parking lot, footpaths, benches and lamps, a picnic shelter, a creek with a footbridge and crayfish you can catch (stand still, then press **E**), a playground, and a snow-covered baseball field with bases, a pitcher's mound, a backstop, dugouts, bleachers, a scoreboard, light towers and a snowman. The playground, on a path from the footbridge, has a play tower with a ladder and a slide, three swings, a seesaw, a merry-go-round, a rocking reindeer and duck on springs and a sandbox. Press **E** to sit on the swings, seesaw or rockers, press **E** by the merry-go-round to spin it (stand on it to ride), and walk onto the top of the slide to slide down. Every so often an empty swing starts swinging by itself. |
 | **Town Square crossroad** | Where Main Street meets the Market Crossroad: an all-way (4-way) stop with STOP signs topped by green MAIN ST and MARKET CROSSROAD street signs, stop lines and STOP painted on each approach. |
 | **Ritual Site**  | Stone circle on an island in a dark moat, reached by an old rope bridge. Dead trees, gravestones, mist and purple glowing runes. It gets dark and eerie as you walk toward it. |
 | **Underworld**   | Dark realm beneath Cassmoor; setting for the final act.         |
@@ -204,9 +204,12 @@ NightmareInCassmoor/
 ├── src/
 │   ├── ReplicatedStorage/
 │   │   ├── Modules/          # Shared modules
+│   │   │   ├── CrayfishModel.luau    # The shape of a crayfish, shared by the creek crayfish and the one you hold
 │   │   │   ├── ItemConfig.luau       # Every collectible item: name, icon, how many are needed
+│   │   │   ├── PlaygroundMotion.luau # How the merry-go-round turns after a push, shared so everyone sees the same
 │   │   │   └── SantaVoice.luau       # Giant Santa's spoken lines (text-to-speech that follows his head)
 │   │   ├── Remotes/          # RemoteEvents, one .model.json file each
+│   │   │   ├── Crayfish.model.json   # Catching and letting go of a crayfish
 │   │   │   ├── InventoryChanged.model.json
 │   │   │   └── ThrowLighter.model.json
 │   │   └── Assets/           # Models, sounds, animations (built in Studio), e.g. the Ghost_Deer template
@@ -222,11 +225,13 @@ NightmareInCassmoor/
 │   │   ├── OwlSystem.luau    # Scares the skittish creepy owls off their branches when someone gets close
 │   │   ├── PlowSystem.luau   # Drives the two snow plows out on their routes, clears the road snow and knocks players aside
 │   │   ├── Vehicles.luau     # Lets players ride the snowmobiles and the bicycle (hold E) and sends abandoned ones home
+│   │   ├── Playground.luau   # Sits players on the playground seats, spins the merry-go-round and sets an empty swing swinging now and then
+│   │   ├── CrayfishCatch.luau # Puts a caught crayfish in the player's hand; snapping and letting it go
 │   │   ├── GhostDeerHerd.luau # Moves the six ghost deer shared by all players, one near each player at a time
 │   │   └── EnemyAI/          # Evil Santa, Reindeer, Spirits
 │   ├── StarterPlayer/
 │   │   └── StarterPlayerScripts/
-│   │       ├── Crayfish.client.luau              # Crayfish crawling in the park creek, and the creek's babbling sound
+│   │       ├── Crayfish.client.luau              # Crayfish crawling in the park creek (and catching them), and the creek's babbling sound
 │   │       ├── CreepyDolls.client.luau           # The lair's dolls watch you when you look away; giggles and a music box
 │   │       ├── CreepyOwls.client.luau            # Owls watch you, hoot and (the skittish ones) fly away
 │   │       ├── CreepySounds.client.luau          # Creepy forest sounds, lair sounds and Santa's "Who goes there?"
@@ -235,6 +240,7 @@ NightmareInCassmoor/
 │   │       ├── GiantChase.client.luau            # Roars, stomps, Rudolph's bell, Santa's taunts and the caught screen
 │   │       ├── InventoryController.client.luau   # Draws the ritual item list on the HUD
 │   │       ├── LeafCrunch.client.luau            # Dead leaves crunch underfoot on the Frostbite Hollow path
+│   │       ├── Playground.client.luau            # Moves the swings, seesaw, rockers and merry-go-round, and slides you down the slide
 │   │       ├── PortalTravel.client.luau          # Walk through a portal to come out of the one it links to
 │   │       ├── RitualAtmosphere.client.luau      # Darkens the sky and colours near the ritual site and deep in Frostbite Hollow
 │   │       ├── ThrowController.client.luau
@@ -276,6 +282,7 @@ Workspace.Cassmoor.Greybox
 ├── Roads.East_Roads         # The road east from the Market Crossroad, the fork, and the roads to Public Works and the Town Park (asphalt marked PlowRoad)
 ├── Public_Works             # Parking lot, facility building with offices and garage, bay doors, snow plows (tag SnowPlow, Bay attribute) and snowmobiles (tag Snowmobile)
 ├── Town_Park                # Park lot, sign, footpaths, footbridge, picnic shelter, baseball field and the Creek_Path points the crayfish follow
+├── Town_Park.Playground     # Play tower, slide, swings, seesaw, merry-go-round, rockers and sandbox (rides tagged PlaygroundRide, with a RideType attribute)
 ├── East_Trees               # Pines and bare trees around the park and the Public Works facility
 ├── Evil_Lair                # Door, torches, tunnel and the lair inside the mountain (Santa and Rudolph are tagged LairGiant and always streamed in, props, creepy dolls tagged CreepyDoll)
 ├── Portals                  # The Main House backyard portal and the Frostbite Hollow clearing portal (tag Portal, PortalId and LinksTo attributes, always streamed in)
@@ -412,6 +419,8 @@ Playtesting is led by the Product Owners, **Logan** and **Declan**.
 - [ ] Frostbite Hollow is foggy, windy and cold from just past the archway, you can see your breath, and leaves crunch on the path
 - [ ] Icicles hang from the Frostbite Hollow branches, and the storm clouds and mountain fog show from far away
 - [ ] Walking through the Main House backyard portal takes you to the Frostbite Hollow clearing, and the portal there takes you back
+- [ ] In the park playground you can swing, seesaw, rock on the reindeer and duck, spin and ride the merry-go-round and go down the slide, and jumping gets you off
+- [ ] Standing still by the park creek, a crayfish creeps up and you can catch it with E; clicking snaps its claws, and clicking by the creek lets it go
 - [ ] The bicycle can be ridden from the Main House porch, is a bit faster than running, and Santa and Rudolph still catch bike riders
 - [ ] The lair's dolls turn to watch you when you look away
 - [ ] No players fall through the map or get stuck

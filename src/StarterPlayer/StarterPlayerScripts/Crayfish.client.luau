@@ -3,13 +3,25 @@
 -- The creek's centre line is the "Creek_Path" model in Town_Park (invisible
 -- points, built in Studio, always streamed in). Each player's client makes its own
 -- crayfish on the creek bed, so they cost the server nothing. They creep about
--- near home, waving their claws and feelers. When a player comes close they flick
--- their tails and shoot off backwards, the way real crayfish do, then sit still
--- for a while before creeping out again.
+-- near home, waving their claws and feelers. When a player moves close to them
+-- they flick their tails and shoot off backwards, the way real crayfish do, then
+-- sit still for a while before creeping out again.
+-- Catching one: stand still in or by the creek and the curious ones creep up to
+-- you. Press E on one to grab it. Moving makes it get away, and even standing
+-- still it sometimes slips out of your hand. The server (CrayfishCatch.luau)
+-- then puts it in your hand. Let it go by the creek and it comes back here and
+-- swims off. A caught crayfish's place in the creek is taken by a new one after
+-- a while.
 -- The creek's babbling plays from the point on the creek closest to the player.
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
+
+local CrayfishModel = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("CrayfishModel"))
+local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Crayfish")
 
 local COUNT = 16
 local DRAW_DISTANCE = 140 -- crayfish further than this are not animated
@@ -18,11 +30,19 @@ local CRAWL_SPEED = 1.3
 local DART_SPEED = 14
 local DART_DISTANCE = 6
 local SCARE_DISTANCE = 9
+local STILL_SPEED = 3 -- players moving slower than this don't scare them
+local CURIOUS_DISTANCE = 14 -- a crayfish this close to a still player may creep up to them
 local HIDE_TIME = { 5, 9 }
 local SIZE = 1.25 -- body length is about 1.4 times this
 
+local CATCH_DISTANCE = 8
+local CATCH_CHANCE = 0.7 -- standing still; moving always lets it get away
+local REPLACE_AFTER = 45 -- seconds before a new crayfish turns up in a caught one's place
+local MAX_RELEASED = 6 -- extra crayfish let go into the creek, kept at once
+
 local CREEK_SOUND = "rbxassetid://71529789940414" -- "Relaxing water sounds from the creek"
 local CREEK_HEARING = 70
+local SPLASH = "rbxassetid://9117947974" -- "Puddle Stomps Small Water Splashes 18 (SFX)"
 
 local player = Players.LocalPlayer
 local random = Random.new()
@@ -85,12 +105,12 @@ local function bedHeight(position: Vector3): number
 end
 
 ---------------------------------------------------------------------------
--- The crayfish model (built from parts; moved as one with BulkMoveTo)
+-- The crayfish (built from parts; moved as one with BulkMoveTo)
 ---------------------------------------------------------------------------
 
-type Piece = { part: BasePart, offset: CFrame, kind: string, side: number }
 type Crayfish = {
-	pieces: { Piece },
+	pieces: { CrayfishModel.Piece },
+	prompt: ProximityPrompt,
 	position: Vector3,
 	facing: Vector3,
 	home: Vector3,
@@ -99,80 +119,20 @@ type Crayfish = {
 	dartUntil: number,
 	hideUntil: number,
 	phase: number,
-	visible: boolean,
+	caughtAt: number?, -- set while it's gone from the creek
+	released: boolean, -- let go here by the player, on top of the usual ones
 }
 
 local folder = Instance.new("Folder")
 folder.Name = "Crayfish"
 
-local SHELL = Color3.fromRGB(122, 52, 32)
-local DARK = Color3.fromRGB(70, 32, 22)
-
-local function makeCrayfish(): { Piece }
-	local pieces: { Piece } = {}
-	local function add(kind: string, size: Vector3, offset: CFrame, color: Color3, shape: Enum.PartType?, side: number?)
-		local part = Instance.new("Part")
-		part.Name = "Crayfish_" .. kind
-		part.Anchored = true
-		part.CanCollide = false
-		part.CanQuery = false
-		part.CanTouch = false
-		part.CastShadow = false
-		part.Material = Enum.Material.SmoothPlastic
-		part.Color = color
-		part.Size = size * SIZE
-		if shape then
-			part.Shape = shape
-		end
-		part.Parent = folder
-		table.insert(pieces, {
-			part = part,
-			offset = CFrame.new(offset.Position * SIZE) * offset.Rotation,
-			kind = kind,
-			side = side or 0,
-		})
-	end
-	-- forward is -Z; the tail is at +Z
-	add("Body", Vector3.new(0.42, 0.3, 0.6), CFrame.new(0, 0.16, -0.05), SHELL)
-	add("Head", Vector3.new(0.32, 0.24, 0.3), CFrame.new(0, 0.15, -0.45), SHELL)
-	add("Tail1", Vector3.new(0.34, 0.2, 0.22), CFrame.new(0, 0.12, 0.33), SHELL)
-	add("Tail2", Vector3.new(0.28, 0.16, 0.2), CFrame.new(0, 0.1, 0.52), SHELL)
-	add("Tail3", Vector3.new(0.4, 0.06, 0.22), CFrame.new(0, 0.08, 0.7), DARK)
-	for _, side in { -1, 1 } do
-		add("Arm", Vector3.new(0.08, 0.08, 0.38), CFrame.new(side * 0.2, 0.14, -0.62) * CFrame.Angles(0, -side * math.rad(25), 0), SHELL, nil, side)
-		add("Claw", Vector3.new(0.18, 0.1, 0.32), CFrame.new(side * 0.3, 0.14, -0.9) * CFrame.Angles(0, -side * math.rad(10), 0), DARK, nil, side)
-		add("Pincer", Vector3.new(0.06, 0.08, 0.22), CFrame.new(side * 0.36, 0.14, -1.08), DARK, nil, side)
-		add("Feeler", Vector3.new(0.025, 0.025, 1.1), CFrame.new(side * 0.2, 0.22, -1.05) * CFrame.Angles(math.rad(8), -side * math.rad(18), 0), DARK, nil, side)
-		for leg = 0, 3 do
-			add("Leg", Vector3.new(0.3, 0.04, 0.04), CFrame.new(side * 0.3, 0.06, -0.25 + leg * 0.12) * CFrame.Angles(0, 0, side * math.rad(-25)), DARK, nil, side)
-		end
-		add("Eye", Vector3.new(0.06, 0.06, 0.06), CFrame.new(side * 0.09, 0.3, -0.58), Color3.fromRGB(15, 15, 15), Enum.PartType.Ball, side)
-	end
-	return pieces
-end
-
 local crayfish: { Crayfish } = {}
-for i = 1, COUNT do
-	-- spread them along the creek, a little off the centre line
-	local along = points[math.clamp(math.floor((i - 0.5) / COUNT * #points) + 1, 1, #points)]
-	local home = keepInCreek(along + Vector3.new(random:NextNumber(-2.5, 2.5), 0, random:NextNumber(-2.5, 2.5)))
-	home = Vector3.new(home.X, bedHeight(home), home.Z)
-	local angle = random:NextNumber(0, math.pi * 2)
-	table.insert(crayfish, {
-		pieces = makeCrayfish(),
-		position = home,
-		facing = Vector3.new(math.cos(angle), 0, math.sin(angle)),
-		home = home,
-		target = home,
-		nextWander = 0,
-		dartUntil = 0,
-		hideUntil = 0,
-		phase = random:NextNumber(0, 10),
-		visible = true,
-	})
-end
+local holding = false -- the player has one in their hand (or is waiting to hear)
+local pending: Crayfish? = nil -- the one the server is being asked about
+
 local parts: { BasePart } = {}
 local cframes: { CFrame } = {}
+local HIDDEN = CFrame.new(0, -500, 0)
 
 local function pose(fish: Crayfish, now: number, darting: boolean)
 	local base = CFrame.lookAt(fish.position, fish.position + fish.facing)
@@ -198,30 +158,221 @@ local function pose(fish: Crayfish, now: number, darting: boolean)
 	end
 end
 
-local function nearestPlayerDistance(position: Vector3): (number, Vector3?)
-	local best, from = math.huge, nil
+local function hide(fish: Crayfish)
+	for _, piece in fish.pieces do
+		table.insert(parts, piece.part)
+		table.insert(cframes, HIDDEN)
+	end
+end
+
+local function dartAway(fish: Crayfish, from: Vector3, now: number)
+	-- flick the tail and shoot off backwards, away from `from`
+	local away = (fish.position - from) * Vector3.new(1, 0, 1)
+	away = if away.Magnitude > 0.01 then away.Unit else -fish.facing
+	fish.facing = -away -- crayfish swim tail first, so it faces the danger
+	fish.dartUntil = now + DART_DISTANCE / DART_SPEED
+	fish.hideUntil = now + random:NextNumber(HIDE_TIME[1], HIDE_TIME[2])
+end
+
+---------------------------------------------------------------------------
+-- Messages and the splash when you grab at one
+---------------------------------------------------------------------------
+
+local output = Instance.new("AudioDeviceOutput")
+output.Name = "CrayfishOutput"
+output.Parent = SoundService
+
+local splash = Instance.new("AudioPlayer")
+splash.Name = "CrayfishSplash"
+splash.Asset = SPLASH
+splash.Volume = 0.7
+splash.Parent = SoundService
+do
+	local wire = Instance.new("Wire")
+	wire.SourceInstance = splash
+	wire.TargetInstance = output
+	wire.Parent = splash
+end
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "CrayfishMessage"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local message = Instance.new("TextLabel")
+message.AnchorPoint = Vector2.new(0.5, 1)
+message.Position = UDim2.new(0.5, 0, 0.78, 0)
+message.Size = UDim2.fromOffset(460, 40)
+message.BackgroundTransparency = 1
+message.Font = Enum.Font.FredokaOne
+message.TextSize = 28
+message.TextColor3 = Color3.fromRGB(255, 244, 220)
+message.TextStrokeTransparency = 0.4
+message.TextTransparency = 1
+message.TextStrokeTransparency = 1
+message.Parent = gui
+
+local messageId = 0
+local function say(text: string)
+	messageId += 1
+	local id = messageId
+	message.Text = text
+	message.TextTransparency = 0
+	message.TextStrokeTransparency = 0.4
+	task.delay(2.2, function()
+		if id == messageId then
+			TweenService:Create(message, TweenInfo.new(0.6), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+		end
+	end)
+end
+
+---------------------------------------------------------------------------
+-- Making crayfish
+---------------------------------------------------------------------------
+
+local function rootPart(): BasePart?
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	return if root and root:IsA("BasePart") then root else nil
+end
+
+local function speedOf(root: BasePart): number
+	return (root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude
+end
+
+local function tryCatch(fish: Crayfish)
+	local root = rootPart()
+	if not root or holding or fish.caughtAt then
+		return
+	end
+	local now = os.clock()
+	if speedOf(root) > STILL_SPEED or random:NextNumber() > CATCH_CHANCE then
+		splash:Play()
+		dartAway(fish, root.Position, now)
+		say(if speedOf(root) > STILL_SPEED then "It got away! Stand still and try again." else "It slipped out of your hands!")
+		return
+	end
+	-- gone from the creek; the server puts it in the player's hand
+	fish.caughtAt = now
+	fish.prompt.Enabled = false
+	holding = true
+	pending = fish
+	remote:FireServer("Catch", fish.position)
+end
+
+local function makeCrayfish(home: Vector3, released: boolean): Crayfish
+	local pieces = CrayfishModel.build(SIZE, folder)
+	local body = pieces[1].part
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "CatchPrompt"
+	prompt.ActionText = "Catch"
+	prompt.ObjectText = "Crayfish"
+	prompt.HoldDuration = 0
+	prompt.MaxActivationDistance = CATCH_DISTANCE
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = body
+	local angle = random:NextNumber(0, math.pi * 2)
+	local fish: Crayfish = {
+		pieces = pieces,
+		prompt = prompt,
+		position = home,
+		facing = Vector3.new(math.cos(angle), 0, math.sin(angle)),
+		home = home,
+		target = home,
+		nextWander = 0,
+		dartUntil = 0,
+		hideUntil = 0,
+		phase = random:NextNumber(0, 10),
+		caughtAt = nil,
+		released = released,
+	}
+	prompt.Triggered:Connect(function()
+		tryCatch(fish)
+	end)
+	table.insert(crayfish, fish)
+	return fish
+end
+
+for i = 1, COUNT do
+	-- spread them along the creek, a little off the centre line
+	local along = points[math.clamp(math.floor((i - 0.5) / COUNT * #points) + 1, 1, #points)]
+	local home = keepInCreek(along + Vector3.new(random:NextNumber(-2.5, 2.5), 0, random:NextNumber(-2.5, 2.5)))
+	makeCrayfish(Vector3.new(home.X, bedHeight(home), home.Z), false)
+end
+
+local function removeCrayfish(fish: Crayfish)
+	local index = table.find(crayfish, fish)
+	if index then
+		table.remove(crayfish, index)
+	end
+	for _, piece in fish.pieces do
+		piece.part:Destroy()
+	end
+end
+
+remote.OnClientEvent:Connect(function(result: string, position: Vector3?)
+	if result == "Caught" then
+		say("You caught a crayfish!")
+		pending = nil
+	elseif result == "Missed" or result == "Full" then
+		-- the server said no: it's back in the creek
+		holding = result == "Full"
+		if pending then
+			pending.caughtAt = nil
+			pending = nil
+		end
+		if result == "Full" then
+			say("You're already holding a crayfish.")
+		end
+	elseif result == "Released" and typeof(position) == "Vector3" then
+		holding = false
+		say("You let the crayfish go.")
+		-- it swims off from where it went back in
+		local spot = keepInCreek(position)
+		local fish = makeCrayfish(Vector3.new(spot.X, bedHeight(spot), spot.Z), true)
+		local root = rootPart()
+		dartAway(fish, if root then root.Position else spot + Vector3.new(1, 0, 0), os.clock())
+		local count = 0
+		for i = #crayfish, 1, -1 do
+			if crayfish[i].released then
+				count += 1
+				if count > MAX_RELEASED then
+					removeCrayfish(crayfish[i])
+				end
+			end
+		end
+	end
+end)
+
+-- losing the crayfish (dying, respawning) means you can catch another
+player.CharacterAdded:Connect(function()
+	holding = false
+end)
+
+---------------------------------------------------------------------------
+-- How they behave
+---------------------------------------------------------------------------
+
+-- the closest player to `position`, and how fast they're moving
+local function nearestPlayer(position: Vector3): (number, Vector3?, number)
+	local best, from, speed = math.huge, nil, 0
 	for _, other in Players:GetPlayers() do
 		local root = other.Character and other.Character:FindFirstChild("HumanoidRootPart")
 		if root and root:IsA("BasePart") then
 			local distance = ((root.Position - position) * Vector3.new(1, 0, 1)).Magnitude
 			if distance < best then
-				best, from = distance, root.Position
+				best, from, speed = distance, root.Position, speedOf(root)
 			end
 		end
 	end
-	return best, from
+	return best, from, speed
 end
 
 local function update(fish: Crayfish, dt: number, now: number)
-	local scaredDistance, from = nearestPlayerDistance(fish.position)
+	local distance, from, speed = nearestPlayer(fish.position)
 	local darting = now < fish.dartUntil
-	if not darting and scaredDistance < SCARE_DISTANCE and from and now > fish.dartUntil + 1.5 then
-		-- flick the tail and shoot off backwards, away from the player
-		local away = ((fish.position - from) * Vector3.new(1, 0, 1))
-		away = if away.Magnitude > 0.01 then away.Unit else -fish.facing
-		fish.facing = -away -- crayfish swim tail first, so it faces the danger
-		fish.dartUntil = now + DART_DISTANCE / DART_SPEED
-		fish.hideUntil = now + random:NextNumber(HIDE_TIME[1], HIDE_TIME[2])
+	if not darting and from and distance < SCARE_DISTANCE and speed > STILL_SPEED and now > fish.dartUntil + 1.5 then
+		dartAway(fish, from, now)
 		darting = true
 	end
 
@@ -230,10 +381,15 @@ local function update(fish: Crayfish, dt: number, now: number)
 		fish.position = Vector3.new(moved.X, bedHeight(moved) + 0.02, moved.Z)
 		fish.target = fish.position
 	elseif now > fish.hideUntil then
-		-- creep about near home
+		-- creep about near home, or up to a player standing still nearby
 		if now > fish.nextWander then
 			fish.nextWander = now + random:NextNumber(3, 8)
+			local root = rootPart()
 			local wander = fish.home + Vector3.new(random:NextNumber(-4, 4), 0, random:NextNumber(-4, 4))
+			if root and speedOf(root) <= STILL_SPEED and ((root.Position - fish.position) * Vector3.new(1, 0, 1)).Magnitude < CURIOUS_DISTANCE and random:NextNumber() < 0.6 then
+				local angle = random:NextNumber(0, math.pi * 2)
+				wander = root.Position + Vector3.new(math.cos(angle), 0, math.sin(angle)) * random:NextNumber(2, 4)
+			end
 			fish.target = keepInCreek(wander)
 		end
 		local toTarget = (fish.target - fish.position) * Vector3.new(1, 0, 1)
@@ -244,6 +400,7 @@ local function update(fish: Crayfish, dt: number, now: number)
 			fish.position = Vector3.new(moved.X, fish.position.Y + (bedHeight(moved) - fish.position.Y) * math.min(dt * 5, 1), moved.Z)
 		end
 	end
+	fish.prompt.Enabled = not holding and not darting
 	pose(fish, now, darting)
 end
 
@@ -316,8 +473,19 @@ RunService.Heartbeat:Connect(function(dt)
 	table.clear(parts)
 	table.clear(cframes)
 	for _, fish in crayfish do
-		local near = (fish.position - eye).Magnitude < DRAW_DISTANCE
-		if near then
+		if fish.caughtAt then
+			if fish == pending or now - fish.caughtAt < REPLACE_AFTER then
+				if fish.pieces[1].part.Position.Y > -400 then
+					hide(fish)
+				end
+				continue
+			end
+			-- a new crayfish turns up where the caught one lived
+			fish.caughtAt = nil
+			fish.position = fish.home
+			fish.hideUntil = now + 2
+		end
+		if (fish.position - eye).Magnitude < DRAW_DISTANCE then
 			update(fish, dt, now)
 		end
 	end
