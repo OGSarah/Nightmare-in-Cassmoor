@@ -253,8 +253,8 @@ end
 | Item        | Where                                                                 |
 | ----------- | --------------------------------------------------------------------- |
 | Black Book  | Main House porch                                                      |
-| Pillow      | Main House porch                                                      |
-| Candles × 5 | In front of North East House, East House, West House, East Cottage and South West House |
+| Pillow      | NY Pizzeria patio table (across Main Street from the Main House)      |
+| Candles × 5 | Outside the NY Pizzeria, East House, West House, East Cottage and South West House |
 | Lighter     | Town square                                                           |
 
 ### Technical Notes

@@ -164,6 +164,7 @@ Requirements are prioritised using the **MoSCoW** method: **M**ust have, **S**ho
 | **Cassmoor**    | Fictional snow-covered Christmas town; primary exploration area. Not based on any real location. |
 | **Main House**   | The characters' home, where the book is found. Players start on its porch, where the family dog and cat live. |
 | **Cow Pasture**  | Fenced winter field with cows and a bull.                         |
+| **NY Pizzeria**  | Pizza place across Main Street from the Main House. The pillow is on its patio table. |
 | **Ritual Site**  | Location where the ritual scene takes place.                     |
 | **Underworld**   | Dark realm beneath Cassmoor; setting for the final act.         |
 
