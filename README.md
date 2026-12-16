@@ -142,10 +142,10 @@ Requirements are prioritised using the **MoSCoW** method: **M**ust have, **S**ho
 
 | Character                | Where             | Behaviour                                                                 |
 | ------------------------ | ----------------- | ------------------------------------------------------------------------- |
-| **German Shepherd**      | Main House porch  | Walks up to players near the house; press **G** (B on gamepad) to pet it. |
-| **Orange & white cat**   | Main House porch  | Walks up to players near the house; press **F** (Y on gamepad) to pet it. |
-| **Tabby cat**            | Log Cabin porch   | Walks up to players in the cabin's front yard; press **F** (Y on gamepad) to pet it. |
-| **Fluffy white cat**     | Modern House front step | Walks up to players in the front yard; press **F** (Y on gamepad) to pet it. |
+| **German Shepherd**      | Main House porch  | Walks up to players near the house and follows them inside; press **G** (B on gamepad) to pet it. |
+| **Orange & white cat**   | Main House porch  | Walks up to players near the house and follows them inside; press **F** (Y on gamepad) to pet it. |
+| **Tabby cat**            | Log Cabin porch   | Walks up to players in the cabin's front yard and follows them inside; press **F** (Y on gamepad) to pet it. |
+| **Fluffy white cat**     | Modern House front step | Walks up to players in the front yard and follows them inside; press **F** (Y on gamepad) to pet it. |
 | **Cows**                 | Cow pasture       | Moo when a player comes near; can be tipped over and get back up.         |
 | **Bull**                 | Cow pasture       | Too heavy to tip. Trying makes it chase you for a few seconds inside the pasture and throw you if it catches you (no damage). |
 
@@ -164,13 +164,14 @@ Requirements are prioritised using the **MoSCoW** method: **M**ust have, **S**ho
 | Location         | Description                                                       |
 | ---------------- | ----------------------------------------------------------------- |
 | **Cassmoor**    | Fictional snow-covered Christmas town; primary exploration area. Not based on any real location. |
-| **Main House**   | The characters' home, where the book is found. Players start on its porch, where the family dog and cat live. Decorated for Christmas with electric candles and wreaths in the windows, a garland on the porch and lanterns along the front walkway. |
+| **Main House**   | The characters' home, where the book is found. Players start on its porch, where the family dog and cat live. You can walk inside the ground floor: a living room with a fireplace and four stockings (Logan, Declan, Mom and EJ), a Christmas tree with presents, a dining room with a chandelier, a bookshelf, a grandfather clock, and the old writing desk where the book was found. Decorated for Christmas with electric candles and wreaths in the windows, a garland on the porch and lanterns along the front walkway. |
 | **Cow Pasture**  | Fenced winter field with cows and a bull.                         |
 | **Modern House** | White two-storey house decorated for Christmas, with a walk-in, glass-fronted living room (and a Christmas tree) (Metallica posters, black leather couch, guitar and amp, plus a welding workbench with a welding helmet, welding torch, welder, gas cylinder, blowtorch and a pegboard of tools), a charcoal garage and a black sports car in the driveway. A fluffy white cat lives by the front door. |
 | **CassMoor School** | Two-storey red-brick school with a bell tower, white columns, a flagpole and a sign by the road. Decorated for Christmas with paper snowflakes in every window, candy-cane-striped columns, a paper chain on the porch, a wreath on the bell tower and a big outdoor tree with oversized ornaments. |
 | **Log Cabin**    | Cabin with a green roof, stone chimney and front porch, decorated for Christmas inside and out. Its fenced front yard is full of flowers, with a stone walkway to the door; a tabby cat lives on the porch. You can walk inside: a software developer's desk with four monitors showing code, a bookshelf, a sneaker wall of Nike shoes, and Pearl Jam and Beyoncé posters. |
 | **NY Pizzeria**  | Pizza place across Main Street from the Main House, with an outdoor patio. The pillow is on a patio table by the door. Decorated for Christmas with a Santa hat on the sign, red and green tinsel swags on the patio railing, striped light poles and small lit potted trees. |
-| **Cassmoor Police Station** | Two-storey blue and grey station on Main Street with a glass entrance, canopy and blue lamps, a flagpole and a parking lot with a police car. Decorated for Christmas with blue and white lights, a light tree around the flagpole, wreaths, a snowman in a police hat and a toy drive box full of presents. |
+| **Cassmoor Police Station** | Two-storey blue and grey station on Main Street with a glass entrance, canopy and blue lamps, a flagpole and a parking lot with a police car. You can walk inside the ground floor: a lobby with waiting benches, a front desk, officer desks, a WANTED board and a holding cell. Decorated for Christmas with blue and white lights, a light tree around the flagpole, wreaths, a snowman in a police hat and a toy drive box full of presents. |
+| **Town Square crossroad** | Where Main Street meets the Market Crossroad: an all-way (4-way) stop with STOP signs, stop lines and STOP painted on each approach. |
 | **Ritual Site**  | Stone circle on an island in a dark moat, reached by an old rope bridge. Dead trees, gravestones, mist and purple glowing runes. It gets dark and eerie as you walk toward it. |
 | **Underworld**   | Dark realm beneath Cassmoor; setting for the final act.         |
 
@@ -207,7 +208,7 @@ NightmareInCassmoor/
 │   │   ├── Inventory.luau    # Team-shared item pickups and counts
 │   │   ├── RitualSystem.luau
 │   │   ├── LureSystem.luau
-│   │   ├── PetSystem.luau    # Porch pets (dog and cats) greet players and can be petted
+│   │   ├── PetSystem.luau    # House pets (dog and cats) greet players, follow them indoors (but not into the street) and can be petted
 │   │   └── EnemyAI/          # Evil Santa, Reindeer, Spirits
 │   ├── StarterPlayer/
 │   │   └── StarterPlayerScripts/
