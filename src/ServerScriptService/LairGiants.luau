@@ -3,12 +3,15 @@
 -- GiantName attribute of "Santa" or "Rudolph"). When a player comes close they
 -- wake up in a burst of red smoke, shrink to "hunting size" so they fit through
 -- the tunnel and the door, and chase the nearest player:
---   * Closing the lair door (see LairDoor) shuts them in. A closing or closed door
---     stops them at the doorway, and if nobody is reachable they give up.
---   * If the door is left open they follow players out along the dirt path and
---     through the creepy forest, but never past CHASE_END_Z, where the pines
---     start mixing back in with the creepy trees. Players who escape that far are
---     safe, and the giants walk back home.
+--   * The lair door bursts open and stays locked open while they hunt (see
+--     LairDoor.SetLocked), so nobody can shut them in.
+--   * They are faster than a running player, so on foot you always get caught.
+--     They can never catch a player riding a snowmobile (see Snowmobiles), which
+--     is three times as fast as running and the only way to get away.
+--   * They follow players out along the dirt path and through the creepy forest,
+--     but never past CHASE_END_Z, where the pines start mixing back in with the
+--     creepy trees. Players who escape that far are safe, and the giants walk
+--     back home.
 --   * A player who gets caught fades to black and respawns (no damage shown).
 -- Back home they vanish in smoke and return to full size on their spots.
 -- The model's GiantState attribute (Home, Waking, Chasing, Returning) and its
@@ -26,10 +29,10 @@ local LairDoor = require(ServerScriptService.LairDoor)
 local LairGiants = {}
 
 local TAG = "LairGiant"
+local SNOWMOBILE_TAG = "Snowmobile"
 
 -- The lair (matches the map built in Studio)
 local DOOR_Z = 2797 -- the door; inside the mountain is +Z
-local DOOR_CLEARANCE = 4.5 -- a shut door keeps giants this far from its centre line
 local LANDING_Z = 2782 -- the stone landing outside the door
 local TUNNEL_MOUTH_Z = 2852 -- where the tunnel opens into the cavern
 local TUNNEL_HALF_WIDTH = 2.5 -- how far off centre a giant can be in the tunnel
@@ -42,7 +45,6 @@ local CHASE_END_Z = 2050 -- the creepy-only forest starts here; the giants never
 local FOREST_HALF_WIDTH = 240
 local HUNT_HEIGHT = 23 -- studs tall while hunting (the door opening is 26 tall)
 local GIVE_UP_TIME = 5 -- seconds with nobody to chase before walking home
-local DOOR_WAIT_TIME = 6 -- seconds a giant waits at a shut door before giving up
 local RETURN_TIME_LIMIT = 90 -- seconds; a giant still walking home after this vanishes home
 local REWAKE_DELAY = 5 -- seconds back home before a giant can wake again
 local CATCH_DISTANCE = 6
@@ -52,7 +54,7 @@ local RESPAWN_DELAY = 1.6 -- seconds of black screen before a caught player resp
 local SETTINGS = {
 	Santa = {
 		wakeRadius = 72, -- studs from where he sits
-		speed = 13.5, -- players walk at 16
+		speed = 22, -- players run at 16 and snowmobiles go 48
 		stride = 6, -- studs per step
 		swing = math.rad(30), -- leg swing
 		bob = 0.6,
@@ -61,7 +63,7 @@ local SETTINGS = {
 	},
 	Rudolph = {
 		wakeRadius = 58,
-		speed = 15,
+		speed = 24,
 		stride = 4.5,
 		swing = math.rad(28),
 		bob = 0.45,
@@ -90,7 +92,6 @@ type Giant = {
 	walkPhase: number,
 	swingAmount: number,
 	lostSince: number?,
-	blockedSince: number?,
 	returnStarted: number,
 	pauseUntil: number,
 	homeSince: number,
@@ -124,10 +125,6 @@ local function region(position: Vector3): string
 		return "Tunnel"
 	end
 	return "Outside"
-end
-
-local function isInside(position: Vector3): boolean
-	return position.Z >= DOOR_Z
 end
 
 -- Can a giant hunt a player standing here?
@@ -476,12 +473,12 @@ local function wake(giant: Giant)
 		return
 	end
 	setState(giant, "Waking")
+	LairDoor.SetLocked(true) -- the door bursts open and nobody can shut it
 	local boxCFrame, boxSize = giant.model:GetBoundingBox()
 	puffOfSmoke(boxCFrame.Position, math.max(boxSize.X, boxSize.Z) * 1.2)
 	task.wait(0.7) -- the smoke has covered it
 	becomeHunter(giant)
 	giant.lostSince = nil
-	giant.blockedSince = nil
 	giant.pauseUntil = os.clock() + 1.2 -- a moment to glare before charging
 	setState(giant, "Chasing")
 end
@@ -495,13 +492,18 @@ local function vanishHome(giant: Giant)
 	goHome(giant)
 	giant.homeSince = os.clock()
 	setState(giant, "Home")
+	for _, other in giants do
+		if other.state ~= "Home" then
+			return
+		end
+	end
+	LairDoor.SetLocked(false) -- both are home: the door can be shut again
 end
 
 local function startReturning(giant: Giant)
 	setState(giant, "Returning")
 	giant.returnStarted = os.clock()
 	giant.lostSince = nil
-	giant.blockedSince = nil
 end
 
 ---------------------------------------------------------------------------
@@ -518,24 +520,27 @@ local function characterRoot(player: Player): BasePart?
 	return nil
 end
 
--- The player to chase: the closest one it can reach, else the closest one at all
--- (it then waits at the shut door for them).
+-- The player to chase: the closest one.
 local function pickTarget(giant: Giant): (Player?, Vector3?)
-	local doorOpen = LairDoor.IsOpen()
 	local best, bestPosition, bestScore = nil, nil, math.huge
 	for _, player in Players:GetPlayers() do
 		local root = characterRoot(player)
 		if root and isHuntable(root.Position) then
 			local score = ((root.Position - giant.position) * Vector3.new(1, 0, 1)).Magnitude
-			if not doorOpen and isInside(root.Position) ~= isInside(giant.position) then
-				score += 10000 -- behind a shut door
-			end
 			if score < bestScore then
 				best, bestPosition, bestScore = player, root.Position, score
 			end
 		end
 	end
 	return best, bestPosition
+end
+
+-- Players riding a snowmobile can never be caught.
+local function isOnSnowmobile(player: Player): boolean
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	local seat = humanoid and humanoid.SeatPart
+	local vehicle = seat and seat:FindFirstAncestorWhichIsA("Model")
+	return vehicle ~= nil and CollectionService:HasTag(vehicle, SNOWMOBILE_TAG)
 end
 
 local function catchPlayer(giant: Giant, player: Player)
@@ -593,9 +598,7 @@ local function step(giant: Giant, dt: number, now: number)
 	elseif giant.state == "Returning" then
 		goal = giant.homeSpot
 		local _, targetPosition = pickTarget(giant)
-		local reachable = targetPosition
-			and (LairDoor.IsOpen() or isInside(targetPosition) == isInside(giant.position))
-		if reachable and (targetPosition - giant.position).Magnitude < 50 then
+		if targetPosition and (targetPosition - giant.position).Magnitude < 50 then
 			setState(giant, "Chasing") -- someone came too close on the way home
 		elseif now - giant.returnStarted > RETURN_TIME_LIMIT then
 			task.spawn(vanishHome, giant)
@@ -634,31 +637,6 @@ local function step(giant: Giant, dt: number, now: number)
 				math.max(newPosition.Z, CHASE_END_Z)
 			)
 
-			-- a shut door blocks the way
-			local blocked = false
-			if not LairDoor.IsOpen() then
-				if isInside(position) and newPosition.Z < DOOR_Z + DOOR_CLEARANCE then
-					newPosition = Vector3.new(newPosition.X, newPosition.Y, math.max(position.Z, DOOR_Z + DOOR_CLEARANCE))
-					blocked = true
-				elseif not isInside(position) and newPosition.Z > DOOR_Z - DOOR_CLEARANCE then
-					newPosition = Vector3.new(newPosition.X, newPosition.Y, math.min(position.Z, DOOR_Z - DOOR_CLEARANCE))
-					blocked = true
-				end
-			end
-			if blocked then
-				giant.blockedSince = giant.blockedSince or now
-				if now - giant.blockedSince > DOOR_WAIT_TIME then
-					if isInside(position) then
-						startReturning(giant)
-					else
-						task.spawn(vanishHome, giant) -- shut out: it gives up and vanishes home
-					end
-					return
-				end
-			else
-				giant.blockedSince = nil
-			end
-
 			moved = ((newPosition - position) * Vector3.new(1, 0, 1)).Magnitude
 			position = newPosition
 			if moved > 0.01 then
@@ -695,7 +673,7 @@ local function step(giant: Giant, dt: number, now: number)
 		local hands = giant.position + giant.facing * settings.catchReach
 		for _, player in Players:GetPlayers() do
 			local playerRoot = characterRoot(player)
-			if playerRoot then
+			if playerRoot and not isOnSnowmobile(player) then
 				local offset = playerRoot.Position - hands
 				if (offset * Vector3.new(1, 0, 1)).Magnitude < CATCH_DISTANCE and math.abs(offset.Y) < HUNT_HEIGHT then
 					catchPlayer(giant, player)
@@ -767,7 +745,6 @@ local function addGiant(model: Instance)
 		walkPhase = 0,
 		swingAmount = 0,
 		lostSince = nil,
-		blockedSince = nil,
 		returnStarted = 0,
 		pauseUntil = 0,
 		homeSince = -math.huge,

@@ -1,6 +1,8 @@
--- OwlSystem: the creepy owls in the Lair Forest fly away when you get too close.
--- Owls are Models tagged "CreepyOwl" (built in Studio). When a player, or giant
--- Santa or Rudolph on the hunt, comes within SCARE_RADIUS of a perched owl, the
+-- OwlSystem: some of the creepy owls in Frostbite Hollow fly away when you get
+-- too close. Owls are Models tagged "CreepyOwl" (built in Studio). Only owls with
+-- the Skittish attribute set to true ever fly; the rest stay on their branch and
+-- keep staring at you. When a player, or giant Santa or Rudolph on the hunt,
+-- comes within SCARE_RADIUS of a perched skittish owl, the
 -- server marks it as flown: the FlewAt attribute (server time) and FlyYaw (the
 -- direction it flies, away from whoever scared it). Each client animates the
 -- flight and hides the owl afterwards (CreepyOwls.client.luau), so everyone
@@ -43,7 +45,7 @@ local function check()
 	local positions = scarers()
 	local now = workspace:GetServerTimeNow()
 	for _, owl in CollectionService:GetTagged(TAG) do
-		if not owl:IsA("Model") then
+		if not owl:IsA("Model") or owl:GetAttribute("Skittish") ~= true then
 			continue
 		end
 		local perch = owl:GetPivot().Position

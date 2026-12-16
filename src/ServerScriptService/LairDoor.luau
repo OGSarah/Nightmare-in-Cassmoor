@@ -8,9 +8,10 @@
 -- The door creaks as it swings and thuds shut when it closes. The sounds play
 -- from the door's prompt part, and playing them on the server plays them for
 -- every player nearby.
--- LairDoor.IsOpen() tells other systems (LairGiants) whether the way through is
--- clear: only once the door has swung fully open. A door that is closing, or
--- still opening, keeps Santa and Rudolph shut in.
+-- Once Santa and Rudolph wake up, LairGiants calls LairDoor.SetLocked(true): the
+-- door bursts open (if it was shut) and nobody can close it until both giants are
+-- back home, when LairGiants calls LairDoor.SetLocked(false). There is no hiding
+-- behind the door; the only way to get away is on a snowmobile.
 
 local CollectionService = game:GetService("CollectionService")
 local TweenService = game:GetService("TweenService")
@@ -24,7 +25,15 @@ local CREAK_ASSET = "rbxassetid://9120838740" -- "Wood Door Creak Squeak 1 (SFX)
 local SLAM_ASSET = "rbxassetid://9114129501" -- "Door Bang Rattle 7 (SFX)", Pro Sound Effects
 local HEARING_DISTANCE = 90 -- studs; the creak fades out by this distance
 
-local passable: { [Instance]: boolean } = {} -- door -> fully open
+type Door = {
+	swing: (open: boolean) -> (),
+	isOpen: () -> boolean,
+	isSwinging: () -> boolean,
+	prompt: ProximityPrompt,
+}
+
+local doors: { Door } = {}
+local locked = false
 
 type Leaf = {
 	part: BasePart,
@@ -88,13 +97,16 @@ local function setupDoor(door: Instance)
 	local busy = false
 	local tweenInfo = TweenInfo.new(SWING_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
 
-	prompt.Triggered:Connect(function()
-		if busy then
+	-- Swings the leaves open or shut (waits for a swing already happening first).
+	local function swing(open: boolean)
+		while busy do
+			task.wait(0.1)
+		end
+		if isOpen == open then
 			return
 		end
 		busy = true
-		isOpen = not isOpen
-		passable[door] = false
+		isOpen = open
 		prompt.Enabled = false
 
 		if creak then
@@ -117,17 +129,50 @@ local function setupDoor(door: Instance)
 			slam:Play()
 		end
 
-		passable[door] = isOpen
 		prompt.ActionText = if isOpen then "Close" else "Open"
-		prompt.Enabled = true
+		prompt.Enabled = not locked
 		busy = false
+	end
+
+	prompt.Triggered:Connect(function()
+		if not busy and not locked then
+			swing(not isOpen)
+		end
 	end)
+
+	table.insert(doors, {
+		swing = swing,
+		isOpen = function()
+			return isOpen and not busy
+		end,
+		isSwinging = function()
+			return busy
+		end,
+		prompt = prompt,
+	})
+end
+
+-- Locks every lair door open while Santa and Rudolph are hunting (opening any
+-- that are shut), or unlocks them again.
+function LairDoor.SetLocked(lock: boolean)
+	if locked == lock then
+		return
+	end
+	locked = lock
+	for _, door in doors do
+		if lock then
+			door.prompt.Enabled = false
+			task.spawn(door.swing, true)
+		elseif not door.isSwinging() then
+			door.prompt.Enabled = true -- (a door still swinging re-enables it when done)
+		end
+	end
 end
 
 -- True if any lair door is fully open.
 function LairDoor.IsOpen(): boolean
-	for _, open in passable do
-		if open then
+	for _, door in doors do
+		if door.isOpen() then
 			return true
 		end
 	end

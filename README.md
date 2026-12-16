@@ -148,6 +148,7 @@ Requirements are prioritised using the **MoSCoW** method: **M**ust have, **S**ho
 | **Fluffy white cat**     | Modern House front step | Walks up to players in the front yard and follows them inside; press **F** (Y on gamepad) to pet it. |
 | **Cows**                 | Cow pasture       | Moo when a player comes near; can be tipped over and get back up.         |
 | **Bull**                 | Cow pasture       | Too heavy to tip. Trying makes it chase you for a few seconds inside the pasture and throw you if it catches you (no damage). |
+| **Crayfish**             | Town Park creek   | Crawl along the creek bed and dart backwards to hide when you come close. |
 
 
 ## Key Items
@@ -173,8 +174,11 @@ Requirements are prioritised using the **MoSCoW** method: **M**ust have, **S**ho
 | **Cassmoor Police Station** | Two-storey blue and grey station on Main Street with a glass entrance, canopy and blue lamps, a flagpole and a parking lot with a police car. You can walk inside the ground floor: a lobby with waiting benches, a front desk, officer desks, a WANTED board and a holding cell. Decorated for Christmas with blue and white lights, a light tree around the flagpole, wreaths, a snowman in a police hat and a toy drive box full of presents. |
 | **Cassmoor Woods** | Snowy pine forest just west of the Town Square, reached by a trail from Main Street. In the middle is a pond with a dock and a red canoe. |
 | **Countryside hills** | Snow-covered hills dotted with pine trees at the edges of town: two ridges past the south end of Main Street, two past the ritual site at the north end, one on the east side and one at the west end of the Market Crossroad. |
-| **The Lair Forest and Santa's Lair** | Past the end of Main Street by the police station, a large gravel clearing leads to a very long, winding dirt path. Pine trees between the snowy hills slowly mix with creepy, snow-covered dead trees until there are only creepy trees, and signs along the path warn you to turn back. It gets darker and mistier the deeper you go. The path ends at a tall snowy mountain, where a tall wooden door covered in warnings opens (hold **E**) into a torch-lit tunnel and the giant evil lair of Santa and Rudolph. In the creepy part of the forest, wind-blown snow drifts bank up between the trees and along the path, owls with glowing eyes watch you from the branches and fly away if you get too close, six glowing ghost deer with red eyes roam the trees and cross the path (only one comes near you at a time, and they scream when they fade away), and you hear wind, hooting, snapping branches, wolves and growls. The door creaks open, the lair rumbles with evil sounds, Rudolph growls, and Santa asks, "Who goes there?" Get too close and Santa and Rudolph wake up in red smoke, shrink to fit through the tunnel and chase you. Shut the lair door behind you to trap them inside; leave it open and they hunt you through the creepy forest until you reach the pines. If they catch you, the screen fades to black and you respawn. |
-| **Town Square crossroad** | Where Main Street meets the Market Crossroad: an all-way (4-way) stop with STOP signs, stop lines and STOP painted on each approach. |
+| **Frostbite Hollow and Santa's Lair** | Past the end of Main Street by the police station, a large gravel clearing leads under a frosty FROSTBITE HOLLOW sign onto a very long, winding dirt path. Pine trees between the snowy hills slowly give way to weeping willows, with long bare strands hanging almost to the ground, and twisted, silver-grey dead Burmis trees leaning hard to one side, all creaking and swaying in the wind. Signs along the path warn you to turn back, and it gets darker and mistier the deeper you go. The path ends at a tall snowy mountain, where a tall wooden door covered in warnings opens (hold **E**) into a torch-lit tunnel and the giant evil lair of Santa and Rudolph, where creepy Christmas dolls with glowing red eyes sit on the thrones, benches, cages and toy sack and turn their heads to watch you whenever you look away, while a slow music box plays and something giggles. In Frostbite Hollow, wind-blown snow drifts bank up between the trees and along the path, owls with glowing eyes watch you from the branches (some fly away if you get too close, the rest just keep staring), six glowing ghost deer with red eyes roam the trees and cross the path (only one comes near you at a time, and they scream when they fade away), and you hear wind, hooting, snapping branches, wolves and growls. The door creaks open, the lair rumbles with evil sounds, Rudolph growls, and Santa asks, "Who goes there?" Get too close and Santa and Rudolph wake up in red smoke, the lair door bursts open and stays locked open, and they shrink to fit through the tunnel and chase you. They are faster than you can run, so on foot they always catch you; the only way to escape is on a snowmobile from the Public Works garage, and they can never catch a player riding one. They give up where the pines start mixing back in. If they catch you, the screen fades to black and you respawn. |
+| **East Roads** | At the east end of the Market Crossroad the road splits in two: the left road goes to the Public Works facility and the right road goes to the Town Park. Snow plows come out every so often and plow the roads, so watch out for them. |
+| **Cassmoor Public Works Facility** | A huge snowy parking lot in front of a brick-and-metal building. Inside are offices (a lobby with a reception counter, the director's office, dispatch with a radio console and a snow route map, a break room and a records room) and a big garage with 2 snow plows, 3 snowmobiles, salt spreaders, snow blowers, shovels, a tool bench, spare plow blades, tire chains, pallets of salt bags and a salt pile. The plows drive out with flashing beacons, honk at players in the road, knock over anyone they hit and leave a plowed lane behind them (the snow grows back slowly). Hold **E** on a snowmobile to ride it at three times running speed. |
+| **Cassmoor Town Park** | A snowy park with its own parking lot, footpaths, benches and lamps, a picnic shelter, a creek with a footbridge and crayfish that dart away when you come close, and a snow-covered baseball field with bases, a pitcher's mound, a backstop, dugouts, bleachers, a scoreboard, light towers and a snowman. |
+| **Town Square crossroad** | Where Main Street meets the Market Crossroad: an all-way (4-way) stop with STOP signs topped by green MAIN ST and MARKET CROSSROAD street signs, stop lines and STOP painted on each approach. |
 | **Ritual Site**  | Stone circle on an island in a dark moat, reached by an old rope bridge. Dead trees, gravestones, mist and purple glowing runes. It gets dark and eerie as you walk toward it. |
 | **Underworld**   | Dark realm beneath Cassmoor; setting for the final act.         |
 
@@ -213,20 +217,26 @@ NightmareInCassmoor/
 │   │   ├── RitualSystem.luau
 │   │   ├── LureSystem.luau
 │   │   ├── PetSystem.luau    # House pets (dog and cats) greet players, follow them indoors (but not into the street) and can be petted
-│   │   ├── LairDoor.luau     # Opens and closes the heavy double door into Santa and Rudolph's lair (hold E), with a creak and a slam
-│   │   ├── LairGiants.luau   # Giant Santa and Rudolph wake, shrink, chase players out of the lair and catch them
-│   │   ├── OwlSystem.luau    # Scares the creepy owls off their branches when someone gets close
+│   │   ├── LairDoor.luau     # Opens and closes the heavy double door into Santa and Rudolph's lair (hold E), and locks it open while they hunt
+│   │   ├── LairGiants.luau   # Giant Santa and Rudolph wake, shrink, chase players out of the lair and catch anyone not on a snowmobile
+│   │   ├── OwlSystem.luau    # Scares the skittish creepy owls off their branches when someone gets close
+│   │   ├── PlowSystem.luau   # Drives the two snow plows out on their routes, clears the road snow and knocks players aside
+│   │   ├── Snowmobiles.luau  # Lets players hop on the three snowmobiles (hold E) and sends abandoned ones home
 │   │   ├── GhostDeerHerd.luau # Moves the six ghost deer shared by all players, one near each player at a time
 │   │   └── EnemyAI/          # Evil Santa, Reindeer, Spirits
 │   ├── StarterPlayer/
 │   │   └── StarterPlayerScripts/
-│   │       ├── CreepyOwls.client.luau            # Owls watch you, hoot and fly away
+│   │       ├── Crayfish.client.luau              # Crayfish crawling in the park creek, and the creek's babbling sound
+│   │       ├── CreepyDolls.client.luau           # The lair's dolls watch you when you look away; giggles and a music box
+│   │       ├── CreepyOwls.client.luau            # Owls watch you, hoot and (the skittish ones) fly away
 │   │       ├── CreepySounds.client.luau          # Creepy forest sounds, lair sounds and Santa's "Who goes there?"
 │   │       ├── GhostDeer.client.luau             # Draws the ghost deer and plays their screams, moans and snorts
 │   │       ├── GiantChase.client.luau            # Roars, stomps, Rudolph's bell, Santa's taunts and the caught screen
 │   │       ├── InventoryController.client.luau   # Draws the ritual item list on the HUD
-│   │       ├── RitualAtmosphere.client.luau      # Darkens the sky and colours near the ritual site and deep in the lair forest
-│   │       └── ThrowController.client.luau
+│   │       ├── RitualAtmosphere.client.luau      # Darkens the sky and colours near the ritual site and deep in Frostbite Hollow
+│   │       ├── SnowmobileDriver.client.luau      # Drives the snowmobile you're riding (fast, hovering over the snow)
+│   │       ├── ThrowController.client.luau
+│   │       └── TreeSway.client.luau              # Sways the willows and Burmis trees in the wind
 │   ├── StarterGui/
 │   │   ├── MainMenu/         # ScreenGui; layout built in Studio
 │   │   │   ├── init.meta.json            # Makes the folder a ScreenGui and sets its properties
@@ -252,18 +262,22 @@ To add a RemoteEvent, create a file in `src/ReplicatedStorage/Remotes/` named af
 Workspace.Cassmoor.Greybox
 ├── Terrain, Roads, Houses   # Blockout town; Houses includes Main_House with its porch
 ├── Markers/RitualSite       # Ritual circle, altar pillar and standing stones
-├── Boundaries               # Invisible walls around the play area
+├── Boundaries               # Invisible walls around the play area (pushed out east for the Public Works facility and the park)
 ├── Spawns                   # Only Spawn_Main_House is enabled, so everyone starts on the porch
 ├── Checkpoints              # Placed; respawn-at-checkpoint logic comes with Enemy AI
 ├── CowPasture               # Field, fence, cows and the bull (driven by CowSystem)
 ├── Items                    # Collectible book, candles, lighter and pillow (tagged Pickup)
 ├── Cassmoor_Woods           # Pine forest, trail, sign, dock and canoe by the pond
 ├── Countryside_Hills        # Pine trees on the snowy terrain hills at the edges of the map
-├── Lair_Forest              # Gravel clearing, winding dirt path, warning signs, the pine/creepy forest and the creepy owls (tag CreepyOwl) south of town
-├── Evil_Lair                # Door, torches, tunnel and the lair inside the mountain (Santa and Rudolph are tagged LairGiant and always streamed in, props)
+├── Lair_Forest              # Frostbite Hollow: gravel clearing, the FROSTBITE HOLLOW sign, winding dirt path, warning signs, pines, weeping willows and Burmis trees (tag SwayTree) and the creepy owls (tag CreepyOwl, Skittish attribute) south of town
+├── Roads.East_Roads         # The road east from the Market Crossroad, the fork, and the roads to Public Works and the Town Park (asphalt marked PlowRoad)
+├── Public_Works             # Parking lot, facility building with offices and garage, bay doors, snow plows (tag SnowPlow, Bay attribute) and snowmobiles (tag Snowmobile)
+├── Town_Park                # Park lot, sign, footpaths, footbridge, picnic shelter, baseball field and the Creek_Path points the crayfish follow
+├── East_Trees               # Pines and bare trees around the park and the Public Works facility
+├── Evil_Lair                # Door, torches, tunnel and the lair inside the mountain (Santa and Rudolph are tagged LairGiant and always streamed in, props, creepy dolls tagged CreepyDoll)
 └── Pets                     # German Shepherd, orange cat, tabby cat and fluffy white cat (driven by PetSystem)
 Workspace.RitualSite         # Bridge, gate, runes, dead trees, gravestones, mist, wisps
-Workspace.Terrain            # The moat and island around the ritual site, the woods pond, the snowy hills at the map edges and the lair mountain
+Workspace.Terrain            # The moat and island around the ritual site, the woods pond, the snowy hills at the map edges, the lair mountain, the snow over the east side of town, the park creek and the salt pile
 StarterGui.MainMenu          # Menu layout: Card with Main, Settings, Credits and Quit pages
 ```
 
@@ -387,6 +401,11 @@ Playtesting is led by the Product Owners, **Logan** and **Declan**.
 - [ ] Lighter can be thrown and hits its target
 - [ ] Evil Santa, Reindeer, and spirits behave correctly
 - [ ] Sound effects play at the correct moments
+- [ ] Snow plows leave the garage, drive their routes, honk at you and knock you aside if you stay in the road
+- [ ] Snowmobiles can be ridden (hold **E**), are about three times running speed and go back to the garage when left
+- [ ] Santa and Rudolph catch players on foot, never players riding a snowmobile, and the lair door stays open while they hunt
+- [ ] Trees in Frostbite Hollow sway in the wind; only some owls fly away
+- [ ] The lair's dolls turn to watch you when you look away
 - [ ] No players fall through the map or get stuck
 
 ### Bug Reports

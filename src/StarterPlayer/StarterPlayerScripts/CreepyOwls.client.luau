@@ -1,11 +1,12 @@
--- CreepyOwls: the creepy owls in the Lair Forest, on each client.
+-- CreepyOwls: the creepy owls in Frostbite Hollow, on each client.
 -- Owls are Models tagged "CreepyOwl" (built in Studio), each with a Body, two
 -- "Wing" parts and an "Owl_Head" Model. Their faces are on their -Z side.
 --   * They turn their heads to watch you when you're within WATCH_RADIUS.
 --   * Every so often in the creepy forest, the nearest perched owl hoots.
---   * When the server says an owl has been scared off (OwlSystem sets FlewAt and
---     FlyYaw), it hoots, spreads its wings and flies up and away over the trees,
---     then stays hidden until the server lets it come back to its branch.
+--   * When the server says a skittish owl has been scared off (OwlSystem sets
+--     FlewAt and FlyYaw), it hoots, spreads its wings and flies up and away over
+--     the trees, then stays hidden until the server lets it come back to its
+--     branch. The other owls never fly; they just keep staring.
 -- The flight is played here, on each client, so it's smooth.
 
 local CollectionService = game:GetService("CollectionService")

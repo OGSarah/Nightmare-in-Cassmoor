@@ -1,7 +1,7 @@
 -- RitualAtmosphere: makes the world darker and eerier in the creepy parts of
 -- the map. Runs on each client, so only the players who are there see it.
 --   * Ritual site: dark and purple as you get close to the stone circle.
---   * Lair forest: cold, misty and dark the deeper you follow the dirt path
+--   * Frostbite Hollow: cold, misty and dark the deeper you follow the dirt path
 --     from the gravel clearing toward Santa and Rudolph's lair.
 
 local Lighting = game:GetService("Lighting")
@@ -68,7 +68,7 @@ local ZONES: { Zone } = {
 		end,
 	},
 	{
-		name = "LairForest",
+		name = "FrostbiteHollow",
 		-- cold blue-grey mist under a dusk sky
 		palette = {
 			ClockTime = 22,

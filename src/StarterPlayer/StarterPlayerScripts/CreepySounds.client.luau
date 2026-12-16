@@ -1,7 +1,8 @@
--- CreepySounds: the sounds of the Lair Forest and of Santa and Rudolph's lair.
+-- CreepySounds: the sounds of Frostbite Hollow (the creepy forest) and of
+-- Santa and Rudolph's lair.
 -- Runs on each client, so every player hears their own surroundings.
---   * Creepy forest (where only the dead trees grow): cold wind, a ghostly bed of
---     sound, and now and then a snapping branch, distant wolves or a low growl
+--   * Frostbite Hollow (where only the willows and dead Burmis trees grow): cold
+--     wind, a ghostly bed of sound, and now and then a snapping branch, distant wolves or a low growl
 --     somewhere in the trees around you.
 --   * The lair: an evil drone and slow, threatening pulses. When you walk in,
 --     giant Santa booms "Who goes there?", laughs and warns you that you should not
