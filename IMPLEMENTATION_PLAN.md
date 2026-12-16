@@ -64,6 +64,7 @@ The game follows a **server-authoritative** model: the server owns game state (i
 │   StoryEvents (book, cutscenes)          LureSystem (pillow) │
 │                                                              │
 │   Ambient life: CowSystem (cows, bull) · PetSystem (dog, cat)│
+│   World: LairDoor (Santa's lair door)                        │
 └──────────────────────────────────────────────────────────────┘
                             │
               ReplicatedStorage.Modules.ItemConfig (shared)
@@ -104,12 +105,15 @@ ServerScriptService                                       [repo]
 ├── LureSystem      (ModuleScript)
 ├── CowSystem       (ModuleScript: pasture cows and bull)
 ├── PetSystem       (ModuleScript: porch dog and cat)
+├── LairDoor        (ModuleScript: the lair's double door)
 └── EnemyAI/
 StarterGui
 ├── MainMenu        (ScreenGui, with MenuController)      [repo + Studio]
 └── HUD             (ScreenGui)                           [repo + Studio]
 StarterPlayer/StarterPlayerScripts                        [repo]
 ├── InventoryController (LocalScript)
+├── RitualAtmosphere    (LocalScript: dark sky near the ritual site and in the lair forest)
+├── CreepySounds        (LocalScript: forest, owl and lair sounds, Santa's voice)
 └── ThrowController     (LocalScript)
 Workspace
 ├── Cassmoor/                                             [Studio]
@@ -166,6 +170,17 @@ Because the game will be public, the map must **not** be based on where anyone o
 - [x] **NY Pizzeria is walk-in:** steps up from the patio and an open front door lead into a dining room with a red-and-white checkered floor, brick lower walls, four tables with checked tablecloths and stools, a counter with a register and a pizza display, a menu board, pendant lights and a brick pizza oven with glowing embers (a candle sits inside the oven).
 - [x] **CassMoor School is walk-in:** the double front doors stand open into an entrance vestibule and a hallway with blue lockers, a trophy case, a bulletin board, a small Christmas tree and a "Welcome, Cassmoor Cougars!" banner. To the south is a classroom with nine student desks facing a chalkboard ("Merry Christmas! Winter break starts Friday"), a teacher's desk with an apple, alphabet strips, cubbies and a paper chain (the pillow sits on one of the desks). To the north is an art room with four group tables, paint pots, an easel and holiday cards on a string. The ground-floor front windows and four new side windows are see-through. The upper floor is still solid.
 - [x] **Cassmoor Woods and pond** just west of the Town Square: about 130 snowy pine trees, a snowy trail from Main Street with a sign, and a terrain pond with a dock, a lantern and a red canoe tied to the dock (a candle sits in the canoe). The ground part and the Baseplate were split around the pond so the water shows (`Cassmoor_Ground_West`/`_East`/`_Pond_North`/`_Pond_South`, `Baseplate_*`).
+- [x] **Snowy countryside hills:** replaced the six grey placeholder boxes at the map edges (`South_Ridge_West`/`_East`, `North_Ridge_West`/`_East`, `East_Hill`, `West_Hill`) with smooth snow terrain hills and about 140 pine trees (`Greybox.Countryside_Hills`). The hills stay inside the invisible boundary walls, and the west hill starts just past the end of the Market Crossroad so the road isn't covered.
+- [x] **The Lair Forest** (`Greybox.Lair_Forest`), south of town past the end of Main Street:
+  - The map now reaches z 3300: new ground (`Cassmoor_Ground_Far_South`), the south boundary moved to the end and made 400 tall, and side walls added for z 1024–3300 (`Boundary_West_South`/`_East_South`). The old side walls stopped at z 1024, so that strip had open edges.
+  - A large round gravel clearing at the end of Main Street with boulders and a rusty gate swung open at the trailhead.
+  - A very long, winding dirt path (about 1,800 studs, roughly two minutes of walking) from the clearing, between the two south snowy hills, to the mountain.
+  - A thick forest of about 1,900 trees around the path: regular pines between the snowy hills, slowly mixing with creepy, twisted, snow-dusted dead trees until there are only creepy trees (from about z 2000). Trees are thickest near the path; far trees use a simpler model to save parts.
+  - Eleven warning signs along the path, from "TRAIL CLOSED" to "TOO LATE".
+  - `RitualAtmosphere` now also darkens the forest: the sky fades to a cold, misty dusk from z 1680, fully dark from z 2350 to the lair.
+  - Fourteen creepy owls with glowing yellow eyes (`Lair_Forest.Owls`, tag `CreepyOwl`) sit on branches beside the path in the creepy part of the forest. They turn their heads to watch players who come within 70 studs.
+  - Creepy forest sounds (`CreepySounds` LocalScript): once you reach the creepy trees, cold wind and a ghostly whine fade in. Every so often the nearest owl hoots, a branch snaps close by, or wolves howl, a coyote calls or something growls out in the trees.
+- [x] **Santa and Rudolph's lair** (`Greybox.Evil_Lair`): a tall snowy terrain mountain (about 290 studs) with a slate cliff face. In the cliff is a tall wooden double door between stone pillars and torches, covered in warnings (KEEP OUT, TURN BACK, DANGER, NO ENTRY, WARNING: DO NOT OPEN, BEWARE OF THE REINDEER, NO ONE RETURNS). Hold **E** to swing it open (`LairDoor` module, tag `LairDoor`); the door creaks as it swings and bangs shut when closed. Inside, a torch-lit tunnel leads to a cavern carved out of the mountain: giant evil Santa on a spiked throne with glowing red eyes and a sharpened candy cane, giant evil Rudolph with a glowing red nose, antlers and a spiked collar, a red carpet between braziers, fire pits, a cage of stolen presents, a sack of toys, the Naughty List (Logan and Declan are on it), a bench of broken toys, a bubbling green cauldron, coal heaps, NAUGHTY banners, hanging chains and icicles. Inside the lair an evil drone and threatening pulses play, and Rudolph growls now and then. At the end of the tunnel Santa booms "Who goes there?" (text-to-speech, pitched down with a cave echo, with a speech bubble), then laughs and says "You should not have come here." He speaks again if you leave and come back after 30 seconds.
 - [x] **4-way stop** where Main Street meets the Market Crossroad (Town Square): four STOP signs with ALL WAY plaques, stop lines and STOP painted on each approach. Edge lines and centre dashes no longer run through the intersection, and the disabled Town Square spawn pad was moved off the road onto the square.
 - [x] **Fluffy white cat** by the Modern House front door: a white, slightly larger copy of the orange cat with blue eyes, a chest ruff and a bushy tail (fluff welded to the tail so it follows the wag).
 - Animals are found by attribute, so more can be added in Studio without code changes: `AnimalInteractionReady = true` for cows and bulls (a name starting with "Bull" makes it a bull), `PetKind = "Dog"` or `"Cat"` for pets. Pet models need their pivot at their feet.
@@ -501,7 +516,7 @@ return ThrowSystem
 ### Tasks
 
 - [x] Make the ritual site spooky (Studio, `Workspace.RitualSite`): a terrain moat of dark water around an island, an old rope bridge from the ritual road, gate pillars with purple flames, a glowing rune rim on the stone circle, dead trees, gravestones, mist over the water and floating wisps. The standing stones now form a proper ring around the circle.
-- [x] `RitualAtmosphere.client.luau`: as a player walks toward the site, their sky fades to midnight with dim purple light, thicker haze and washed-out colour. Fully dark within 75 studs of the centre; fades out by 190 studs. Each player sees it only when they are near the site.
+- [x] `RitualAtmosphere.client.luau`: as a player walks toward the site, their sky fades to midnight with dim purple light, thicker haze and washed-out colour. Fully dark within 75 studs of the centre; fades out by 190 studs. Each player sees it only when they are near the site. The same script also handles the Lair Forest zone (cold blue-grey mist), switching colours only after fading back to normal.
 - [ ] Build the rest of the ritual site: candle stands and the book on a pedestal.
 - [ ] **Phase 1 — Prepare:** place all candles on the stands (ProximityPrompt per stand).
 - [ ] **Phase 2 — Light:** use the lighter to light each candle.

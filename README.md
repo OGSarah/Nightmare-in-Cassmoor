@@ -172,6 +172,8 @@ Requirements are prioritised using the **MoSCoW** method: **M**ust have, **S**ho
 | **NY Pizzeria**  | Pizza place across Main Street from the Main House, with an outdoor patio. You can walk inside: checkered floor, tables, a counter with a pizza display, a menu board and a brick pizza oven. Decorated for Christmas with a Santa hat on the sign, red and green tinsel swags on the patio railing, striped light poles and small lit potted trees. |
 | **Cassmoor Police Station** | Two-storey blue and grey station on Main Street with a glass entrance, canopy and blue lamps, a flagpole and a parking lot with a police car. You can walk inside the ground floor: a lobby with waiting benches, a front desk, officer desks, a WANTED board and a holding cell. Decorated for Christmas with blue and white lights, a light tree around the flagpole, wreaths, a snowman in a police hat and a toy drive box full of presents. |
 | **Cassmoor Woods** | Snowy pine forest just west of the Town Square, reached by a trail from Main Street. In the middle is a pond with a dock and a red canoe. |
+| **Countryside hills** | Snow-covered hills dotted with pine trees at the edges of town: two ridges past the south end of Main Street, two past the ritual site at the north end, one on the east side and one at the west end of the Market Crossroad. |
+| **The Lair Forest and Santa's Lair** | Past the end of Main Street by the police station, a large gravel clearing leads to a very long, winding dirt path. Pine trees between the snowy hills slowly mix with creepy, snow-covered dead trees until there are only creepy trees, and signs along the path warn you to turn back. It gets darker and mistier the deeper you go. The path ends at a tall snowy mountain, where a tall wooden door covered in warnings opens (hold **E**) into a torch-lit tunnel and the giant evil lair of Santa and Rudolph. In the creepy part of the forest, owls with glowing eyes watch you from the branches and turn their heads as you pass, and you hear wind, hooting, snapping branches, wolves and growls. The door creaks open, the lair rumbles with evil sounds, Rudolph growls, and Santa asks, "Who goes there?" |
 | **Town Square crossroad** | Where Main Street meets the Market Crossroad: an all-way (4-way) stop with STOP signs, stop lines and STOP painted on each approach. |
 | **Ritual Site**  | Stone circle on an island in a dark moat, reached by an old rope bridge. Dead trees, gravestones, mist and purple glowing runes. It gets dark and eerie as you walk toward it. |
 | **Underworld**   | Dark realm beneath Cassmoor; setting for the final act.         |
@@ -210,11 +212,13 @@ NightmareInCassmoor/
 │   │   ├── RitualSystem.luau
 │   │   ├── LureSystem.luau
 │   │   ├── PetSystem.luau    # House pets (dog and cats) greet players, follow them indoors (but not into the street) and can be petted
+│   │   ├── LairDoor.luau     # Opens and closes the heavy double door into Santa and Rudolph's lair (hold E), with a creak and a slam
 │   │   └── EnemyAI/          # Evil Santa, Reindeer, Spirits
 │   ├── StarterPlayer/
 │   │   └── StarterPlayerScripts/
+│   │       ├── CreepySounds.client.luau          # Creepy forest and owl sounds, owls watching players, lair sounds and Santa's voice
 │   │       ├── InventoryController.client.luau   # Draws the ritual item list on the HUD
-│   │       ├── RitualAtmosphere.client.luau      # Darkens the sky and colours near the ritual site
+│   │       ├── RitualAtmosphere.client.luau      # Darkens the sky and colours near the ritual site and deep in the lair forest
 │   │       └── ThrowController.client.luau
 │   ├── StarterGui/
 │   │   ├── MainMenu/         # ScreenGui; layout built in Studio
@@ -246,9 +250,13 @@ Workspace.Cassmoor.Greybox
 ├── Checkpoints              # Placed; respawn-at-checkpoint logic comes with Enemy AI
 ├── CowPasture               # Field, fence, cows and the bull (driven by CowSystem)
 ├── Items                    # Collectible book, candles, lighter and pillow (tagged Pickup)
+├── Cassmoor_Woods           # Pine forest, trail, sign, dock and canoe by the pond
+├── Countryside_Hills        # Pine trees on the snowy terrain hills at the edges of the map
+├── Lair_Forest              # Gravel clearing, winding dirt path, warning signs, the pine/creepy forest and the creepy owls south of town
+├── Evil_Lair                # Door, torches, tunnel and the lair inside the mountain (Santa, Rudolph, props)
 └── Pets                     # German Shepherd, orange cat, tabby cat and fluffy white cat (driven by PetSystem)
 Workspace.RitualSite         # Bridge, gate, runes, dead trees, gravestones, mist, wisps
-Workspace.Terrain            # The moat and island around the ritual site
+Workspace.Terrain            # The moat and island around the ritual site, the woods pond, the snowy hills at the map edges and the lair mountain
 StarterGui.MainMenu          # Menu layout: Card with Main, Settings, Credits and Quit pages
 ```
 
