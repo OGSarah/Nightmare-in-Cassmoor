@@ -10,7 +10,8 @@
 -- you. Press E on one to grab it. Moving makes it get away, and even standing
 -- still it sometimes slips out of your hand. The server (CrayfishCatch.luau)
 -- then puts it in your hand. Let it go (or drop it) by the creek and it comes
--- back here and swims off. A caught crayfish's place in the creek is taken by a new one after
+-- back here and swims off. Drop it with Backspace, the controller's B button or
+-- the on-screen Drop button on a phone or tablet. A caught crayfish's place in the creek is taken by a new one after
 -- a while.
 -- The creek's babbling plays from the point on the creek closest to the player.
 
@@ -19,6 +20,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local CrayfishModel = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("CrayfishModel"))
 local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Crayfish")
@@ -235,6 +237,162 @@ local function say(text: string)
 		end
 	end)
 end
+
+---------------------------------------------------------------------------
+-- Dropping the crayfish you're holding
+-- Backspace drops it on a keyboard (Roblox does that by itself). On a controller
+-- the B button drops it, and on a phone or tablet a round Drop button shows up
+-- while you hold it. Both use a "DropCrayfish" InputAction, switched on only
+-- while the crayfish is in your hand, which asks the server to drop it. A hint
+-- shows which button to press.
+---------------------------------------------------------------------------
+
+local dropGui = Instance.new("ScreenGui")
+dropGui.Name = "CrayfishDrop"
+dropGui.ResetOnSpawn = false
+dropGui.Parent = player:WaitForChild("PlayerGui")
+
+local dropButton = Instance.new("TextButton")
+dropButton.Name = "DropButton"
+dropButton.AnchorPoint = Vector2.new(1, 1)
+dropButton.Position = UDim2.new(1, -110, 1, -175) -- above the jump button
+dropButton.Size = UDim2.fromOffset(68, 68)
+dropButton.BackgroundColor3 = Color3.fromRGB(122, 52, 32)
+dropButton.BackgroundTransparency = 0.25
+dropButton.Font = Enum.Font.FredokaOne
+dropButton.Text = "Drop"
+dropButton.TextSize = 20
+dropButton.TextColor3 = Color3.fromRGB(255, 244, 220)
+dropButton.AutoButtonColor = true
+dropButton.Visible = false
+dropButton.Parent = dropGui
+do
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(1, 0)
+	corner.Parent = dropButton
+	local stroke = Instance.new("UIStroke")
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke.Color = Color3.fromRGB(255, 244, 220)
+	stroke.Transparency = 0.4
+	stroke.Thickness = 2
+	stroke.Parent = dropButton
+end
+
+-- "[key] Drop crayfish", bottom middle, for keyboards and controllers
+local hint = Instance.new("Frame")
+hint.Name = "DropHint"
+hint.AnchorPoint = Vector2.new(0.5, 1)
+hint.Position = UDim2.new(0.5, 0, 1, -96)
+hint.Size = UDim2.fromOffset(0, 32)
+hint.AutomaticSize = Enum.AutomaticSize.X
+hint.BackgroundColor3 = Color3.fromRGB(20, 16, 14)
+hint.BackgroundTransparency = 0.45
+hint.Visible = false
+hint.Parent = dropGui
+do
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 8)
+	corner.Parent = hint
+	local padding = Instance.new("UIPadding")
+	padding.PaddingLeft = UDim.new(0, 8)
+	padding.PaddingRight = UDim.new(0, 10)
+	padding.Parent = hint
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = Enum.FillDirection.Horizontal
+	layout.VerticalAlignment = Enum.VerticalAlignment.Center
+	layout.Padding = UDim.new(0, 6)
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = hint
+end
+local hintIcon = Instance.new("ImageLabel")
+hintIcon.Name = "KeyIcon"
+hintIcon.LayoutOrder = 1
+hintIcon.Size = UDim2.fromOffset(24, 24)
+hintIcon.BackgroundTransparency = 1
+hintIcon.Parent = hint
+local hintKey = Instance.new("TextLabel")
+hintKey.Name = "KeyName"
+hintKey.LayoutOrder = 2
+hintKey.Size = UDim2.fromOffset(0, 24)
+hintKey.AutomaticSize = Enum.AutomaticSize.X
+hintKey.BackgroundTransparency = 1
+hintKey.Font = Enum.Font.FredokaOne
+hintKey.TextSize = 18
+hintKey.TextColor3 = Color3.fromRGB(255, 222, 90)
+hintKey.Parent = hint
+local hintText = Instance.new("TextLabel")
+hintText.Name = "Action"
+hintText.LayoutOrder = 3
+hintText.Size = UDim2.fromOffset(0, 24)
+hintText.AutomaticSize = Enum.AutomaticSize.X
+hintText.BackgroundTransparency = 1
+hintText.Font = Enum.Font.FredokaOne
+hintText.TextSize = 18
+hintText.TextColor3 = Color3.fromRGB(255, 244, 220)
+hintText.Text = "Drop crayfish"
+hintText.Parent = hint
+
+local dropContext = Instance.new("InputContext")
+dropContext.Name = "CrayfishContext"
+dropContext.Enabled = false
+local dropAction = Instance.new("InputAction")
+dropAction.Name = "DropCrayfish"
+dropAction.Type = Enum.InputActionType.Bool
+dropAction.Parent = dropContext
+do
+	local gamepad = Instance.new("InputBinding")
+	gamepad.Name = "GamepadBinding"
+	gamepad.KeyCode = Enum.KeyCode.ButtonB
+	gamepad.Parent = dropAction
+	local touch = Instance.new("InputBinding")
+	touch.Name = "TouchBinding"
+	touch.UIButton = dropButton
+	touch.Parent = dropAction
+end
+dropContext.Parent = dropGui
+
+dropAction.Pressed:Connect(function()
+	if dropContext.Enabled then
+		remote:FireServer("Drop")
+	end
+end)
+
+local function holdingInHand(): boolean
+	local character = player.Character
+	return character ~= nil and character:FindFirstChild("Crayfish") ~= nil
+end
+
+local function refreshDrop()
+	local inHand = holdingInHand()
+	local preferred = UserInputService.PreferredInput
+	dropContext.Enabled = inHand
+	dropButton.Visible = inHand and preferred == Enum.PreferredInput.Touch
+	if preferred == Enum.PreferredInput.Gamepad then
+		hintIcon.Image = UserInputService:GetImageForKeyCode(Enum.KeyCode.ButtonB)
+		hintIcon.Visible = hintIcon.Image ~= ""
+		hintKey.Text = if hintIcon.Visible then "" else UserInputService:GetStringForKeyCode(Enum.KeyCode.ButtonB)
+		hintKey.Visible = not hintIcon.Visible
+		hint.Visible = inHand
+	elseif preferred == Enum.PreferredInput.Touch then
+		hint.Visible = false
+	else
+		hintIcon.Visible = false
+		hintKey.Visible = true
+		hintKey.Text = "Backspace"
+		hint.Visible = inHand
+	end
+end
+
+local function watchCharacter(character: Model)
+	character.ChildAdded:Connect(refreshDrop)
+	character.ChildRemoved:Connect(refreshDrop)
+	refreshDrop()
+end
+if player.Character then
+	watchCharacter(player.Character)
+end
+player.CharacterAdded:Connect(watchCharacter)
+UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(refreshDrop)
 
 ---------------------------------------------------------------------------
 -- Making crayfish

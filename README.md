@@ -148,7 +148,7 @@ Requirements are prioritised using the **MoSCoW** method: **M**ust have, **S**ho
 | **Fluffy white cat**     | Modern House front step | Walks up to players in the front yard and follows them inside; press **F** (Y on gamepad) to pet it. |
 | **Cows**                 | Cow pasture       | Moo when a player comes near; can be tipped over and get back up.         |
 | **Bull**                 | Cow pasture       | Too heavy to tip. Trying makes it chase you for a few seconds inside the pasture and throw you if it catches you (no damage). |
-| **Crayfish**             | Town Park creek   | Crawl along the creek bed and dart backwards to hide when you move close. Stand still and the curious ones creep up to you: press **E** to catch one and hold it. Click to make it snap its claws, click by the creek to let it go, or press **Backspace** to drop it. A dropped crayfish sits on the ground until someone picks it up (**E**) or it scurries off. |
+| **Crayfish**             | Town Park creek   | Crawl along the creek bed and dart backwards to hide when you move close. Stand still and the curious ones creep up to you: press **E** to catch one and hold it. Click to make it snap its claws, click by the creek to let it go, or drop it with **Backspace**, **B** on a controller or the round **Drop** button on a phone or tablet (a hint at the bottom of the screen shows which). A dropped crayfish sits on the ground until someone picks it up (**E**) or it scurries off. |
 
 
 ## Key Items
@@ -420,7 +420,7 @@ Playtesting is led by the Product Owners, **Logan** and **Declan**.
 - [ ] Icicles hang from the Frostbite Hollow branches, and the storm clouds and mountain fog show from far away
 - [ ] Walking through the Main House backyard portal takes you to the Frostbite Hollow clearing, and the portal there takes you back
 - [ ] In the park playground you can swing, seesaw, rock on the reindeer and duck, spin and ride the merry-go-round and go down the slide, and jumping gets you off
-- [ ] Standing still by the park creek, a crayfish creeps up and you can catch it with E; clicking snaps its claws, clicking by the creek lets it go, and Backspace drops it on the ground (or back into the creek) where anyone can pick it up
+- [ ] Standing still by the park creek, a crayfish creeps up and you can catch it with E; clicking snaps its claws, clicking by the creek lets it go, and Backspace, B on a controller or the on-screen Drop button on a phone drops it on the ground (or back into the creek) where anyone can pick it up
 - [ ] The bicycle can be ridden from the Main House porch, is a bit faster than running, and Santa and Rudolph still catch bike riders
 - [ ] The lair's dolls turn to watch you when you look away
 - [ ] No players fall through the map or get stuck

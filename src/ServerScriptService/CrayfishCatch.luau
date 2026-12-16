@@ -9,9 +9,11 @@
 --   * a click makes it snap its claws,
 --   * a click by the creek lets it go: it splashes back into the water and the
 --     player's client puts it back in the creek ("Released", where),
---   * Backspace drops it. Dropped by the creek, it goes back in the water the same
+--   * Backspace (or the controller's B button, or the on-screen Drop button on
+--     a phone or tablet, which send "Drop" here) drops it. Dropped by the creek, it goes back in the water the same
 --     way. Anywhere else it sits on the ground with a "Pick up" prompt (E) that
 --     anyone can use, until it scurries off after a while.
+-- Messages from the client: "Catch" (where) and "Drop".
 -- Messages to the client: "Caught", "Missed", "Full" (already holding one),
 -- "Released", "Dropped" and "PickedUp".
 
@@ -206,7 +208,7 @@ end
 local function makeTool(player: Player): Tool
 	local tool = Instance.new("Tool")
 	tool.Name = TOOL_NAME
-	tool.ToolTip = "Click to make it snap. Click by the creek to let it go. Backspace drops it."
+	tool.ToolTip = "Click to make it snap. Click by the creek to let it go."
 	tool.CanBeDropped = true
 	tool.RequiresHandle = true
 
@@ -337,6 +339,12 @@ function CrayfishCatch.Init()
 	remote.OnServerEvent:Connect(function(player, action, position)
 		if action == "Catch" and typeof(position) == "Vector3" then
 			onCatch(player, position)
+		elseif action == "Drop" then
+			-- the same as Backspace: the tool's AncestryChanged handler does the rest
+			local tool = player.Character and player.Character:FindFirstChild(TOOL_NAME)
+			if tool and tool:IsA("Tool") then
+				tool.Parent = workspace
+			end
 		end
 	end)
 	Players.PlayerRemoving:Connect(function(player)
