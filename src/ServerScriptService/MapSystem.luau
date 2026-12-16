@@ -1,0 +1,686 @@
+-- MapSystem: each player's map of Cassmoor (drawn by Map.client.luau), which
+-- fills in as they explore.
+--   * A place (the Main House, the Log Cabin, the Town Park...) only goes on
+--     your map once you've actually been there: walked into its area.
+--   * Roads, paths and the creek go on piece by piece as you pass within sight
+--     of them (SEE_DISTANCE).
+-- The server works out what to draw from the map itself (the client can't: with
+-- streaming it only has the parts near the player), sends it to each client
+-- once, then tells them about each new discovery. Discoveries are saved in the
+-- "MapDiscoveries" data store under "User_<UserId>", so your map is still
+-- there next time you play.
+--
+-- Remote "Map" (RemoteEvent):
+--   client -> server: "Ready"
+--   server -> client: "Map", { world, places, pieces }   (what can be drawn)
+--                     "Found", { places = {ids}, pieces = {ids} }, quiet
+--                     (quiet is true for what was already found before)
+
+local DataStoreService = game:GetService("DataStoreService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local CreekLines = require(ReplicatedStorage.Modules.CreekLines)
+
+local MapSystem = {}
+
+local WORLD = { x1 = -500, z1 = -1830, x2 = 850, z2 = 3310 }
+local CHECK_EVERY = 0.4
+local SEE_DISTANCE = 80 -- roads, paths and the creek this close go on your map
+local PIECE_LENGTH = 60 -- long roads and the creek are split into pieces this long
+local CELL = 100 -- size of the grid used to find the pieces near a player
+local SAVE_EVERY = 120
+local STORE_NAME = "MapDiscoveries"
+
+-- Shapes, drawn in this order:
+--   from = a path under Workspace.Cassmoor.Greybox (or Workspace for "RitualSite...")
+--   rect = { x1, z1, x2, z2 }, circle = { x, z, radius },
+--   line = { x1, z1, x2, z2, width }
+-- Kinds (colours are in Map.client.luau): forest, darkForest, park, lot, field,
+-- clearing, water, island, plaza, tunnel, building.
+type ShapeSpec = { kind: string, from: string?, rect: { number }?, circle: { number }?, line: { number }? }
+type PlaceSpec = {
+	id: string,
+	name: string,
+	region: { number }, -- x1, z1, x2, z2: walk in here to discover it
+	maxY: number?, -- and be below this height (the creek tunnel)
+	label: { number }?, -- where the name goes (defaults to the middle of the region)
+	minor: boolean?, -- its name is hidden when the full map is zoomed far out
+	shapes: { ShapeSpec },
+}
+
+local TUNNEL_START = CreekLines.TUNNEL_CENTRE + CreekLines.TUNNEL_DIRECTION * CreekLines.TUNNEL_FROM
+local TUNNEL_END = CreekLines.TUNNEL_CENTRE + CreekLines.TUNNEL_DIRECTION * CreekLines.TUNNEL_TO
+
+local PLACES: { PlaceSpec } = {
+	{
+		id = "main_house",
+		name = "Main House",
+		region = { -258, -903, 14, -723 },
+		label = { -78, -858 },
+		shapes = {
+			{ kind = "lot", rect = { -252, -880, 14, -753 } },
+			{ kind = "water", from = "Houses.Main_House.Backyard.Pool" },
+			{ kind = "building", from = "Houses.Main_House.House_Shell" },
+			{ kind = "building", from = "Houses.Main_House.Upstairs" },
+			{ kind = "building", from = "Houses.Main_House.Patio" },
+			{ kind = "building", from = "Houses.Main_House.Backyard.Pole_Barn" },
+		},
+	},
+	{
+		id = "ny_pizzeria",
+		minor = true,
+		name = "NY Pizzeria",
+		region = { 40, -925, 97, -875 },
+		label = { 75, -930 },
+		shapes = {
+			{ kind = "lot", from = "Houses.NY_Pizzeria.Patio" },
+			{ kind = "building", from = "Houses.NY_Pizzeria.Shell" },
+		},
+	},
+	{
+		id = "cow_pasture",
+		minor = true,
+		name = "Cow Pasture",
+		region = { 44, -789, 231, -611 },
+		shapes = { { kind = "field", from = "CowPasture.Winter_Pasture_Field" } },
+	},
+	{
+		id = "modern_house",
+		minor = true,
+		name = "Modern House",
+		region = { 14, -369, 108, -318 },
+		label = { 70, -376 },
+		shapes = {
+			{ kind = "lot", from = "Houses.Modern_House.Yard" },
+			{ kind = "building", from = "Houses.Modern_House.Living_Room" },
+			{ kind = "building", from = "Houses.Modern_House.Upper_Floor" },
+			{ kind = "building", from = "Houses.Modern_House.Garage" },
+		},
+	},
+	{
+		id = "cassmoor_woods",
+		minor = true,
+		name = "Cassmoor Woods",
+		region = { -205, 115, -52, 230 },
+		label = { -118, 135 },
+		shapes = {
+			{ kind = "forest", rect = { -205, 115, -52, 230 } },
+			{ kind = "water", circle = { -118, 182, 33 } },
+			{ kind = "building", from = "Cassmoor_Woods.Dock" },
+		},
+	},
+	{
+		id = "town_square",
+		name = "Town Square",
+		region = { -40, 215, 40, 280 },
+		label = { 0, 205 },
+		shapes = { { kind = "plaza", from = "Roads.Town_Square_Paving" } },
+	},
+	{
+		id = "creek_tunnel",
+		minor = true,
+		name = "Creek Tunnel",
+		region = { -103, 157, 72, 349 },
+		maxY = -6,
+		label = { 30, 300 },
+		shapes = {
+			{ kind = "tunnel", line = { TUNNEL_START.X, TUNNEL_START.Z, TUNNEL_END.X, TUNNEL_END.Z, 30 } },
+		},
+	},
+	{
+		id = "school",
+		minor = true,
+		name = "CassMoor School",
+		region = { -110, 563, -28, 627 },
+		label = { -69, 552 },
+		shapes = {
+			{ kind = "lot", from = "Houses.Cassmoor_School.School_Grounds" },
+			{ kind = "building", from = "Houses.Cassmoor_School.School_Shell" },
+		},
+	},
+	{
+		id = "log_cabin",
+		name = "Log Cabin",
+		region = { 2, 761, 117, 864 },
+		shapes = {
+			{ kind = "lot", from = "Houses.Log_Cabin.Front_Yard" },
+			{ kind = "building", from = "Houses.Log_Cabin.Log_Walls" },
+			{ kind = "building", from = "Houses.Log_Cabin.Porch" },
+		},
+	},
+	{
+		id = "police_station",
+		minor = true,
+		name = "Police Station",
+		region = { -98, 1108, -14, 1185 },
+		label = { -56, 1100 },
+		shapes = {
+			{ kind = "lot", from = "Houses.Cassmoor_Police_Station.Grounds" },
+			{ kind = "building", from = "Houses.Cassmoor_Police_Station.Building" },
+			{ kind = "building", from = "Houses.Cassmoor_Police_Station.Entrance" },
+		},
+	},
+	{
+		id = "frostbite_hollow",
+		name = "Frostbite Hollow",
+		region = { -250, 1456, 250, 2764 },
+		label = { 0, 1640 },
+		shapes = {
+			{ kind = "darkForest", rect = { -250, 1560, 250, 2800 } },
+			{ kind = "clearing", circle = { 0, 1508, 52 } },
+		},
+	},
+	{
+		id = "santas_lair",
+		name = "Santa's Lair",
+		region = { -64, 2764, 64, 2976 },
+		label = { 0, 2990 },
+		shapes = { { kind = "building", from = "Evil_Lair.Lair_Interior" } },
+	},
+	{
+		id = "public_works",
+		name = "Public Works",
+		region = { 400, -236, 640, 72 },
+		label = { 520, -80 },
+		shapes = {
+			{ kind = "plaza", from = "Public_Works.Parking_Lot" },
+			{ kind = "building", from = "Public_Works.Facility_Building" },
+		},
+	},
+	{
+		id = "town_park",
+		name = "Town Park",
+		region = { 408, 415, 825, 952 },
+		label = { 560, 640 },
+		shapes = {
+			{ kind = "park", rect = { 408, 415, 825, 952 } },
+			{ kind = "plaza", from = "Town_Park.Park_Lot" },
+			{ kind = "field", from = "Town_Park.Baseball_Field" },
+			{ kind = "lot", from = "Town_Park.Playground" },
+			{ kind = "building", from = "Town_Park.Picnic_Shelter" },
+		},
+	},
+	{
+		id = "pine_forest",
+		name = "Pine Forest",
+		region = { -495, -1022, -290, -588 },
+		label = { -400, -1000 },
+		shapes = { { kind = "forest", rect = { -495, -1022, -290, -588 } } },
+	},
+	{
+		id = "campsite",
+		minor = true,
+		name = "Campsite",
+		region = { -362, -817, -322, -771 },
+		shapes = { { kind = "clearing", circle = { -342, -794, 20 } } },
+	},
+	{
+		id = "tree_house",
+		minor = true,
+		name = "Tree House",
+		region = { -434, -682, -386, -645 },
+		label = { -410, -696 },
+		shapes = { { kind = "building", from = "Pine_Forest.Tree_House" } },
+	},
+	{
+		id = "ritual_site",
+		name = "Ritual Site",
+		region = { 100, -1335, 215, -1215 },
+		label = { 157, -1345 },
+		shapes = {
+			{ kind = "water", circle = { 157, -1277, 52 } },
+			{ kind = "island", circle = { 157, -1277, 33 } },
+		},
+	},
+}
+
+-- Roads, paths and the creek: { folder, names to use (nil = every part), kind }
+local PIECE_SOURCES: { { any } } = {
+	{ "Roads", { "Main_Street", "Main_Street_Segment_02", "Main_Street_Segment_03", "Main_Street_Segment_04", "Main_Street_Segment_05", "Main_Street_Segment_06", "Market_Crossroad", "Ritual_Road_Spur" }, "road" },
+	{ "Roads.East_Roads", { "Asphalt", "Asphalt_Wedge" }, "road" },
+	{ "Houses.Main_House.Backyard.Driveway", { "Gravel", "Gravel_Apron" }, "gravel" },
+	{ "Cassmoor_Woods.Woods_Trail", { "Path" }, "path" },
+	{ "Pine_Forest.Tree_House_Trail", { "Path" }, "path" },
+	{ "Town_Park.Footpaths", { "Path" }, "path" },
+	{ "Lair_Forest.Dirt_Path", { "Path" }, "path" },
+}
+local CREEK_WIDTH = 14
+local GORGE_WIDTH = 18
+
+type Shape = { k: string, x: number, z: number, w: number, h: number, r: number, round: boolean? }
+type Place = {
+	id: string,
+	name: string,
+	region: { number },
+	maxY: number?,
+	lx: number,
+	lz: number,
+	minor: boolean?,
+	shapes: { Shape },
+}
+type Piece = Shape & { id: string, reach: number }
+type State = {
+	places: { [string]: boolean },
+	pieces: { [string]: boolean },
+	ready: boolean,
+	loaded: boolean,
+	sent: boolean,
+	dirty: boolean,
+}
+
+local remote: RemoteEvent
+local places: { Place } = {}
+local pieces: { Piece } = {}
+local piecesById: { [string]: Piece } = {}
+local grid: { [string]: { Piece } } = {}
+local states: { [Player]: State } = {}
+local store: DataStore? = nil
+local warnedSave = false
+
+local greybox = workspace:WaitForChild("Cassmoor"):WaitForChild("Greybox")
+
+local function find(path: string): Instance?
+	local node: Instance? = if path:sub(1, 10) == "RitualSite" then workspace else greybox
+	for name in path:gmatch("[^%.]+") do
+		node = node and node:FindFirstChild(name)
+	end
+	return node
+end
+
+-- A flat rectangle covering `cf`/`size` seen from above: the box itself if it's
+-- upright, or the box around all its corners if it's tipped over.
+local function flatten(cf: CFrame, size: Vector3): (number, number, number, number, number)
+	if math.abs(cf.UpVector.Y) > 0.95 then
+		local right = cf.RightVector
+		return cf.Position.X, cf.Position.Z, size.X, size.Z, math.deg(math.atan2(right.Z, right.X))
+	end
+	local lo, hi = Vector3.one * math.huge, -Vector3.one * math.huge
+	for _, sx in { -0.5, 0.5 } do
+		for _, sy in { -0.5, 0.5 } do
+			for _, sz in { -0.5, 0.5 } do
+				local corner = cf * (size * Vector3.new(sx, sy, sz))
+				lo, hi = lo:Min(corner), hi:Max(corner)
+			end
+		end
+	end
+	return (lo.X + hi.X) / 2, (lo.Z + hi.Z) / 2, hi.X - lo.X, hi.Z - lo.Z, 0
+end
+
+-- (nothing if it has no parts)
+local function footprint(instance: Instance): (number?, number?, number?, number?, number?)
+	if instance:IsA("BasePart") then
+		return flatten(instance.CFrame, instance.Size)
+	elseif instance:IsA("Model") then
+		local cf, size = instance:GetBoundingBox()
+		return flatten(cf, size)
+	end
+	local lo, hi = Vector3.one * math.huge, -Vector3.one * math.huge
+	for _, part in instance:GetDescendants() do
+		if part:IsA("BasePart") then
+			lo, hi = lo:Min(part.Position - part.Size / 2), hi:Max(part.Position + part.Size / 2)
+		end
+	end
+	if lo.X == math.huge then
+		return nil
+	end
+	return (lo.X + hi.X) / 2, (lo.Z + hi.Z) / 2, hi.X - lo.X, hi.Z - lo.Z, 0
+end
+
+local function round(n: number): number
+	return math.round(n * 10) / 10
+end
+
+local function shapeFrom(spec: ShapeSpec): Shape?
+	if spec.rect then
+		local r = spec.rect
+		return { k = spec.kind, x = (r[1] + r[3]) / 2, z = (r[2] + r[4]) / 2, w = r[3] - r[1], h = r[4] - r[2], r = 0 }
+	elseif spec.circle then
+		local c = spec.circle
+		return { k = spec.kind, x = c[1], z = c[2], w = c[3] * 2, h = c[3] * 2, r = 0, round = true }
+	elseif spec.line then
+		local l = spec.line
+		local dx, dz = l[3] - l[1], l[4] - l[2]
+		return {
+			k = spec.kind,
+			x = (l[1] + l[3]) / 2,
+			z = (l[2] + l[4]) / 2,
+			w = math.sqrt(dx * dx + dz * dz),
+			h = l[5],
+			r = math.deg(math.atan2(dz, dx)),
+		}
+	elseif spec.from then
+		local instance = find(spec.from)
+		if not instance then
+			warn("[MapSystem] can't find " .. spec.from .. " to draw on the map")
+			return nil
+		end
+		local x, z, w, h, r = footprint(instance)
+		if not x then
+			return nil
+		end
+		return { k = spec.kind, x = round(x), z = round(z :: number), w = round(w :: number), h = round(h :: number), r = round(r :: number) }
+	end
+	return nil
+end
+
+local function addPiece(kind: string, x: number, z: number, length: number, width: number, angle: number)
+	local id = string.format("%s%d,%d", kind:sub(1, 1), math.round(x), math.round(z))
+	local base, n = id, 1
+	while piecesById[id] do
+		n += 1
+		id = base .. "_" .. n
+	end
+	local piece: Piece = {
+		id = id,
+		k = kind,
+		x = round(x),
+		z = round(z),
+		w = round(length),
+		h = round(width),
+		r = round(angle),
+		reach = SEE_DISTANCE + math.max(length, width) / 2,
+	}
+	table.insert(pieces, piece)
+	piecesById[id] = piece
+	local cx1, cx2 = math.floor((x - piece.reach) / CELL), math.floor((x + piece.reach) / CELL)
+	local cz1, cz2 = math.floor((z - piece.reach) / CELL), math.floor((z + piece.reach) / CELL)
+	for cx = cx1, cx2 do
+		for cz = cz1, cz2 do
+			local key = cx .. "," .. cz
+			grid[key] = grid[key] or {}
+			table.insert(grid[key], piece)
+		end
+	end
+end
+
+-- a straight strip from (x1, z1) to (x2, z2), split into pieces
+local function addStrip(kind: string, x1: number, z1: number, x2: number, z2: number, width: number)
+	local dx, dz = x2 - x1, z2 - z1
+	local length = math.sqrt(dx * dx + dz * dz)
+	if length < 0.5 then
+		return
+	end
+	local count = math.max(1, math.ceil(length / PIECE_LENGTH))
+	local angle = math.deg(math.atan2(dz, dx))
+	for i = 1, count do
+		local t = (i - 0.5) / count
+		-- a little overlap so the pieces join up without gaps
+		addPiece(kind, x1 + dx * t, z1 + dz * t, length / count + 1, width, angle)
+	end
+end
+
+local function buildMap()
+	for _, spec in PLACES do
+		local place: Place = {
+			id = spec.id,
+			name = spec.name,
+			region = spec.region,
+			maxY = spec.maxY,
+			lx = if spec.label then spec.label[1] else (spec.region[1] + spec.region[3]) / 2,
+			lz = if spec.label then spec.label[2] else (spec.region[2] + spec.region[4]) / 2,
+			minor = spec.minor,
+			shapes = {},
+		}
+		for _, shapeSpec in spec.shapes do
+			local shape = shapeFrom(shapeSpec)
+			if shape then
+				table.insert(place.shapes, shape)
+			end
+		end
+		table.insert(places, place)
+	end
+
+	for _, source in PIECE_SOURCES do
+		local folder = find(source[1])
+		if not folder then
+			warn("[MapSystem] can't find " .. source[1] .. " to draw on the map")
+			continue
+		end
+		local wanted = {}
+		for _, name in source[2] do
+			wanted[name] = true
+		end
+		for _, part in folder:GetDescendants() do
+			if part:IsA("BasePart") and wanted[part.Name] then
+				local x, z, w, h, r = flatten(part.CFrame, part.Size)
+				-- run the strip along the part's longer side
+				local along = if w >= h then r else r + 90
+				local length, width = math.max(w, h), math.min(w, h)
+				local ax, az = math.cos(math.rad(along)) * length / 2, math.sin(math.rad(along)) * length / 2
+				addStrip(source[3], x - ax, z - az, x + ax, z + az, width)
+			end
+		end
+	end
+
+	for name, line in CreekLines.lines do
+		local gorge = name ~= "West" and name ~= "East"
+		for i = 1, #line - 1 do
+			local a, b = line[i], line[i + 1]
+			addStrip(if gorge then "gorge" else "creek", a[1], a[2], b[1], b[2], if gorge then GORGE_WIDTH else CREEK_WIDTH)
+		end
+	end
+end
+
+local function mapPayload()
+	local placeData = {}
+	for _, place in places do
+		table.insert(placeData, {
+			id = place.id,
+			name = place.name,
+			region = place.region,
+			maxY = place.maxY,
+			lx = place.lx,
+			lz = place.lz,
+			minor = place.minor,
+			shapes = place.shapes,
+		})
+	end
+	local pieceData = {}
+	for _, piece in pieces do
+		table.insert(pieceData, { id = piece.id, k = piece.k, x = piece.x, z = piece.z, w = piece.w, h = piece.h, r = piece.r })
+	end
+	return { world = WORLD, places = placeData, pieces = pieceData }
+end
+
+local function listOf(set: { [string]: boolean }): { string }
+	local list = {}
+	for id in set do
+		table.insert(list, id)
+	end
+	return list
+end
+
+local function sendEverything(player: Player, state: State)
+	state.sent = true
+	remote:FireClient(player, "Map", mapPayload())
+	remote:FireClient(player, "Found", { places = listOf(state.places), pieces = listOf(state.pieces) }, true)
+end
+
+local function key(player: Player): string
+	return "User_" .. player.UserId
+end
+
+local function load(player: Player, state: State)
+	if store then
+		for attempt = 1, 3 do
+			local ok, saved = pcall(function()
+				return (store :: DataStore):GetAsync(key(player))
+			end)
+			if ok then
+				if type(saved) == "table" then
+					for _, id in saved.places or {} do
+						state.places[id] = true
+					end
+					for _, id in saved.pieces or {} do
+						if piecesById[id] then
+							state.pieces[id] = true
+						end
+					end
+				end
+				break
+			end
+			if tostring(saved):find("Studio access") then
+				-- playing in Studio with API access off: no saving this session
+				warn("[MapSystem] maps aren't saved in Studio unless Studio access to API services is on")
+				store = nil
+				break
+			elseif attempt == 3 then
+				warn("[MapSystem] couldn't load " .. player.Name .. "'s map: " .. tostring(saved))
+			else
+				task.wait(attempt * 2)
+			end
+		end
+	end
+	state.loaded = true
+	if state.ready and states[player] == state then
+		sendEverything(player, state)
+	end
+end
+
+local function save(player: Player, state: State)
+	if not store or not state.dirty or not state.loaded then
+		return
+	end
+	state.dirty = false
+	local userId = player.UserId
+	local ok, err = pcall(function()
+		(store :: DataStore):UpdateAsync(key(player), function(old)
+			-- keep anything found in another server too
+			local placeSet, pieceSet = table.clone(state.places), table.clone(state.pieces)
+			if type(old) == "table" then
+				for _, id in old.places or {} do
+					placeSet[id] = true
+				end
+				for _, id in old.pieces or {} do
+					pieceSet[id] = true
+				end
+			end
+			return { places = listOf(placeSet), pieces = listOf(pieceSet) }, { userId }
+		end)
+	end)
+	if not ok then
+		state.dirty = true
+		if not warnedSave then
+			warnedSave = true
+			warn("[MapSystem] couldn't save map discoveries (in Studio, turn on Studio access to API services): " .. tostring(err))
+		end
+	end
+end
+
+local function inside(place: Place, position: Vector3): boolean
+	local r = place.region
+	return position.X >= r[1] and position.X <= r[3] and position.Z >= r[2] and position.Z <= r[4] and (place.maxY == nil or position.Y < place.maxY)
+end
+
+local function check(player: Player, state: State)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not root or not root:IsA("BasePart") then
+		return
+	end
+	local position = root.Position
+	local newPlaces, newPieces = {}, {}
+	for _, place in places do
+		if not state.places[place.id] and inside(place, position) then
+			state.places[place.id] = true
+			table.insert(newPlaces, place.id)
+		end
+	end
+	local nearby = grid[math.floor(position.X / CELL) .. "," .. math.floor(position.Z / CELL)]
+	if nearby then
+		for _, piece in nearby do
+			if not state.pieces[piece.id] then
+				local dx, dz = position.X - piece.x, position.Z - piece.z
+				if dx * dx + dz * dz <= piece.reach * piece.reach then
+					state.pieces[piece.id] = true
+					table.insert(newPieces, piece.id)
+				end
+			end
+		end
+	end
+	if #newPlaces > 0 or #newPieces > 0 then
+		state.dirty = true
+		if state.sent then
+			remote:FireClient(player, "Found", { places = newPlaces, pieces = newPieces }, false)
+		end
+	end
+end
+
+local function onPlayerAdded(player: Player)
+	local state: State = { places = {}, pieces = {}, ready = false, loaded = false, sent = false, dirty = false }
+	states[player] = state
+	task.spawn(load, player, state)
+end
+
+local function onPlayerRemoving(player: Player)
+	local state = states[player]
+	states[player] = nil
+	if state then
+		save(player, state)
+	end
+end
+
+function MapSystem.Init()
+	remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Map") :: RemoteEvent
+	local ok, result = pcall(function()
+		return DataStoreService:GetDataStore(STORE_NAME)
+	end)
+	if ok then
+		store = result
+	else
+		warn("[MapSystem] no data store, maps won't be saved: " .. tostring(result))
+	end
+
+	buildMap()
+
+	remote.OnServerEvent:Connect(function(player, message)
+		local state = states[player]
+		if message == "Ready" and state then
+			state.ready = true
+			if state.loaded then
+				sendEverything(player, state)
+			end
+		end
+	end)
+
+	Players.PlayerAdded:Connect(onPlayerAdded)
+	Players.PlayerRemoving:Connect(onPlayerRemoving)
+	for _, player in Players:GetPlayers() do
+		task.spawn(onPlayerAdded, player)
+	end
+
+	task.spawn(function()
+		local sinceSave = 0
+		while true do
+			task.wait(CHECK_EVERY)
+			sinceSave += CHECK_EVERY
+			for player, state in states do
+				check(player, state)
+			end
+			if sinceSave >= SAVE_EVERY then
+				sinceSave = 0
+				for player, state in states do
+					task.spawn(save, player, state)
+				end
+			end
+		end
+	end)
+
+	game:BindToClose(function()
+		local waiting = 0
+		for player, state in states do
+			waiting += 1
+			task.spawn(function()
+				save(player, state)
+				waiting -= 1
+			end)
+		end
+		local started = os.clock()
+		while waiting > 0 and os.clock() - started < 20 do
+			task.wait(0.1)
+		end
+	end)
+end
+
+return MapSystem

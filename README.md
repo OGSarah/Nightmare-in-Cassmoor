@@ -108,6 +108,7 @@ Requirements are prioritised using the **MoSCoW** method: **M**ust have, **S**ho
 | FR-10 | Evil Reindeer enemies with AI behaviour                                     | Must     | 🔲 Backlog  |
 | FR-11 | Evil spirit enemies roaming the world                                       | Should   | 🔲 Backlog  |
 | FR-12 | Underworld level / zone                                                     | Should   | 🔲 Backlog  |
+| FR-13 | Live map (minimap and full map on **M**) showing where you are, which only shows the places you have visited | Should | 🧪 In Testing |
 
 ### Non-Functional Requirements
 
@@ -214,6 +215,7 @@ NightmareInCassmoor/
 │   │   ├── Remotes/          # RemoteEvents, one .model.json file each
 │   │   │   ├── Camp.model.json       # Campsite messages, waking up and the telescope
 │   │   │   ├── Crayfish.model.json   # Catching and letting go of a crayfish
+│   │   │   ├── Map.model.json        # What the map can draw and each new place, road and creek piece a player finds
 │   │   │   ├── InventoryChanged.model.json
 │   │   │   └── ThrowLighter.model.json
 │   │   └── Assets/           # Models, sounds, animations (built in Studio), e.g. the Ghost_Deer template
@@ -233,6 +235,7 @@ NightmareInCassmoor/
 │   │   ├── CrayfishCatch.luau # Puts a caught crayfish in the player's hand; snapping, dropping, picking up and letting it go
 │   │   ├── SingingFish.luau  # Starts the singing bass in Declan's room when someone presses its button
 │   │   ├── Campsite.luau     # Camp gear you can pick up, log seats, sleeping bags, the fires, the water bucket and the telescope
+│   │   ├── MapSystem.luau    # Works out what the map can draw, tracks where each player has been and saves their discoveries
 │   │   ├── GhostDeerHerd.luau # Moves the six ghost deer shared by all players, one near each player at a time
 │   │   └── EnemyAI/          # Evil Santa, Reindeer, Spirits
 │   ├── StarterPlayer/
@@ -250,6 +253,7 @@ NightmareInCassmoor/
 │   │       ├── GiantChase.client.luau            # Roars, stomps, Rudolph's bell, Santa's taunts and the caught screen
 │   │       ├── InventoryController.client.luau   # Draws the ritual item list on the HUD
 │   │       ├── LeafCrunch.client.luau            # Dead leaves crunch underfoot on the Frostbite Hollow path
+│   │       ├── Map.client.luau                   # The minimap, the full map (M) and the "Discovered" pop-up
 │   │       ├── Playground.client.luau            # Moves the swings, seesaw, rockers and merry-go-round, and slides you down the slide
 │   │       ├── PortalTravel.client.luau          # Walk through a portal to come out of the one it links to
 │   │       ├── RitualAtmosphere.client.luau      # Darkens the sky and colours near the ritual site and deep in Frostbite Hollow
@@ -441,6 +445,8 @@ Playtesting is led by the Product Owners, **Logan** and **Declan**.
 - [ ] The trail leads from the bridge to the tree house; you can climb the ladder up onto the deck and climb back down by walking off the deck toward the ladder, and the telescope shows Frostbite Hollow; you can look around, zoom and stop looking
 - [ ] The Main House has the parents' bedroom off the upstairs hallway, a covered patio under it, and room to walk past Logan's bean bag
 - [ ] The bicycle can be ridden from the Main House porch, is a bit faster than running, and Santa and Rudolph still catch bike riders
+- [ ] The minimap shows where you are (north up) and the name of the place you're in; **M**, the View button or tapping it opens the full map, which can be dragged and zoomed
+- [ ] A place only appears on the map after you have been there (with a "Discovered" pop-up), and roads, paths and the creek fill in as you pass them; with Studio access to API services on (or in a published game), your map is still there after rejoining
 - [ ] The canoe on the woods pond can be paddled (hold **E**) along both creek branches, under the Main Street bridges, down the pond waterfall, through the tunnel and down the gorge, and back up the waterfalls; it won't paddle onto land, and jumping out puts you on the nearest bank
 - [ ] The lair's dolls turn to watch you when you look away
 - [ ] No players fall through the map or get stuck
