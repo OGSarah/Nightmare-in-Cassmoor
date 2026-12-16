@@ -145,6 +145,7 @@ Requirements are prioritised using the **MoSCoW** method: **M**ust have, **S**ho
 | **German Shepherd**      | Main House porch  | Walks up to players near the house; press **G** (B on gamepad) to pet it. |
 | **Orange & white cat**   | Main House porch  | Walks up to players near the house; press **F** (Y on gamepad) to pet it. |
 | **Tabby cat**            | Log Cabin porch   | Walks up to players in the cabin's front yard; press **F** (Y on gamepad) to pet it. |
+| **Fluffy white cat**     | Modern House front step | Walks up to players in the front yard; press **F** (Y on gamepad) to pet it. |
 | **Cows**                 | Cow pasture       | Moo when a player comes near; can be tipped over and get back up.         |
 | **Bull**                 | Cow pasture       | Too heavy to tip. Trying makes it chase you for a few seconds inside the pasture and throw you if it catches you (no damage). |
 
@@ -165,6 +166,7 @@ Requirements are prioritised using the **MoSCoW** method: **M**ust have, **S**ho
 | **Cassmoor**    | Fictional snow-covered Christmas town; primary exploration area. Not based on any real location. |
 | **Main House**   | The characters' home, where the book is found. Players start on its porch, where the family dog and cat live. |
 | **Cow Pasture**  | Fenced winter field with cows and a bull.                         |
+| **Modern House** | White two-storey house with a glass-fronted living room (Metallica posters, black leather couch, guitar and amp, plus a welding workbench with a welding helmet, welding torch, welder, gas cylinder, blowtorch and a pegboard of tools), a charcoal garage and a black sports car in the driveway. A fluffy white cat lives by the front door. |
 | **CassMoor School** | Two-storey red-brick school with a bell tower, white columns, a flagpole and a sign by the road. |
 | **Log Cabin**    | Cabin with a green roof, stone chimney and front porch. Its fenced front yard is full of flowers, with a stone walkway to the door; a tabby cat lives on the porch. |
 | **NY Pizzeria**  | Pizza place across Main Street from the Main House, with an outdoor patio. The pillow is on a patio table by the door. |
@@ -241,7 +243,7 @@ Workspace.Cassmoor.Greybox
 ├── Checkpoints              # Placed; respawn-at-checkpoint logic comes with Enemy AI
 ├── CowPasture               # Field, fence, cows and the bull (driven by CowSystem)
 ├── Items                    # Collectible book, candles, lighter and pillow (tagged Pickup)
-└── Pets                     # German Shepherd, orange cat and tabby cat (driven by PetSystem)
+└── Pets                     # German Shepherd, orange cat, tabby cat and fluffy white cat (driven by PetSystem)
 Workspace.RitualSite         # Bridge, gate, runes, dead trees, gravestones, mist, wisps
 Workspace.Terrain            # The moat and island around the ritual site
 StarterGui.MainMenu          # Menu layout: Card with Main, Settings, Credits and Quit pages
