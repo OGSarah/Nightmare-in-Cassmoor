@@ -7,7 +7,9 @@
 --     lying on the ground for DROPPED_FOR seconds. The model's "Handle" part is
 --     where it's held, and the model is built upright with its front facing -Z.
 --   * Sitting: Seats tagged "LogSeat" (on the campsite logs and the fallen logs
---     in the forest) don't sit you when you bump them; they get a "Sit" prompt.
+--     in the forest, and the farmhouse chairs, beds and rocking chairs) get a
+--     "Sit" prompt. Its object text is the seat's SeatLabel attribute ("Log" if
+--     it has none).
 --   * Sleeping: Models tagged "SleepingBag" have a "SleepPrompt". Sleeping lays
 --     you on the bag with Zzz over your head until you jump (the client sends
 --     "Wake").
@@ -16,7 +18,7 @@
 --     on and off (HomeLife stops the crackle). A full water bucket puts a lit
 --     fire out (use the bucket, or the "Put out" prompt); "Light fire" lights it.
 --   * Water bucket: using an empty bucket near water (the creek, the pond, the
---     pool) fills it; its Full attribute shows the water inside.
+--     pool, a well) fills it; its Full attribute shows the water inside.
 --   * Telescope: Models tagged "Telescope" with ViewFrom and Target attributes
 --     (where the view is taken from and what it looks at). The "Look" prompt
 --     streams in that area for you and tells your client to look through it
@@ -253,8 +255,17 @@ end
 -- Water bucket
 ---------------------------------------------------------------------------
 
--- Is there terrain water near the player's feet?
+-- Is there terrain water near the player's feet, or a well (tagged "Well")
+-- right beside them?
 local function waterNear(root: BasePart): boolean
+	for _, well in CollectionService:GetTagged("Well") do
+		if well:IsA("Model") then
+			local offset = well:GetBoundingBox().Position - root.Position
+			if Vector3.new(offset.X, 0, offset.Z).Magnitude < 6 then
+				return true
+			end
+		end
+	end
 	local feet = root.Position - Vector3.new(0, 3, 0)
 	local low = feet - Vector3.new(WATER_REACH, WATER_REACH, WATER_REACH)
 	local high = feet + Vector3.new(WATER_REACH, 3, WATER_REACH)
@@ -450,7 +461,7 @@ local function addSeat(seat: Instance)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "SitPrompt"
 	prompt.ActionText = "Sit"
-	prompt.ObjectText = "Log"
+	prompt.ObjectText = seat:GetAttribute("SeatLabel") or "Log"
 	prompt.HoldDuration = 0
 	prompt.MaxActivationDistance = 7
 	prompt.RequiresLineOfSight = false

@@ -7,7 +7,7 @@
 -- into a deep rocky gorge, where the water stays at y = -20 the rest of the way.
 --
 --   West:   moat -> under Main Street -> behind the Main House's backyard -> the pond
---   East:   moat -> past the cow pasture -> behind the Modern House -> under
+--   East:   moat -> winding through the middle of the cow pasture -> behind the Modern House -> under
 --           Main Street -> joins the West line just before the pond
 --   Tunnel: the pond -> waterfall -> tunnel under the 4-way stop -> out the south end
 --   South:  the gorge from the tunnel -> behind the Log Cabin -> past the gravel
@@ -43,9 +43,10 @@ CreekLines.lines = {
 		{ -205, -500 }, { -200, -300 }, { -190, -120 }, { -175, 20 }, { -160, 90 }, { -140, 150 }, { -124, 178 },
 	},
 	East = {
-		{ 184, -1242 }, { 215, -1180 }, { 225, -1060 }, { 250, -960 }, { 255, -850 }, { 255, -700 },
-		{ 245, -560 }, { 180, -450 }, { 150, -342 }, { 140, -230 }, { 110, -140 }, { 50, -105 },
-		{ 0, -95 }, { -60, -70 }, { -120, -20 }, { -172, 30 },
+		{ 184, -1242 }, { 215, -1180 }, { 225, -1060 }, { 262, -1022 }, { 305, -985 }, { 350, -935 },
+		{ 395, -875 }, { 420, -810 }, { 410, -745 }, { 375, -690 }, { 330, -650 }, { 290, -615 },
+		{ 255, -570 }, { 215, -505 }, { 180, -450 }, { 150, -342 }, { 140, -230 }, { 110, -140 },
+		{ 50, -105 }, { 0, -95 }, { -60, -70 }, { -120, -20 }, { -172, 30 },
 	},
 	Tunnel = {
 		{ -118, 190 }, { -92, 203 }, along(CreekLines.RAVINE_FROM), along(CreekLines.TUNNEL_FROM),

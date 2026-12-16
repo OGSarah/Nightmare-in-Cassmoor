@@ -4,7 +4,7 @@
 --   PortalId (string), LinksTo (string): the PortalId of the portal you come out of
 --   Surface: the swirling disc you walk through (a Cylinder part)
 --   Exit: an Attachment on the ground in front of the ring, facing away from it
--- There is one in the Main House backyard and one in the gravel clearing in
+-- There is one in the hayloft of the farm barn and one in the gravel clearing in
 -- front of Frostbite Hollow, linked to each other.
 -- The screen flashes icy white while you travel, a whoosh plays and each portal
 -- hums when you're near it. You can't go through while sitting on a vehicle.

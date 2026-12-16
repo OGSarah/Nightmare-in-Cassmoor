@@ -1,5 +1,5 @@
--- HomeLife: little things that move and make noise around the Main House, on
--- each client.
+-- HomeLife: little things that move and make noise around the Main House and
+-- the farmhouse, on each client.
 --   * Fire crackle: parts tagged "FireCrackle" (the flames of the backyard fire
 --     pit and the campfire in the pine forest) crackle when you're near them,
 --     unless the fire has been put out (its model's Lit attribute is false).
@@ -13,6 +13,10 @@
 --     its tank and flicks its tongue every few seconds. Its body is "Seg_N" and
 --     "Joint_N" parts (1 behind the head), plus "Head", "Head_Eye", "Tongue" and
 --     "Tongue_Fork".
+--   * Rocking chairs: Models tagged "RockingChair" (the farmhouse rockers) rock
+--     back and forth on their "Rocker" runners while someone sits in the chair's
+--     Seat, creaking at each end of the swing, and settle when they get up. The
+--     swing follows the server clock, so everyone sees it rock in step.
 -- Uses the Audio API (AudioPlayer -> Wire -> AudioEmitter).
 
 local CollectionService = game:GetService("CollectionService")
@@ -34,6 +38,24 @@ local SNAKE_TAG = "PetSnake"
 local SNAKE_ACTIVE = 40
 local SNAKE_SWAY = 0.07 -- studs the front of the body sways from side to side
 local SNAKE_SPEED = 1.3
+
+local ROCKER_TAG = "RockingChair"
+local ROCK_ANGLE = math.rad(7)
+local ROCK_PERIOD = 1.9 -- seconds for a full swing back and forth
+local ROCK_RADIUS = 2.5 -- how curved the runners are (they roll, not pivot)
+local ROCK_EASE = 1.2 -- seconds to start or stop rocking
+local ROCK_ACTIVE = 90
+local ROCK_HEARING = 35
+local CREAKS = { -- "Rocking Chair, Squeaky Creaks" (Pro Sound Effects)
+	"rbxassetid://9118636327",
+	"rbxassetid://9118638981",
+	"rbxassetid://9118638471",
+	"rbxassetid://9118636872",
+	"rbxassetid://9118638980",
+	"rbxassetid://9118638179",
+	"rbxassetid://9118638992",
+	"rbxassetid://9118639502",
+}
 
 local CHECK_EVERY = 0.5
 
@@ -331,6 +353,119 @@ local function updateSnake(snake: Snake, focus: Vector3, now: number)
 end
 
 ---------------------------------------------------------------------------------
+-- Rocking chairs
+
+type RockerPart = { part: BasePart, rest: CFrame }
+type Rocker = {
+	model: Model,
+	parts: { RockerPart },
+	seat: Seat,
+	center: Vector3, -- middle of the runners' curve, ROCK_RADIUS above the floor
+	right: Vector3,
+	forward: Vector3,
+	amount: number, -- 0 still .. 1 rocking fully
+	swing: number, -- which way it was last swinging (1 or -1)
+	creaks: { AudioPlayer },
+}
+local rockers: { [Model]: Rocker } = {}
+
+local function addRocker(model: Instance)
+	if not model:IsA("Model") or rockers[model] then
+		return
+	end
+	local seat = model:FindFirstChildWhichIsA("Seat", true)
+	if not seat then
+		return
+	end
+	local parts = {}
+	local runnerSum, runners, lowest = Vector3.zero, 0, math.huge
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			table.insert(parts, { part = part, rest = part.CFrame })
+			lowest = math.min(lowest, part.Position.Y - part.Size.Y / 2)
+			if part.Name == "Rocker" then
+				runnerSum += part.Position
+				runners += 1
+			end
+		end
+	end
+	local middle = if runners > 0 then runnerSum / runners else seat.Position
+	local contact = Vector3.new(middle.X, lowest, middle.Z)
+	local look = seat.CFrame.LookVector
+	local forward = Vector3.new(look.X, 0, look.Z).Unit
+
+	local emitter = Instance.new("AudioEmitter")
+	emitter:SetDistanceAttenuation({ [0] = 1, [6] = 0.8, [ROCK_HEARING / 2] = 0.3, [ROCK_HEARING] = 0 })
+	emitter.Parent = seat
+	local creaks = {}
+	for _, asset in CREAKS do
+		local player = Instance.new("AudioPlayer")
+		player.Asset = asset
+		player.Volume = 0.8
+		player.Parent = seat
+		local wire = Instance.new("Wire")
+		wire.SourceInstance = player
+		wire.TargetInstance = emitter
+		wire.Parent = player
+		table.insert(creaks, player)
+	end
+
+	rockers[model] = {
+		model = model,
+		parts = parts,
+		seat = seat,
+		center = contact + Vector3.new(0, ROCK_RADIUS, 0),
+		right = forward:Cross(Vector3.yAxis).Unit,
+		forward = forward,
+		amount = 0,
+		swing = 1,
+		creaks = creaks,
+	}
+end
+
+local function removeRocker(model: Instance)
+	rockers[model :: Model] = nil
+end
+
+local function updateRocker(rocker: Rocker, focus: Vector3, dt: number)
+	local target = if rocker.seat.Occupant then 1 else 0
+	if rocker.amount == target then
+		if target == 0 then
+			return
+		end
+	else
+		local step = dt / ROCK_EASE
+		rocker.amount = math.clamp(rocker.amount + (if target > rocker.amount then step else -step), 0, 1)
+	end
+	local distance = (rocker.center - focus).Magnitude
+	if distance > ROCK_ACTIVE then
+		return
+	end
+	local phase = workspace:GetServerTimeNow() / ROCK_PERIOD * math.pi * 2
+	local angle = ROCK_ANGLE * smoothstep(0, 1, rocker.amount) * math.sin(phase)
+
+	-- creak as it turns round at each end of the swing
+	local swing = if math.cos(phase) >= 0 then 1 else -1
+	if swing ~= rocker.swing then
+		rocker.swing = swing
+		if rocker.amount > 0.3 and distance < ROCK_HEARING then
+			local creak = rocker.creaks[random:NextInteger(1, #rocker.creaks)]
+			creak.PlaybackSpeed = random:NextNumber(0.9, 1.1)
+			creak:Play()
+		end
+	end
+
+	-- leaning back (positive angle) rolls the chair backward on its runners
+	local roll = CFrame.new(-rocker.forward * ROCK_RADIUS * angle) * turnAbout(rocker.center, rocker.right, angle)
+	local parts, cframes = {}, {}
+	for _, piece in rocker.parts do
+		table.insert(parts, piece.part)
+		table.insert(cframes, roll * piece.rest)
+	end
+	workspace:BulkMoveTo(parts, cframes, Enum.BulkMoveMode.FireCFrameChanged)
+end
+
+---------------------------------------------------------------------------------
 
 for _, part in CollectionService:GetTagged(FIRE_TAG) do
 	addFire(part)
@@ -350,8 +485,14 @@ end
 CollectionService:GetInstanceAddedSignal(SNAKE_TAG):Connect(addSnake)
 CollectionService:GetInstanceRemovedSignal(SNAKE_TAG):Connect(removeSnake)
 
+for _, model in CollectionService:GetTagged(ROCKER_TAG) do
+	addRocker(model)
+end
+CollectionService:GetInstanceAddedSignal(ROCKER_TAG):Connect(addRocker)
+CollectionService:GetInstanceRemovedSignal(ROCKER_TAG):Connect(removeRocker)
+
 local nextCheck = 0
-RunService.Heartbeat:Connect(function()
+RunService.Heartbeat:Connect(function(dt)
 	local now = os.clock()
 	local focus = cameraPosition()
 
@@ -374,5 +515,8 @@ RunService.Heartbeat:Connect(function()
 	end
 	for _, snake in snakes do
 		updateSnake(snake, focus, now)
+	end
+	for _, rocker in rockers do
+		updateRocker(rocker, focus, dt)
 	end
 end)
