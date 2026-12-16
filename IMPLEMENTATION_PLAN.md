@@ -159,6 +159,7 @@ Because the game will be public, the map must **not** be based on where anyone o
 - [x] **Log Cabin interior:** the cabin is now hollow with an open door, see-through front windows, a plank floor, beamed ceiling and pendant lights. Inside: a software developer's desk with four monitors showing code (Luau, TypeScript, a terminal and a file explorer), a gaming PC, a desk chair and a rubber duck; a bookshelf with about 100 books and an armchair; a lit sneaker wall with 16 pairs of sneakers and Nike shoe boxes; and Pearl Jam and Beyoncé posters. Monitor text uses RichText, so any `<` in the code must be written as `&lt;`.
 - [x] East House became a **Modern House**: white cantilevered upper floor, flat roofs, wood slats, charcoal garage, and a glass-fronted living room with three Metallica posters, a black leather couch, an electric guitar and an amp. A workbench along the north wall holds a welding helmet, a MIG welding torch cabled to a welder, a gas cylinder, a propane blowtorch, an angle grinder and a pegboard of hand tools, next to a red tool chest. A black sports car is parked in the driveway. The front glass uses transparent SmoothPlastic, not the Glass material, because Glass hides SurfaceGui text behind it.
 - [x] **Modern House is walk-in:** the front door now stands open (swung inward against the south wall), so players can walk into the living room and around the couch, posters and workbench. The upper floor and garage are still solid.
+- [x] South West House became the **Cassmoor Police Station**: a two-storey blue and grey station facing Main Street with a lit glass entrance, a canopy, blue lamps, a CASSMOOR POLICE STATION sign, a rooftop antenna, a flagpole, and a parking lot with a black-and-white police car. It is solid (not walk-in) for now.
 - [x] **Fluffy white cat** by the Modern House front door: a white, slightly larger copy of the orange cat with blue eyes, a chest ruff and a bushy tail (fluff welded to the tail so it follows the wag).
 - Animals are found by attribute, so more can be added in Studio without code changes: `AnimalInteractionReady = true` for cows and bulls (a name starting with "Bull" makes it a bull), `PetKind = "Dog"` or `"Cat"` for pets. Pet models need their pivot at their feet.
 
@@ -260,7 +261,7 @@ end
 | ----------- | --------------------------------------------------------------------- |
 | Black Book  | Main House porch                                                      |
 | Pillow      | NY Pizzeria patio, on the table by the door (across Main Street from the Main House) |
-| Candles × 5 | NY Pizzeria patio, beside the Modern House paver path, beside the CassMoor School path, beside the Log Cabin walkway, and South West House |
+| Candles × 5 | NY Pizzeria patio, beside the Modern House paver path, beside the CassMoor School path, beside the Log Cabin walkway, and beside the Police Station walkway |
 | Lighter     | Town square                                                           |
 
 ### Technical Notes
@@ -551,7 +552,8 @@ Locked → Preparing → Lit → Luring → Complete
 
 **Visuals**
 - [ ] Swap greybox parts for detailed houses, fences, lamp posts, Christmas trees.
-- [x] **Christmas decorations (first pass):** decorated trees with ornaments, spiral lights, gold garland, a star and presents inside the Log Cabin and the Modern House. Outside the cabin: coloured lights on the eaves, front gable and porch, a wreath over the door, porch garland, candy canes along the walkway and bows on the gate. Outside the Modern House: white icicle lights on the roof edge, warm lights on the corners and garage, a wreath on the garage door, lights in the yard trees and candy canes along the path. Other buildings still need decorating.
+- [x] **Christmas decorations (first pass):** decorated trees with ornaments, spiral lights, gold garland, a star and presents inside the Log Cabin and the Modern House. Outside the cabin: coloured lights on the eaves, front gable and porch, a wreath over the door, porch garland, candy canes along the walkway and bows on the gate. Outside the Modern House: white icicle lights on the roof edge, warm lights on the corners and garage, a wreath on the garage door, lights in the yard trees and candy canes along the path.
+- [x] **Christmas decorations (second pass), a different style for each building:** Police Station: blue and white roof and canopy lights, a blue-and-white light tree around the flagpole, wreaths with blue bows, a snowman in a police hat and a toy drive box. Main House: electric candles and wreaths in the windows, a porch garland with red bows and lanterns along the walkway. CassMoor School: paper snowflakes in every window, candy-cane-striped columns, a paper chain on the portico, a bell tower wreath and a big outdoor tree with oversized ornaments. NY Pizzeria: a Santa hat on the sign, red and green tinsel swags on the patio railing, striped light poles and lit potted trees.
 - [ ] Snowfall using `ParticleEmitter`s attached to the camera area.
 - [ ] Night lighting: `Lighting.ClockTime ≈ 0`, `Atmosphere` with fog, coloured Christmas lights.
 - [ ] After the book is found, shift lighting to colder, darker tones.
