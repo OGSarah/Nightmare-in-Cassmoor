@@ -153,7 +153,7 @@ Because the game will be public, the map must **not** be based on where anyone o
 ### Extras Added During the Greybox
 
 - [x] **Cow pasture** (`Greybox.CowPasture`): fenced field with five cows and a bull. `CowSystem` makes cows moo when a player comes near and lets players tip them over; the bull has its own sound, can't be tipped, and instead chases the player for up to 5 seconds inside the pasture, throwing them if it catches them (no damage).
-- [x] **Porch pets** (`Greybox.Pets`): a German Shepherd and an orange and white cat on the Main House porch. `PetSystem` makes them walk up to players near the house (only players they can see from the porch, so they never walk through walls) and return when players leave. Players pet them with **E** (dog) and **F** (cat); each pet has a sound, tail wag, sparkles and a hop.
+- [x] **Porch pets** (`Greybox.Pets`): a German Shepherd and an orange and white cat on the Main House porch. `PetSystem` makes them walk up to players near the house (only players they can see from the porch, so they never walk through walls) and return when players leave. Players pet them with **G** / gamepad B (dog) and **F** / gamepad Y (cat). Pets don't use **E**, because Roblox shows only one prompt per key and the dog's prompt was hiding nearby item pickups; each pet has a sound, tail wag, sparkles and a hop.
 - Animals are found by attribute, so more can be added in Studio without code changes: `AnimalInteractionReady = true` for cows and bulls (a name starting with "Bull" makes it a bull), `PetKind = "Dog"` or `"Cat"` for pets. Pet models need their pivot at their feet.
 
 ### Technical Notes
@@ -237,69 +237,34 @@ end
 
 ### Tasks
 
-- [ ] Create `ReplicatedStorage.Modules.ItemConfig` defining every item.
-- [ ] Build item models: candle, lighter, pillow, black book.
-- [ ] Tag every collectible with **CollectionService** tag `Pickup` and set attribute `ItemId`.
-- [ ] Add a `ProximityPrompt` to each item ("Pick up").
-- [ ] Server-side inventory that tracks what each player (or the team) has collected.
-- [ ] HUD showing collected items, e.g. **🕯️ Candles 3/5**, **🔥 Lighter ✓**.
-- [ ] Play a pickup sound and small sparkle effect.
-- [ ] **Lighter tuning:** small, but with a faint glow or flicker so it can be spotted. Playtest until it is *"tiny but not that tiny."*
+- [x] Create `ReplicatedStorage.Modules.ItemConfig` defining every item (name, HUD label, icon, how many are needed, list order).
+- [x] Build greybox item models in `Workspace.Cassmoor.Greybox.Items`: five candles, a lighter, a pillow and a black book.
+- [x] Tag every collectible with **CollectionService** tag `Pickup` and set attribute `ItemId`.
+- [x] Add a `ProximityPrompt` to each item ("Pick up", key **E**, short hold). `Inventory` adds one automatically if the model doesn't have one.
+- [x] Server-side inventory that tracks what the **team** has collected (one shared count, since Logan and Declan gather items together).
+- [x] HUD showing collected items, e.g. **🕯️ Candles 3/5**, **🔥 Lighter ✓**; rows turn gold when complete.
+- [x] Play a pickup sound and small sparkle effect.
+- [x] Extend the ground so the whole map is walkable (`Cassmoor_Ground_North` / `_South`). The old ground stopped at Z ±1024, so players fell to their death near South West House and the Ritual Site.
+- [ ] **Lighter tuning:** small, but with a faint glow or flicker so it can be spotted. Playtest until it is *"tiny but not that tiny."* (It currently has a small flame, a point light and a glint.)
+- [ ] Move items to their final spots once Logan and Declan's paper map is ready (current spots are placeholders).
+
+### Current Item Spots (placeholders)
+
+| Item        | Where                                                                 |
+| ----------- | --------------------------------------------------------------------- |
+| Black Book  | Main House porch                                                      |
+| Pillow      | Main House porch                                                      |
+| Candles × 5 | In front of North East House, East House, West House, East Cottage and South West House |
+| Lighter     | Town square                                                           |
 
 ### Technical Notes
 
-```lua
--- ReplicatedStorage/Modules/ItemConfig (ModuleScript)
-return {
-	BlackBook = { DisplayName = "Strange Black Book", Required = 1 },
-	Candle    = { DisplayName = "Candle",             Required = 5 },
-	Lighter   = { DisplayName = "Lighter",            Required = 1 },
-	Pillow    = { DisplayName = "Pillow",             Required = 1 },
-}
-```
-
-```lua
--- ServerScriptService/Inventory (ModuleScript, started by GameManager)
-local CollectionService = game:GetService("CollectionService")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local InventoryChanged = ReplicatedStorage.Remotes.InventoryChanged
-
-local Inventory = {}
-local inventories = {} -- [player] = { Candle = 2, ... }
-
-local function changeCount(player, itemId, amount)
-	local inv = inventories[player] or {}
-	inv[itemId] = math.max((inv[itemId] or 0) + amount, 0)
-	inventories[player] = inv
-	InventoryChanged:FireClient(player, inv)
-end
-
-function Inventory.Has(player, itemId)
-	local inv = inventories[player]
-	return inv ~= nil and (inv[itemId] or 0) > 0
-end
-
-function Inventory.Remove(player, itemId)
-	changeCount(player, itemId, -1)
-end
-
-local function setupPickup(item)
-	local prompt = item:FindFirstChildWhichIsA("ProximityPrompt", true)
-	prompt.Triggered:Connect(function(player)
-		changeCount(player, item:GetAttribute("ItemId"), 1)
-		item:Destroy()
-	end)
-end
-
-function Inventory.Init()
-	for _, item in CollectionService:GetTagged("Pickup") do
-		setupPickup(item)
-	end
-	CollectionService:GetInstanceAddedSignal("Pickup"):Connect(setupPickup)
-end
-
-return Inventory
-```
+- **Shared data:** `ItemConfig` lives in `ReplicatedStorage.Modules` so the server (counts) and the client (HUD) read the same list. Adding an item there makes it appear on the HUD automatically.
+- **Inventory API** (server): `Inventory.Count(itemId)`, `Inventory.Has(player, itemId, amount?)`, `Inventory.Remove(player, itemId, amount?)`, `Inventory.HasEverything()`. The `player` argument is kept so the API won't change if inventories become per-player later.
+- **Pickups:** anything tagged `Pickup` with an `ItemId` attribute. A `collected` guard stops two players picking up the same item, and only living players can pick up.
+- **Networking:** the server sends the whole count table with `InventoryChanged:FireAllClients(counts)`. A client that joins late calls `InventoryChanged:FireServer()` to ask for a snapshot.
+- **HUD layout** (`StarterGui.HUD.ItemList`) is built in Studio; the script clones its hidden `RowTemplate` for each item. The HUD stays hidden until **Play** is pressed on the main menu.
+- **Prompt keys:** items use **E**; the dog and cat use **G** and **F** so their prompts never hide an item.
 
 ### Definition of Done
 

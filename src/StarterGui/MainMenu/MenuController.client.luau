@@ -57,6 +57,12 @@ end
 buttons:WaitForChild("PlayButton").Activated:Connect(function()
 	menu.Enabled = false
 	camera.CameraType = Enum.CameraType.Custom
+
+	-- The HUD starts hidden (see HUD/init.meta.json) and appears once the game starts.
+	local hud = menu.Parent:FindFirstChild("HUD")
+	if hud then
+		hud.Enabled = true
+	end
 end)
 
 -- Volume ---------------------------------------------------------------------

@@ -18,8 +18,9 @@ type Kind = {
 	stopDistance: number, -- how close it comes to the player
 	soundId: string,
 	hopHeight: number,
-	-- Each pet gets its own key, so both "Pet" prompts can show at once.
-	-- (Roblox only shows the nearest prompt for each key.)
+	-- Each pet gets its own key, so both "Pet" prompts can show at once, and
+	-- neither uses E (X on gamepad), which item pickups and the cows use.
+	-- (Roblox only shows one prompt per key, and it isn't always the nearest.)
 	key: Enum.KeyCode,
 	gamepadKey: Enum.KeyCode,
 }
@@ -31,8 +32,8 @@ local KINDS: { [string]: Kind } = {
 		stopDistance = 4,
 		soundId = "rbxassetid://99723552215501", -- "Dog bark"
 		hopHeight = 0.6,
-		key = Enum.KeyCode.E,
-		gamepadKey = Enum.KeyCode.ButtonX,
+		key = Enum.KeyCode.G,
+		gamepadKey = Enum.KeyCode.ButtonB,
 	},
 	Cat = {
 		displayName = "Cat",

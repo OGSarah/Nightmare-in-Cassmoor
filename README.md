@@ -99,9 +99,9 @@ Requirements are prioritised using the **MoSCoW** method: **M**ust have, **S**ho
 | FR-01 | Main menu (Play, Settings, Credits, Quit)                                   | Must     | 🟡 In Progress |
 | FR-02 | Logan and Declan as playable main characters                                | Must     | 🔲 Backlog  |
 | FR-03 | Opening event: Logan discovers the strange black book                       | Must     | 🔲 Backlog  |
-| FR-04 | Collectible candles placed throughout the map                               | Must     | 🔲 Backlog  |
-| FR-05 | Findable lighter (small but clearly visible; must not be frustrating to locate) | Must | 🔲 Backlog  |
-| FR-06 | Pillow item used to lure the enemy                                          | Must     | 🔲 Backlog  |
+| FR-04 | Collectible candles placed throughout the map                               | Must     | 🧪 In Testing |
+| FR-05 | Findable lighter (small but clearly visible; must not be frustrating to locate) | Must | 🧪 In Testing |
+| FR-06 | Pillow item used to lure the enemy                                          | Must     | 🟡 In Progress |
 | FR-07 | Ritual scene requiring all collected items to complete                      | Must     | 🔲 Backlog  |
 | FR-08 | Throwable lighter mechanic used during the ritual                           | Must     | 🔲 Backlog  |
 | FR-09 | Evil Santa enemy with AI behaviour                                          | Must     | 🔲 Backlog  |
@@ -142,8 +142,8 @@ Requirements are prioritised using the **MoSCoW** method: **M**ust have, **S**ho
 
 | Character                | Where             | Behaviour                                                                 |
 | ------------------------ | ----------------- | ------------------------------------------------------------------------- |
-| **German Shepherd**      | Main House porch  | Walks up to players near the house; press **E** to pet it.                |
-| **Orange & white cat**   | Main House porch  | Walks up to players near the house; press **F** to pet it.                |
+| **German Shepherd**      | Main House porch  | Walks up to players near the house; press **G** (B on gamepad) to pet it. |
+| **Orange & white cat**   | Main House porch  | Walks up to players near the house; press **F** (Y on gamepad) to pet it. |
 | **Cows**                 | Cow pasture       | Moo when a player comes near; can be tipped over and get back up.         |
 | **Bull**                 | Cow pasture       | Too heavy to tip. Trying makes it chase you for a few seconds inside the pasture and throw you if it catches you (no damage). |
 
@@ -153,8 +153,8 @@ Requirements are prioritised using the **MoSCoW** method: **M**ust have, **S**ho
 | Item                   | Purpose                                     | Design Notes                                               |
 | ---------------------- | ------------------------------------------- | ---------------------------------------------------------- |
 | 📕 **Black Book**      | Story trigger; contains ritual instructions | All-black cover; strange and ominous appearance            |
-| 🕯️ **Candles**         | Required ritual component                   | Quantity TBD; scattered across the map                     |
-| 🔥 **Lighter**         | Lights the ritual; thrown in the finale     | Small, but not so small players can't find it              |
+| 🕯️ **Candles**         | Required ritual component                   | 5 for now (placeholder); one outside each of five houses    |
+| 🔥 **Lighter**         | Lights the ritual; thrown in the finale     | Small, with a flame and glow; in the town square           |
 | 🛏️ **Pillow**          | Lure for the enemy                          | Ownership/story significance to be confirmed (see below)   |
 
 ## Locations
@@ -173,7 +173,7 @@ The following items need a decision from the Product Owners before implementatio
 
 - [ ] **Pillow lure:** Whose pillow is it, and who is it luring? *(Original note: "Pillow of (mommy?) to lure him.")*
 - [ ] **Lighter throw target:** What exactly is the lighter thrown at (Evil Santa, the ritual circle, the book)?
-- [ ] **Candle count:** How many candles are needed to complete the ritual?
+- [ ] **Candle count:** How many candles are needed to complete the ritual? *(Set to 5 for now in `ItemConfig`.)*
 - [ ] **Underworld timing:** Is the underworld the final level, or do players visit it mid-game?
 - [ ] **Multiplayer:** Single-player with character switching, or two-player co-op?
 - [ ] **Fail state:** What happens if an enemy catches the player?
@@ -188,7 +188,8 @@ All code lives in this repository under `src/`, and [Rojo](https://rojo.space/) 
 NightmareInCassmoor/
 ├── src/
 │   ├── ReplicatedStorage/
-│   │   ├── Modules/          # Shared modules (item definitions, config)
+│   │   ├── Modules/          # Shared modules
+│   │   │   └── ItemConfig.luau       # Every collectible item: name, icon, how many are needed
 │   │   ├── Remotes/          # RemoteEvents, one .model.json file each
 │   │   │   ├── InventoryChanged.model.json
 │   │   │   └── ThrowLighter.model.json
@@ -196,14 +197,14 @@ NightmareInCassmoor/
 │   ├── ServerScriptService/
 │   │   ├── GameManager.server.luau   # Server entry point; starts each system
 │   │   ├── CowSystem.luau    # Pasture cows moo and tip; the bull chases
-│   │   ├── Inventory.luau
+│   │   ├── Inventory.luau    # Team-shared item pickups and counts
 │   │   ├── RitualSystem.luau
 │   │   ├── LureSystem.luau
 │   │   ├── PetSystem.luau    # Porch dog and cat greet players and can be petted
 │   │   └── EnemyAI/          # Evil Santa, Reindeer, Spirits
 │   ├── StarterPlayer/
 │   │   └── StarterPlayerScripts/
-│   │       ├── InventoryController.client.luau
+│   │       ├── InventoryController.client.luau   # Draws the ritual item list on the HUD
 │   │       └── ThrowController.client.luau
 │   ├── StarterGui/
 │   │   ├── MainMenu/         # ScreenGui; layout built in Studio
@@ -347,10 +348,10 @@ Playtesting is led by the Product Owners, **Logan** and **Declan**.
 
 - [ ] Main menu loads and all buttons work (Play, Settings, Credits, Quit, and Back on each page)
 - [ ] Players start on the Main House porch, and respawn there
-- [ ] The dog and cat walk up to you near the house, can be petted (E and F), and go back to the porch when you leave
+- [ ] The dog and cat walk up to you near the house, can be petted (G for the dog, F for the cat), and go back to the porch when you leave
 - [ ] Cows moo when you come near and can be tipped; the bull chases you and stays inside the pasture
 - [ ] Black book can be found and triggers the story
-- [ ] All candles can be collected
+- [ ] Every item (book, 5 candles, lighter, pillow) can be picked up with **E**, exactly once, and the HUD list updates for everyone
 - [ ] Lighter can be found without excessive difficulty
 - [ ] Pillow lure attracts the enemy as intended
 - [ ] Ritual completes only when all items are collected
@@ -374,7 +375,7 @@ When reporting a bug, include:
 | --------- | --------------------------------------------------------- | ---------- |
 | **M0**    | Pre-production: story, requirements, open questions       | 🟡 Active  |
 | **M1**    | Greybox Cassmoor map + main menu                         | 🟡 Active  |
-| **M2**    | Item system: book, candles, lighter, pillow               | 🔲 Planned |
+| **M2**    | Item system: book, candles, lighter, pillow               | 🟡 Active  |
 | **M3**    | Enemy AI: Evil Santa, Reindeer, spirits                   | 🔲 Planned |
 | **M4**    | Ritual scene + lighter throw mechanic                     | 🔲 Planned |
 | **M5**    | Underworld level                                          | 🔲 Planned |
