@@ -182,6 +182,7 @@ NightmareInCassmoor/
 │   │   └── Assets/           # Models, sounds, animations (built in Studio)
 │   ├── ServerScriptService/
 │   │   ├── GameManager.server.luau   # Server entry point; starts each system
+│   │   ├── CowSystem.luau    # Pasture cows moo and can be tipped
 │   │   ├── Inventory.luau
 │   │   ├── RitualSystem.luau
 │   │   ├── LureSystem.luau
