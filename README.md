@@ -186,6 +186,7 @@ NightmareInCassmoor/
 │   │   ├── Inventory.luau
 │   │   ├── RitualSystem.luau
 │   │   ├── LureSystem.luau
+│   │   ├── PetSystem.luau    # Porch dog and cat greet players and can be petted
 │   │   └── EnemyAI/          # Evil Santa, Reindeer, Spirits
 │   ├── StarterPlayer/
 │   │   └── StarterPlayerScripts/

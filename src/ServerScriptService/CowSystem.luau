@@ -2,10 +2,13 @@
 -- Works on every Model in Workspace with the attribute AnimalInteractionReady = true.
 -- Uses the animal's AnimalInteractionPrompt (built in Studio) if it has one.
 -- Bulls (models named "Bull...") don't moo; they make the bull sound. They are
--- too heavy to tip: they rock but stay standing.
+-- too heavy to tip: they rock, then chase the player who pushed them for a few
+-- seconds, staying inside their pasture, and walk back to their spot.
 
+local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local MOO_RADIUS = 18 -- studs; a cow moos when a player comes this close
@@ -21,6 +24,14 @@ local ROCK_TIME = 0.25
 
 local BULL_SOUND_ID = "rbxassetid://103577229356174" -- "Bull Sound"; bulls use this instead of a moo
 
+local CHASE_TIME = 5 -- seconds a bull chases the player who pushed it
+local CHASE_SPEED = 13 -- studs per second; players walk at 16, so they can outrun it
+local RETURN_SPEED = 6 -- studs per second when walking back to its spot
+local CATCH_DISTANCE = 8 -- studs from the bull's centre that counts as caught
+local KNOCKBACK_SPEED = 45 -- how hard a caught player is thrown
+local KNOCKBACK_LIFT = 30
+local PEN_MARGIN = 6 -- studs the bull keeps away from the pasture edge
+
 local CowSystem = {}
 
 type Animal = {
@@ -30,6 +41,7 @@ type Animal = {
 	uprightPivot: CFrame,
 	halfWidth: number,
 	canTip: boolean,
+	pen: BasePart?, -- the pasture ground the animal must stay on
 	lastMoo: number,
 	playerWasNear: boolean,
 	tipped: boolean,
@@ -96,7 +108,85 @@ local function animate(animal: Animal, from: number, to: number, duration: numbe
 	animal.model:PivotTo(tippedPivot(animal, to))
 end
 
-local function tipOver(animal: Animal)
+-- Keeps a position inside the animal's pasture (if it has one), at its original height.
+local function keepInPen(animal: Animal, position: Vector3): Vector3
+	local height = animal.uprightPivot.Position.Y
+	local pen = animal.pen
+	if pen then
+		local localPos = pen.CFrame:PointToObjectSpace(position)
+		local halfX = math.max(pen.Size.X / 2 - PEN_MARGIN, 0)
+		local halfZ = math.max(pen.Size.Z / 2 - PEN_MARGIN, 0)
+		position = pen.CFrame:PointToWorldSpace(
+			Vector3.new(math.clamp(localPos.X, -halfX, halfX), 0, math.clamp(localPos.Z, -halfZ, halfZ))
+		)
+	end
+	return Vector3.new(position.X, height, position.Z)
+end
+
+-- Moves the animal one step towards a target, facing where it is going.
+-- Returns the distance left to the target (ignoring height).
+local function stepTowards(animal: Animal, target: Vector3, speed: number, dt: number): number
+	local current = animal.model:GetPivot().Position
+	local offset = Vector3.new(target.X - current.X, 0, target.Z - current.Z)
+	local distance = offset.Magnitude
+	if distance < 0.05 then
+		return 0
+	end
+
+	local direction = offset.Unit
+	local nextPosition = keepInPen(animal, current + direction * math.min(speed * dt, distance))
+	animal.model:PivotTo(CFrame.lookAt(nextPosition, nextPosition + direction))
+	return distance
+end
+
+-- Throws a player away from the bull. The player's own client simulates their
+-- character, so this uses a short-lived LinearVelocity, which replicates to it.
+local function knockBack(root: BasePart, fromPosition: Vector3)
+	local away = Vector3.new(root.Position.X - fromPosition.X, 0, root.Position.Z - fromPosition.Z)
+	away = if away.Magnitude > 0.01 then away.Unit else root.CFrame.LookVector * -1
+
+	local attachment = Instance.new("Attachment")
+	attachment.Parent = root
+	local push = Instance.new("LinearVelocity")
+	push.Attachment0 = attachment
+	push.MaxForce = math.huge
+	push.VectorVelocity = away * KNOCKBACK_SPEED + Vector3.yAxis * KNOCKBACK_LIFT
+	push.Parent = root
+
+	Debris:AddItem(push, 0.2)
+	Debris:AddItem(attachment, 0.2)
+end
+
+local function chase(animal: Animal, player: Player)
+	local startTime = os.clock()
+	while os.clock() - startTime < CHASE_TIME do
+		local dt = RunService.Heartbeat:Wait()
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if not (root and humanoid and humanoid.Health > 0) then
+			return
+		end
+
+		local distance = stepTowards(animal, root.Position, CHASE_SPEED, dt)
+		if distance <= CATCH_DISTANCE then
+			moo(animal)
+			knockBack(root, animal.model:GetPivot().Position)
+			return
+		end
+	end
+end
+
+local function walkHome(animal: Animal)
+	local home = animal.uprightPivot.Position
+	local giveUpAt = os.clock() + 30 -- safety net in case home can't be reached
+	while os.clock() < giveUpAt and stepTowards(animal, home, RETURN_SPEED, RunService.Heartbeat:Wait()) > 0.1 do
+		-- keep walking
+	end
+	animal.model:PivotTo(animal.uprightPivot)
+end
+
+local function tipOver(animal: Animal, player: Player)
 	if animal.tipped then
 		return
 	end
@@ -109,9 +199,11 @@ local function tipOver(animal: Animal)
 		task.wait(LIE_TIME)
 		animate(animal, 1, 0, GET_UP_TIME, Enum.EasingStyle.Sine)
 	else
-		-- Too heavy: lean a little, then settle back.
+		-- Too heavy: lean a little, settle back, then go after whoever pushed it.
 		animate(animal, 0, ROCK_AMOUNT, ROCK_TIME, Enum.EasingStyle.Sine)
 		animate(animal, ROCK_AMOUNT, 0, ROCK_TIME, Enum.EasingStyle.Bounce)
+		chase(animal, player)
+		walkHome(animal)
 	end
 
 	animal.model:PivotTo(animal.uprightPivot)
@@ -131,6 +223,28 @@ local function findBodyPart(model: Model): BasePart?
 		end
 	end
 	return body
+end
+
+-- The pasture is the largest flat part next to the animal's folder
+-- (e.g. Winter_Pasture_Field in CowPasture). Returns nil if there isn't one.
+local function findPen(model: Model): BasePart?
+	local container = model.Parent
+	while container and container ~= workspace do
+		local pen, biggestArea = nil, 400
+		for _, child in container:GetChildren() do
+			if child:IsA("BasePart") then
+				local area = child.Size.X * child.Size.Z
+				if area > biggestArea then
+					pen, biggestArea = child, area
+				end
+			end
+		end
+		if pen then
+			return pen
+		end
+		container = container.Parent
+	end
+	return nil
 end
 
 local function setUpAnimal(model: Model)
@@ -161,14 +275,15 @@ local function setUpAnimal(model: Model)
 		uprightPivot = model:GetPivot(),
 		halfWidth = size.X / 2,
 		canTip = not isBull,
+		pen = if isBull then findPen(model) else nil,
 		lastMoo = -math.huge,
 		playerWasNear = false,
 		tipped = false,
 	}
 	table.insert(animals, animal)
 
-	prompt.Triggered:Connect(function()
-		tipOver(animal)
+	prompt.Triggered:Connect(function(player)
+		tipOver(animal, player)
 	end)
 end
 
