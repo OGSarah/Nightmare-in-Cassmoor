@@ -1,0 +1,371 @@
+-- HomeLife: little things that move and make noise around the Main House, on
+-- each client.
+--   * Fire crackle: parts tagged "FireCrackle" (the backyard fire pit's flames)
+--     crackle when you're near them.
+--   * Singing fish: the singing bass on the wall of Declan's room (a Model tagged
+--     "SingingFish"). When the server writes SongStart (SingingFish.luau), the
+--     song plays from the fish and it flaps its tail, turns its head out from the
+--     plaque and moves its mouth along, the same for everyone. The parts named
+--     "Fish_*" turn with the head, "Jaw" opens and shuts and "Tail" flaps, around
+--     the HeadHinge, JawHinge and TailHinge attachments in the plaque.
+--   * Pet snake: Logan's corn snake (a Model tagged "PetSnake") sways gently in
+--     its tank and flicks its tongue every few seconds. Its body is "Seg_N" and
+--     "Joint_N" parts (1 behind the head), plus "Head", "Head_Eye", "Tongue" and
+--     "Tongue_Fork".
+-- Uses the Audio API (AudioPlayer -> Wire -> AudioEmitter).
+
+local CollectionService = game:GetService("CollectionService")
+local RunService = game:GetService("RunService")
+
+local FIRE_TAG = "FireCrackle"
+local FIRE_SOUND = "rbxassetid://84505057446001" -- "Knisterndes Lagerfeuer" (crackling campfire)
+local FIRE_HEARING = 45
+
+local FISH_TAG = "SingingFish"
+local FISH_SONG = "rbxassetid://9042459574" -- "Goodnight Ladies", bouncy banjo and fiddle (APM Music)
+local FISH_HEARING = 45
+local FISH_ACTIVE = 70 -- the fish only moves when the camera is this close
+local HEAD_TURN = math.rad(32)
+local JAW_OPEN = math.rad(28)
+local TAIL_FLAP = math.rad(35)
+
+local SNAKE_TAG = "PetSnake"
+local SNAKE_ACTIVE = 40
+local SNAKE_SWAY = 0.07 -- studs the front of the body sways from side to side
+local SNAKE_SPEED = 1.3
+
+local CHECK_EVERY = 0.5
+
+-- A looping or one-shot sound played from a part, fading out by `hearing` studs.
+local function makeSound(parent: BasePart, asset: string, volume: number, hearing: number, looping: boolean)
+	local emitter = Instance.new("AudioEmitter")
+	emitter:SetDistanceAttenuation({ [0] = 1, [8] = 0.8, [hearing / 2] = 0.35, [hearing] = 0 })
+	emitter.Parent = parent
+	local player = Instance.new("AudioPlayer")
+	player.Asset = asset
+	player.Looping = looping
+	player.Volume = volume
+	player.Parent = parent
+	local wire = Instance.new("Wire")
+	wire.SourceInstance = player
+	wire.TargetInstance = emitter
+	wire.Parent = player
+	return player, emitter
+end
+
+local function cameraPosition(): Vector3
+	local camera = workspace.CurrentCamera
+	return camera and camera.Focus.Position or Vector3.zero
+end
+
+local function smoothstep(a: number, b: number, x: number): number
+	local t = math.clamp((x - a) / (b - a), 0, 1)
+	return t * t * (3 - 2 * t)
+end
+
+-- Turning about `hinge`: the axis that swings `from` toward `toward`.
+local function hingeAxis(from: Vector3, toward: Vector3): Vector3
+	local axis = from:Cross(toward)
+	if axis.Magnitude < 1e-4 then
+		return Vector3.yAxis
+	end
+	return axis.Unit
+end
+
+local function turnAbout(hinge: Vector3, axis: Vector3, angle: number): CFrame
+	return CFrame.new(hinge) * CFrame.fromAxisAngle(axis, angle) * CFrame.new(-hinge)
+end
+
+---------------------------------------------------------------------------------
+-- Fire crackle
+
+type Fire = { part: BasePart, player: AudioPlayer, playing: boolean }
+local fires: { [BasePart]: Fire } = {}
+
+local function addFire(part: Instance)
+	if not part:IsA("BasePart") or fires[part] then
+		return
+	end
+	local player = makeSound(part, FIRE_SOUND, 0.9, FIRE_HEARING, true)
+	fires[part] = { part = part, player = player, playing = false }
+end
+
+local function removeFire(part: Instance)
+	local fire = fires[part :: BasePart]
+	if fire then
+		fire.player:Stop()
+		fires[part :: BasePart] = nil
+	end
+end
+
+---------------------------------------------------------------------------------
+-- Singing fish
+
+type FishPart = { part: BasePart, rest: CFrame, group: string }
+type Fish = {
+	model: Model,
+	parts: { FishPart },
+	headHinge: Vector3,
+	headAxis: Vector3,
+	jawHinge: Vector3,
+	jawAxis: Vector3,
+	tailHinge: Vector3,
+	tailAxis: Vector3,
+	song: AudioPlayer,
+	playingFrom: number?, -- the SongStart the song is playing for
+	posed: boolean, -- false once it's back at rest
+	phase: number,
+}
+local fishes: { [Model]: Fish } = {}
+
+local function songState(fish: Fish): (number, number)
+	local start = fish.model:GetAttribute("SongStart") or 0
+	local length = fish.model:GetAttribute("SongLength") or 13.2
+	return workspace:GetServerTimeNow() - start, length
+end
+
+local function startSong(fish: Fish)
+	local elapsed, length = songState(fish)
+	local start = fish.model:GetAttribute("SongStart") or 0
+	if elapsed >= 0 and elapsed < length and fish.playingFrom ~= start then
+		fish.playingFrom = start
+		fish.song:Stop()
+		fish.song.TimePosition = math.max(elapsed, 0)
+		fish.song:Play()
+	end
+end
+
+local function addFish(model: Instance)
+	if not model:IsA("Model") or fishes[model] then
+		return
+	end
+	local plaque = model:FindFirstChild("Plaque")
+	local body = model:FindFirstChild("Fish_Body")
+	local head = model:FindFirstChild("Fish_Head")
+	local jaw = model:FindFirstChild("Jaw")
+	local tail = model:FindFirstChild("Tail")
+	if not (plaque and body and head and jaw and tail) then
+		return
+	end
+	local headHinge = plaque:FindFirstChild("HeadHinge")
+	local jawHinge = plaque:FindFirstChild("JawHinge")
+	local tailHinge = plaque:FindFirstChild("TailHinge")
+	if not (headHinge and jawHinge and tailHinge) then
+		return
+	end
+
+	local parts = {}
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			local group = if part.Name == "Jaw" then "Jaw" elseif part.Name == "Tail" then "Tail" elseif part.Name:sub(1, 5) == "Fish_" then "Head" else nil
+			if group then
+				table.insert(parts, { part = part, rest = part.CFrame, group = group })
+			end
+		end
+	end
+
+	local out = (plaque :: BasePart).CFrame.LookVector -- the plaque's front faces the room
+	local h, j, t = headHinge.WorldPosition, jawHinge.WorldPosition, tailHinge.WorldPosition
+	local fish: Fish = {
+		model = model,
+		parts = parts,
+		headHinge = h,
+		headAxis = hingeAxis((head :: BasePart).Position - h, out),
+		jawHinge = j,
+		jawAxis = hingeAxis((jaw :: BasePart).Position - j, Vector3.new(0, -1, 0)),
+		tailHinge = t,
+		tailAxis = hingeAxis((tail :: BasePart).Position - t, out),
+		song = (makeSound(body :: BasePart, FISH_SONG, 1, FISH_HEARING, false)),
+		playingFrom = nil,
+		posed = false,
+		phase = 0,
+	}
+	fishes[model] = fish
+	model:GetAttributeChangedSignal("SongStart"):Connect(function()
+		startSong(fish)
+	end)
+	startSong(fish)
+end
+
+local function removeFish(model: Instance)
+	local fish = fishes[model :: Model]
+	if fish then
+		fish.song:Stop()
+		fishes[model :: Model] = nil
+	end
+end
+
+-- Where the fish is at `t` seconds into a song `length` long: the tail flaps,
+-- the head turns out and it sings, a tail flap between verses, and back again.
+local function fishPose(t: number, length: number): (number, number, number)
+	local half = length / 2
+	local headOut = smoothstep(0.7, 1.1, t) * (1 - smoothstep(half - 0.4, half, t))
+		+ smoothstep(half + 0.7, half + 1.1, t) * (1 - smoothstep(length - 0.7, length - 0.3, t))
+	local flapping = (t < 0.8) or (t > half and t < half + 0.8) or (t > length - 0.5)
+	local tail = if flapping then math.sin(t * math.pi * 2 * 3.5) else 0
+	-- the mouth opens and shuts a little out of step, like it's singing words
+	local mouth = 0
+	if headOut > 0.5 then
+		local beat = math.sin(t * math.pi * 2 * 2.6) * 0.6 + math.sin(t * math.pi * 2 * 4.1) * 0.4
+		mouth = math.clamp(beat, 0, 1)
+	end
+	return headOut, mouth, tail
+end
+
+local function updateFish(fish: Fish, focus: Vector3)
+	local elapsed, length = songState(fish)
+	local singing = elapsed >= 0 and elapsed < length
+	if not singing then
+		fish.playingFrom = nil
+		if not fish.posed then
+			return
+		end
+	end
+	if (fish.parts[1].rest.Position - focus).Magnitude > FISH_ACTIVE and not fish.posed then
+		return
+	end
+	local headOut, mouth, tail = 0, 0, 0
+	if singing then
+		headOut, mouth, tail = fishPose(elapsed, length)
+	end
+	local headTurn = turnAbout(fish.headHinge, fish.headAxis, headOut * HEAD_TURN)
+	local jawTurn = turnAbout(fish.jawHinge, fish.jawAxis, mouth * JAW_OPEN)
+	local tailTurn = turnAbout(fish.tailHinge, fish.tailAxis, tail * TAIL_FLAP)
+	local parts, cframes = {}, {}
+	for _, piece in fish.parts do
+		local cf = piece.rest
+		if piece.group == "Jaw" then
+			cf = jawTurn * cf
+		elseif piece.group == "Tail" then
+			cf = tailTurn * cf
+		end
+		table.insert(parts, piece.part)
+		table.insert(cframes, headTurn * cf)
+	end
+	workspace:BulkMoveTo(parts, cframes, Enum.BulkMoveMode.FireCFrameChanged)
+	fish.posed = singing
+end
+
+---------------------------------------------------------------------------------
+-- Pet snake
+
+type SnakePart = { part: BasePart, rest: CFrame, index: number, tongue: boolean }
+type Snake = {
+	model: Model,
+	parts: { SnakePart },
+	side: Vector3, -- sideways across the snake's body
+	forward: Vector3, -- the way the head points
+	nextFlick: number,
+	flickStart: number,
+}
+local snakes: { [Model]: Snake } = {}
+local random = Random.new()
+
+local function addSnake(model: Instance)
+	if not model:IsA("Model") or snakes[model] then
+		return
+	end
+	local head = model:FindFirstChild("Head")
+	if not (head and head:IsA("BasePart")) then
+		return
+	end
+	local parts = {}
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			local number = tonumber(part.Name:match("^%a+_(%d+)$"))
+			local isTongue = part.Name == "Tongue" or part.Name == "Tongue_Fork"
+			local index = number or 0
+			table.insert(parts, { part = part, rest = part.CFrame, index = index, tongue = isTongue })
+		end
+	end
+	local forward = head.CFrame.LookVector
+	forward = Vector3.new(forward.X, 0, forward.Z).Unit
+	snakes[model] = {
+		model = model,
+		parts = parts,
+		side = forward:Cross(Vector3.yAxis).Unit,
+		forward = forward,
+		nextFlick = os.clock() + random:NextNumber(1, 3),
+		flickStart = -10,
+	}
+end
+
+local function removeSnake(model: Instance)
+	snakes[model :: Model] = nil
+end
+
+local function updateSnake(snake: Snake, focus: Vector3, now: number)
+	if (snake.parts[1].rest.Position - focus).Magnitude > SNAKE_ACTIVE then
+		return
+	end
+	if now > snake.nextFlick then
+		snake.flickStart = now
+		snake.nextFlick = now + random:NextNumber(2, 5)
+	end
+	-- three quick flicks in about 0.6 seconds, otherwise tucked in the mouth
+	local sinceFlick = now - snake.flickStart
+	local tongueOut = -0.3
+	if sinceFlick < 0.6 then
+		tongueOut = -0.3 + 0.32 * math.abs(math.sin(sinceFlick / 0.6 * math.pi * 3))
+	end
+	local parts, cframes = {}, {}
+	for _, piece in snake.parts do
+		local weight = math.max(0, 1 - piece.index / 16)
+		local sway = math.sin(now * SNAKE_SPEED - piece.index * 0.45) * SNAKE_SWAY * weight
+		local lift = if piece.index == 0 then 0.04 * math.max(0, math.sin(now * 0.7)) else 0
+		local offset = snake.side * sway + Vector3.new(0, lift, 0)
+		if piece.tongue then
+			offset += snake.forward * tongueOut
+		end
+		table.insert(parts, piece.part)
+		table.insert(cframes, piece.rest + offset)
+	end
+	workspace:BulkMoveTo(parts, cframes, Enum.BulkMoveMode.FireCFrameChanged)
+end
+
+---------------------------------------------------------------------------------
+
+for _, part in CollectionService:GetTagged(FIRE_TAG) do
+	addFire(part)
+end
+CollectionService:GetInstanceAddedSignal(FIRE_TAG):Connect(addFire)
+CollectionService:GetInstanceRemovedSignal(FIRE_TAG):Connect(removeFire)
+
+for _, model in CollectionService:GetTagged(FISH_TAG) do
+	addFish(model)
+end
+CollectionService:GetInstanceAddedSignal(FISH_TAG):Connect(addFish)
+CollectionService:GetInstanceRemovedSignal(FISH_TAG):Connect(removeFish)
+
+for _, model in CollectionService:GetTagged(SNAKE_TAG) do
+	addSnake(model)
+end
+CollectionService:GetInstanceAddedSignal(SNAKE_TAG):Connect(addSnake)
+CollectionService:GetInstanceRemovedSignal(SNAKE_TAG):Connect(removeSnake)
+
+local nextCheck = 0
+RunService.Heartbeat:Connect(function()
+	local now = os.clock()
+	local focus = cameraPosition()
+
+	if now >= nextCheck then
+		nextCheck = now + CHECK_EVERY
+		for _, fire in fires do
+			local near = (fire.part.Position - focus).Magnitude < FIRE_HEARING + 10
+			if near and not fire.playing then
+				fire.playing = true
+				fire.player:Play()
+			elseif not near and fire.playing then
+				fire.playing = false
+				fire.player:Stop()
+			end
+		end
+	end
+
+	for _, fish in fishes do
+		updateFish(fish, focus)
+	end
+	for _, snake in snakes do
+		updateSnake(snake, focus, now)
+	end
+end)
