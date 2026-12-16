@@ -154,6 +154,8 @@ Because the game will be public, the map must **not** be based on where anyone o
 
 - [x] **Cow pasture** (`Greybox.CowPasture`): fenced field with five cows and a bull. `CowSystem` makes cows moo when a player comes near and lets players tip them over; the bull has its own sound, can't be tipped, and instead chases the player for up to 5 seconds inside the pasture, throwing them if it catches them (no damage).
 - [x] **Porch pets** (`Greybox.Pets`): a German Shepherd and an orange and white cat on the Main House porch. `PetSystem` makes them walk up to players near the house (only players they can see from the porch, so they never walk through walls) and return when players leave. Players pet them with **G** / gamepad B (dog) and **F** / gamepad Y (cat). Pets don't use **E**, because Roblox shows only one prompt per key and the dog's prompt was hiding nearby item pickups; each pet has a sound, tail wag, sparkles and a hop.
+- [x] **Tabby cat** on the Log Cabin porch: a recoloured copy of the orange cat (`PetKind = Cat`), so `PetSystem` picks it up with no code changes. Its tail rings are unanchored and welded to the tail so they follow the wag.
+- [x] **New buildings:** West House became **CassMoor School** (brick, bell tower, portico, flagpole, road sign) and East Cottage became a **Log Cabin** (log walls, porch, chimney, a fenced front yard full of flowers and a stone walkway). Both now have their doors on the wall facing Main Street and proper roofs.
 - Animals are found by attribute, so more can be added in Studio without code changes: `AnimalInteractionReady = true` for cows and bulls (a name starting with "Bull" makes it a bull), `PetKind = "Dog"` or `"Cat"` for pets. Pet models need their pivot at their feet.
 
 ### Technical Notes
@@ -254,7 +256,7 @@ end
 | ----------- | --------------------------------------------------------------------- |
 | Black Book  | Main House porch                                                      |
 | Pillow      | NY Pizzeria patio, on the table by the door (across Main Street from the Main House) |
-| Candles × 5 | Outside the NY Pizzeria, East House, West House, East Cottage and South West House |
+| Candles × 5 | NY Pizzeria patio, East House, beside the CassMoor School path, beside the Log Cabin walkway, and South West House |
 | Lighter     | Town square                                                           |
 
 ### Technical Notes

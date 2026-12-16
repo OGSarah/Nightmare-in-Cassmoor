@@ -144,6 +144,7 @@ Requirements are prioritised using the **MoSCoW** method: **M**ust have, **S**ho
 | ------------------------ | ----------------- | ------------------------------------------------------------------------- |
 | **German Shepherd**      | Main House porch  | Walks up to players near the house; press **G** (B on gamepad) to pet it. |
 | **Orange & white cat**   | Main House porch  | Walks up to players near the house; press **F** (Y on gamepad) to pet it. |
+| **Tabby cat**            | Log Cabin porch   | Walks up to players in the cabin's front yard; press **F** (Y on gamepad) to pet it. |
 | **Cows**                 | Cow pasture       | Moo when a player comes near; can be tipped over and get back up.         |
 | **Bull**                 | Cow pasture       | Too heavy to tip. Trying makes it chase you for a few seconds inside the pasture and throw you if it catches you (no damage). |
 
@@ -164,6 +165,8 @@ Requirements are prioritised using the **MoSCoW** method: **M**ust have, **S**ho
 | **Cassmoor**    | Fictional snow-covered Christmas town; primary exploration area. Not based on any real location. |
 | **Main House**   | The characters' home, where the book is found. Players start on its porch, where the family dog and cat live. |
 | **Cow Pasture**  | Fenced winter field with cows and a bull.                         |
+| **CassMoor School** | Two-storey red-brick school with a bell tower, white columns, a flagpole and a sign by the road. |
+| **Log Cabin**    | Cabin with a green roof, stone chimney and front porch. Its fenced front yard is full of flowers, with a stone walkway to the door; a tabby cat lives on the porch. |
 | **NY Pizzeria**  | Pizza place across Main Street from the Main House, with an outdoor patio. The pillow is on a patio table by the door. |
 | **Ritual Site**  | Stone circle on an island in a dark moat, reached by an old rope bridge. Dead trees, gravestones, mist and purple glowing runes. It gets dark and eerie as you walk toward it. |
 | **Underworld**   | Dark realm beneath Cassmoor; setting for the final act.         |
@@ -201,7 +204,7 @@ NightmareInCassmoor/
 │   │   ├── Inventory.luau    # Team-shared item pickups and counts
 │   │   ├── RitualSystem.luau
 │   │   ├── LureSystem.luau
-│   │   ├── PetSystem.luau    # Porch dog and cat greet players and can be petted
+│   │   ├── PetSystem.luau    # Porch pets (dog and cats) greet players and can be petted
 │   │   └── EnemyAI/          # Evil Santa, Reindeer, Spirits
 │   ├── StarterPlayer/
 │   │   └── StarterPlayerScripts/
@@ -238,7 +241,7 @@ Workspace.Cassmoor.Greybox
 ├── Checkpoints              # Placed; respawn-at-checkpoint logic comes with Enemy AI
 ├── CowPasture               # Field, fence, cows and the bull (driven by CowSystem)
 ├── Items                    # Collectible book, candles, lighter and pillow (tagged Pickup)
-└── Pets                     # German Shepherd and orange cat (driven by PetSystem)
+└── Pets                     # German Shepherd, orange cat and tabby cat (driven by PetSystem)
 Workspace.RitualSite         # Bridge, gate, runes, dead trees, gravestones, mist, wisps
 Workspace.Terrain            # The moat and island around the ritual site
 StarterGui.MainMenu          # Menu layout: Card with Main, Settings, Credits and Quit pages
@@ -353,7 +356,7 @@ Playtesting is led by the Product Owners, **Logan** and **Declan**.
 
 - [ ] Main menu loads and all buttons work (Play, Settings, Credits, Quit, and Back on each page)
 - [ ] Players start on the Main House porch, and respawn there
-- [ ] The dog and cat walk up to you near the house, can be petted (G for the dog, F for the cat), and go back to the porch when you leave
+- [ ] The dog and cats walk up to you near their homes, can be petted (G for the dog, F for the cats), and go back to their porch when you leave
 - [ ] Cows moo when you come near and can be tipped; the bull chases you and stays inside the pasture
 - [ ] It gets dark and eerie as you walk toward the ritual site, and normal again when you leave; you can cross the bridge and swim in the moat
 - [ ] Black book can be found and triggers the story
