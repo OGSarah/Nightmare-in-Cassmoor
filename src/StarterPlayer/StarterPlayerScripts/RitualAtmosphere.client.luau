@@ -1,7 +1,7 @@
 -- RitualAtmosphere: makes the world darker and eerier in the creepy parts of
 -- the map. Runs on each client, so only the players who are there see it.
 --   * Ritual site: dark and purple as you get close to the stone circle.
---   * Frostbite Hollow: cold, misty and dark the deeper you follow the dirt path
+--   * Frostbite Hollow: cold, foggy and dark the deeper you follow the dirt path
 --     from the gravel clearing toward Santa and Rudolph's lair.
 
 local Lighting = game:GetService("Lighting")
@@ -14,7 +14,7 @@ local RITUAL_CENTER = Vector3.new(157, 0, -1277)
 local RITUAL_FULL_DARK_RADIUS = 75 -- fully dark inside this distance (the moat is 50)
 local RITUAL_FADE_START_RADIUS = 190 -- starts getting darker at this distance
 
-local FOREST_FADE_START_Z = 1680 -- where the creepy trees start mixing in with the pines
+local FOREST_FADE_START_Z = 1680 -- just past the archway, where the sky starts to darken
 local FOREST_FULL_DARK_Z = 2350 -- fully dark from here to the lair
 local FOREST_HALF_WIDTH = 260 -- the forest fills the map from side to side
 
@@ -69,20 +69,21 @@ local ZONES: { Zone } = {
 	},
 	{
 		name = "FrostbiteHollow",
-		-- cold blue-grey mist under a dusk sky
+		-- thick, damp, cold blue-grey fog under a dusk sky (HollowAir adds the
+		-- ground fog, the damp droplets in the air and frosty breath)
 		palette = {
 			ClockTime = 22,
-			Brightness = 1,
-			Ambient = Color3.fromRGB(70, 78, 95),
-			OutdoorAmbient = Color3.fromRGB(85, 92, 110),
+			Brightness = 0.9,
+			Ambient = Color3.fromRGB(66, 75, 92),
+			OutdoorAmbient = Color3.fromRGB(80, 88, 106),
 			ExposureCompensation = 0,
-			AtmosphereDensity = 0.55,
-			AtmosphereColor = Color3.fromRGB(140, 150, 165),
-			AtmosphereDecay = Color3.fromRGB(70, 75, 95),
-			AtmosphereHaze = 3,
-			Saturation = -0.35,
-			Contrast = 0.15,
-			Tint = Color3.fromRGB(205, 215, 240),
+			AtmosphereDensity = 0.68,
+			AtmosphereColor = Color3.fromRGB(150, 158, 170),
+			AtmosphereDecay = Color3.fromRGB(72, 78, 96),
+			AtmosphereHaze = 3.8,
+			Saturation = -0.4,
+			Contrast = 0.12,
+			Tint = Color3.fromRGB(200, 212, 238),
 		},
 		strength = function(position)
 			if math.abs(position.X) > FOREST_HALF_WIDTH then

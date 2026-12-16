@@ -1,14 +1,15 @@
--- TreeSway: the weeping willows and Burmis trees of Frostbite Hollow move in
--- the wind, on each client.
+-- TreeSway: the dark, rotting Burmis trees and tangled trunks of Frostbite
+-- Hollow move in the wind, and their branches groan, on each client.
 -- Trees are Models tagged "SwayTree" (built in Studio), with attributes:
 --   Base   (Vector3) the foot of the trunk, which the tree bends around
 --   Height (number)  roughly how tall it is
---   Kind   (string)  "Willow" or "Burmis"
+--   Kind   (string)  "Burmis" or "Tangled"
 -- Each part leans further the higher up the tree it is, so the trunk barely
--- moves and the crown sways. Willow "Strand" parts (with a Top attribute where
--- they hang from) also swing loosely on their own, like long whips. Burmis trees
--- are old and stiff, so they sway less. "Perch_Branch" and "Perch_Snow" parts
--- stay still, so the owls sitting on them don't float.
+-- moves and the crown sways. Tangled trunks are stiffer than single trees.
+-- "Perch_Branch" and "Perch_Snow" parts stay still, so the owls sitting on them
+-- don't float.
+-- Every so often (more often when the wind gusts) a tree near you creaks and
+-- groans, deep and slow.
 -- Only trees near the camera move, and each one is updated every other frame.
 
 local CollectionService = game:GetService("CollectionService")
@@ -21,9 +22,18 @@ local CELL = 64 -- size of the grid squares trees are sorted into
 
 local LEAN = math.rad(1.8) -- how far the crown leans in a steady wind
 local SWAY = math.rad(1.4) -- how far it rocks back and forth
-local STRAND_SWING = math.rad(5) -- extra loose swinging of willow strands
-local KIND_STIFFNESS = { Willow = 1, Burmis = 0.55 }
+local KIND_STIFFNESS = { Burmis = 0.7, Tangled = 0.45 }
 local WIND_DIRECTION = Vector3.new(1, 0, 0.35).Unit -- the way the wind blows toward
+
+local GROAN_RADIUS = 60 -- groans come from trees this close
+local GROAN_HEARING = 110
+local GROAN_GAP = { 6, 14 } -- seconds between groans in a light wind
+local GROANS = {
+	"rbxassetid://9126282474", -- "Wood Strain Stress Metal Creaking Squeaking 6 (SFX)", Pro Sound Effects
+	"rbxassetid://9126282061", -- "Wood Strain Stress Metal Creaking Squeaking 1 (SFX)"
+	"rbxassetid://9126263691", -- "Wood Groan Creak Opening Wood Chest Coffin 11 (SFX)"
+	"rbxassetid://9120829478", -- "Wood Creak 1 (SFX)"
+}
 
 local STILL = { Perch_Branch = true, Perch_Snow = true }
 
@@ -31,18 +41,15 @@ type Piece = {
 	part: BasePart,
 	rest: CFrame,
 	bend: number, -- 0 at the foot of the trunk, about 1 at the top
-	top: Vector3?, -- where a strand hangs from
-	topBend: number,
-	phase: number,
 }
 
 type Tree = {
 	model: Model,
 	base: Vector3,
+	height: number,
 	pieces: { Piece },
 	stiffness: number,
 	phase: number,
-	active: boolean,
 	cell: number,
 }
 
@@ -76,25 +83,20 @@ local function addTree(model: Instance)
 	local pieces: { Piece } = {}
 	for _, part in model:GetChildren() do
 		if part:IsA("BasePart") and not STILL[part.Name] then
-			local top = part:GetAttribute("Top")
-			local piece: Piece = {
+			table.insert(pieces, {
 				part = part,
 				rest = part.CFrame,
 				bend = bendAt(part.Position.Y, base, height),
-				top = if typeof(top) == "Vector3" then top else nil,
-				topBend = if typeof(top) == "Vector3" then bendAt(top.Y, base, height) else 0,
-				phase = random:NextNumber(0, math.pi * 2),
-			}
-			table.insert(pieces, piece)
+			})
 		end
 	end
 	local tree: Tree = {
 		model = model,
 		base = base,
+		height = height,
 		pieces = pieces,
-		stiffness = KIND_STIFFNESS[model:GetAttribute("Kind")] or 1,
+		stiffness = KIND_STIFFNESS[model:GetAttribute("Kind")] or 0.7,
 		phase = (base.X * 0.031 + base.Z * 0.017) % (math.pi * 2),
-		active = false,
 		cell = cellKey(cellOf(base)),
 	}
 	trees[model] = tree
@@ -161,12 +163,8 @@ local function refresh()
 	end
 	for _, tree in active do
 		if not keep[tree] then
-			tree.active = false
 			restTree(tree)
 		end
-	end
-	for _, tree in nowActive do
-		tree.active = true
 	end
 	active = nowActive
 end
@@ -175,6 +173,76 @@ end
 local function gust(t: number): number
 	return 0.75 + 0.6 * math.max(0, math.noise(t * 0.12, 0.3))
 end
+
+---------------------------------------------------------------------------
+-- Groaning branches
+---------------------------------------------------------------------------
+
+local speaker = Instance.new("Part")
+speaker.Name = "TreeGroanSpeaker"
+speaker.Anchored = true
+speaker.CanCollide = false
+speaker.CanQuery = false
+speaker.CanTouch = false
+speaker.Transparency = 1
+speaker.Size = Vector3.one
+speaker.Parent = workspace
+
+local emitter = Instance.new("AudioEmitter")
+emitter:SetDistanceAttenuation({ [0] = 1, [25] = 0.7, [GROAN_HEARING / 2] = 0.3, [GROAN_HEARING] = 0 })
+emitter.Parent = speaker
+local reverb = Instance.new("AudioReverb")
+reverb.DecayTime = 2.2
+reverb.WetLevel = -6
+reverb.Parent = speaker
+local groan = Instance.new("AudioPlayer")
+groan.Volume = 1.1
+groan.Parent = speaker
+local wireIn = Instance.new("Wire")
+wireIn.SourceInstance = groan
+wireIn.TargetInstance = reverb
+wireIn.Parent = speaker
+local wireOut = Instance.new("Wire")
+wireOut.SourceInstance = reverb
+wireOut.TargetInstance = emitter
+wireOut.Parent = speaker
+
+local nextGroanAt = os.clock() + random:NextNumber(GROAN_GAP[1], GROAN_GAP[2])
+
+local function tryGroan(now: number, strength: number)
+	if now < nextGroanAt then
+		return
+	end
+	-- stronger gusts make the trees groan more often
+	local windy = math.clamp((strength - 0.75) / 0.6, 0, 1)
+	nextGroanAt = now + random:NextNumber(GROAN_GAP[1], GROAN_GAP[2]) * (1 - windy * 0.6)
+	local camera = workspace.CurrentCamera
+	if not camera or #active == 0 then
+		return
+	end
+	local focus = camera.CFrame.Position
+	local nearby = {}
+	for _, tree in active do
+		local offset = tree.base - focus
+		if Vector3.new(offset.X, 0, offset.Z).Magnitude < GROAN_RADIUS then
+			table.insert(nearby, tree)
+		end
+	end
+	if #nearby == 0 then
+		return
+	end
+	local tree = nearby[random:NextInteger(1, #nearby)]
+	speaker.Position = tree.base + Vector3.new(0, tree.height * 0.6, 0)
+	groan:Stop()
+	groan.Asset = GROANS[random:NextInteger(1, #GROANS)]
+	groan.PlaybackSpeed = random:NextNumber(0.5, 0.72) -- slowed down into a deep groan
+	groan.TimePosition = 0
+	groan:Play()
+end
+
+---------------------------------------------------------------------------
+-- Every frame
+---------------------------------------------------------------------------
 
 local frame = 0
 local axis = Vector3.yAxis:Cross(WIND_DIRECTION) -- turning about this leans trees downwind
@@ -188,6 +256,7 @@ RunService.PreRender:Connect(function()
 	end
 	frame += 1
 	local strength = gust(t)
+	tryGroan(t, strength)
 	local parts, cframes = {}, {}
 	for index, tree in active do
 		if (index + frame) % 2 ~= 0 then
@@ -199,26 +268,10 @@ RunService.PreRender:Connect(function()
 		local toBase = CFrame.new(-base)
 		for _, piece in tree.pieces do
 			local part = piece.part
-			if not part.Parent then
-				continue
+			if part.Parent then
+				table.insert(parts, part)
+				table.insert(cframes, CFrame.new(base) * CFrame.fromAxisAngle(axis, angle * piece.bend) * toBase * piece.rest)
 			end
-			local cframe
-			if piece.top then
-				-- Follow the branch it hangs from, then swing loose.
-				local bend = CFrame.new(base) * CFrame.fromAxisAngle(axis, angle * piece.topBend) * toBase
-				local top = bend * piece.top
-				local swing = strength * STRAND_SWING * (0.6 + 0.4 * math.sin(wave * 1.9 + piece.phase))
-				local twist = STRAND_SWING * 0.4 * math.sin(wave * 2.6 + piece.phase * 2)
-				cframe = CFrame.new(top)
-					* CFrame.fromAxisAngle(axis, angle * piece.topBend + swing)
-					* CFrame.fromAxisAngle(WIND_DIRECTION, twist)
-					* CFrame.new(-piece.top)
-					* piece.rest
-			else
-				cframe = CFrame.new(base) * CFrame.fromAxisAngle(axis, angle * piece.bend) * toBase * piece.rest
-			end
-			table.insert(parts, part)
-			table.insert(cframes, cframe)
 		end
 	end
 	if #parts > 0 then

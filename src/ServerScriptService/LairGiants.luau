@@ -6,11 +6,12 @@
 --   * The lair door bursts open and stays locked open while they hunt (see
 --     LairDoor.SetLocked), so nobody can shut them in.
 --   * They are faster than a running player, so on foot you always get caught.
---     They can never catch a player riding a snowmobile (see Snowmobiles), which
---     is three times as fast as running and the only way to get away.
+--     They can never catch a player riding a snowmobile (see Vehicles), which
+--     is three times as fast as running and the only way to get away. The
+--     bicycle is slower than they are, so they catch bike riders too.
 --   * They follow players out along the dirt path and through the creepy forest,
---     but never past CHASE_END_Z, where the pines start mixing back in with the
---     creepy trees. Players who escape that far are safe, and the giants walk
+--     but never past CHASE_END_Z, about a third of the way back along the path
+--     towards town. Players who escape that far are safe, and the giants walk
 --     back home.
 --   * A player who gets caught fades to black and respawns (no damage shown).
 -- Back home they vanish in smoke and return to full size on their spots.
@@ -41,7 +42,7 @@ local CAVERN_BACK_Z = 2966
 local LAIR_FLOOR_Y = 1.4
 
 -- The chase
-local CHASE_END_Z = 2050 -- the creepy-only forest starts here; the giants never go further
+local CHASE_END_Z = 2050 -- the giants never chase further towards town than this
 local FOREST_HALF_WIDTH = 240
 local HUNT_HEIGHT = 23 -- studs tall while hunting (the door opening is 26 tall)
 local GIVE_UP_TIME = 5 -- seconds with nobody to chase before walking home

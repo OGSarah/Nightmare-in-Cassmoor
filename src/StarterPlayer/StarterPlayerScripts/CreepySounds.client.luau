@@ -24,8 +24,8 @@ local SantaVoice = require(ReplicatedStorage.Modules.SantaVoice)
 local player = Players.LocalPlayer
 
 -- Where things are (matches the map built in Studio)
-local CREEPY_START_Z = 1900 -- creepy trees are mixing in with the last pines here
-local CREEPY_FULL_Z = 2050 -- only creepy trees from here on
+local CREEPY_START_Z = 1900 -- the creepy sounds start fading in here
+local CREEPY_FULL_Z = 2050 -- full strength from here on
 local FOREST_HALF_WIDTH = 260
 local LAIR_DOOR_Z = 2797 -- inside the mountain once you're past the door
 local LAIR_HALF_WIDTH = 66
