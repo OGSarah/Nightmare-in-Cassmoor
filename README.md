@@ -168,7 +168,7 @@ Requirements are prioritised using the **MoSCoW** method: **M**ust have, **S**ho
 | **Cow Pasture**  | Fenced winter field with cows and a bull.                         |
 | **Modern House** | White two-storey house with a glass-fronted living room (Metallica posters, black leather couch, guitar and amp, plus a welding workbench with a welding helmet, welding torch, welder, gas cylinder, blowtorch and a pegboard of tools), a charcoal garage and a black sports car in the driveway. A fluffy white cat lives by the front door. |
 | **CassMoor School** | Two-storey red-brick school with a bell tower, white columns, a flagpole and a sign by the road. |
-| **Log Cabin**    | Cabin with a green roof, stone chimney and front porch. Its fenced front yard is full of flowers, with a stone walkway to the door; a tabby cat lives on the porch. |
+| **Log Cabin**    | Cabin with a green roof, stone chimney and front porch. Its fenced front yard is full of flowers, with a stone walkway to the door; a tabby cat lives on the porch. You can walk inside: a software developer's desk with four monitors showing code, a bookshelf, a sneaker wall of Nike shoes, and Pearl Jam and Beyoncé posters. |
 | **NY Pizzeria**  | Pizza place across Main Street from the Main House, with an outdoor patio. The pillow is on a patio table by the door. |
 | **Ritual Site**  | Stone circle on an island in a dark moat, reached by an old rope bridge. Dead trees, gravestones, mist and purple glowing runes. It gets dark and eerie as you walk toward it. |
 | **Underworld**   | Dark realm beneath Cassmoor; setting for the final act.         |
