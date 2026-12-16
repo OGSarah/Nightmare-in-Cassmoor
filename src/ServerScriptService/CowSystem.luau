@@ -1,7 +1,8 @@
 -- CowSystem: cows moo when a player comes near, and players can tip them over.
 -- Works on every Model in Workspace with the attribute AnimalInteractionReady = true.
 -- Uses the animal's AnimalInteractionPrompt (built in Studio) if it has one.
--- Bulls (models named "Bull...") are too heavy: they rock but stay standing.
+-- Bulls (models named "Bull...") don't moo; they make the bull sound. They are
+-- too heavy to tip: they rock but stay standing.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,6 +18,8 @@ local GET_UP_TIME = 1.2
 
 local ROCK_AMOUNT = 0.12 -- how far a bull leans when someone tries to tip it (1 = fully over)
 local ROCK_TIME = 0.25
+
+local BULL_SOUND_ID = "rbxassetid://103577229356174" -- "Bull Sound"; bulls use this instead of a moo
 
 local CowSystem = {}
 
@@ -34,17 +37,28 @@ type Animal = {
 
 local animals: { Animal } = {}
 
-local function findMooSound(model: Model): Sound?
+-- Finds the sound an animal makes when a player comes near or tips it.
+-- Cows moo; bulls get the bull sound. Animals missing a sound get one from
+-- the CowMooTemplate in ReplicatedStorage.Assets.
+local function findAnimalSound(model: Model, isBull: boolean, soundParent: BasePart): Sound?
+	if isBull then
+		local bullSound = Instance.new("Sound")
+		bullSound.Name = "BullSound"
+		bullSound.SoundId = BULL_SOUND_ID
+		bullSound.Volume = 0.65
+		bullSound.RollOffMaxDistance = 65
+		bullSound.Parent = soundParent
+		return bullSound
+	end
+
 	local moo = model:FindFirstChild("CowMoo", true)
 	if moo and moo:IsA("Sound") then
 		return moo
 	end
 
-	-- Animals without their own moo (such as the bull) borrow the template.
 	local template = ReplicatedStorage:FindFirstChild("Assets")
 		and ReplicatedStorage.Assets:FindFirstChild("CowMooTemplate")
-	local soundParent = model:FindFirstChildWhichIsA("BasePart", true)
-	if template and template:IsA("Sound") and soundParent then
+	if template and template:IsA("Sound") then
 		local copy = template:Clone()
 		copy.Name = "CowMoo"
 		copy.Parent = soundParent
@@ -142,7 +156,7 @@ local function setUpAnimal(model: Model)
 
 	local animal: Animal = {
 		model = model,
-		moo = findMooSound(model),
+		moo = findAnimalSound(model, isBull, promptParent),
 		prompt = prompt,
 		uprightPivot = model:GetPivot(),
 		halfWidth = size.X / 2,
