@@ -9,7 +9,13 @@
 --     the gloom) looking at its Target. Move the mouse, drag, or use the right stick to look
 --     around; scroll, the +/- buttons or the bumpers to zoom; Space, the B button
 --     or the Back button to stop looking.
+--   * Tree house ladder: you climb up it like any ladder. Getting back on at
+--     the top is awkward in Roblox (walking off the edge doesn't grab it), so
+--     a "LadderTop" part marks the top: walk out over it toward the ladder and
+--     you're put on the ladder facing it (at its HangAt attribute), then keep
+--     walking the same way to climb down.
 
+local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -446,6 +452,49 @@ UserInputService.InputChanged:Connect(function(input, processed)
 end)
 
 player.CharacterRemoving:Connect(stopLooking)
+
+---------------------------------------------------------------------------
+-- Getting onto the tree house ladder from the top
+---------------------------------------------------------------------------
+
+local LADDER_TAG = "LadderTop"
+local lastHang = 0
+
+RunService.Heartbeat:Connect(function()
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not (root and root:IsA("BasePart") and humanoid) or view or os.clock() - lastHang < 1 then
+		return
+	end
+	local state = humanoid:GetState()
+	if state ~= Enum.HumanoidStateType.Running and state ~= Enum.HumanoidStateType.Freefall then
+		return
+	end
+	for _, zone in CollectionService:GetTagged(LADDER_TAG) do
+		local hangAt = zone:GetAttribute("HangAt")
+		if zone:IsA("BasePart") and typeof(hangAt) == "Vector3" then
+			local offset = zone.CFrame:PointToObjectSpace(root.Position)
+			local half = zone.Size / 2
+			local inside = math.abs(offset.X) <= half.X and math.abs(offset.Y) <= half.Y and math.abs(offset.Z) <= half.Z
+			local outward = zone.CFrame.LookVector
+			-- which way you're heading: your controls, or failing that how you're moving
+			local heading = humanoid.MoveDirection
+			if heading.Magnitude < 0.1 then
+				heading = root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
+				heading = if heading.Magnitude > 2 then heading.Unit else Vector3.zero
+			end
+			if inside and heading:Dot(outward) > 0.5 then
+				lastHang = os.clock()
+				-- hang on the far side of the ladder, facing it
+				root.AssemblyLinearVelocity = Vector3.zero
+				character:PivotTo(CFrame.lookAt(hangAt, hangAt - outward))
+				humanoid:ChangeState(Enum.HumanoidStateType.Climbing)
+				return
+			end
+		end
+	end
+end)
 
 ---------------------------------------------------------------------------
 

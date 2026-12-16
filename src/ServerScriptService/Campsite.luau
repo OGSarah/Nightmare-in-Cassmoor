@@ -21,9 +21,6 @@
 --     (where the view is taken from and what it looks at). The "Look" prompt
 --     streams in that area for you and tells your client to look through it
 --     (Campsite.client.luau).
---   * Tree house ladder: parts tagged "LadderLift" with a Destination attribute
---     (at the bottom and the top of the ladder) have a "LiftPrompt": "Climb up"
---     and "Climb down" take you straight to the other end.
 -- Messages to the client go through Remotes.Camp: ("Say", text),
 -- ("Telescope", model). From the client: "Wake", "TelescopeDone".
 
@@ -42,7 +39,6 @@ local SEAT_TAG = "LogSeat"
 local BAG_TAG = "SleepingBag"
 local FIRE_TAG = "Campfire"
 local TELESCOPE_TAG = "Telescope"
-local LIFT_TAG = "LadderLift"
 
 local PICKUP_DISTANCE = 10
 local DROPPED_FOR = 120 -- seconds a dropped item lies around before it goes back
@@ -51,7 +47,6 @@ local SLEEP_DISTANCE = 10
 local FIRE_REACH = 12 -- how close you need to be to a fire to put it out
 local WATER_REACH = 7 -- how far from your feet water can be to fill the bucket
 local TELESCOPE_DISTANCE = 10
-local LIFT_DISTANCE = 10
 local STREAM_EVERY = 8 -- keep the view streamed in while someone looks
 
 local SPLASH = "rbxassetid://9119293555" -- "Small Splash Shallow Water Fountain Pool 1 (SFX)"
@@ -618,35 +613,6 @@ end
 
 ---------------------------------------------------------------------------
 
----------------------------------------------------------------------------
--- Tree house ladder shortcut
----------------------------------------------------------------------------
-
-local function addLift(part: Instance)
-	if not part:IsA("BasePart") then
-		return
-	end
-	local prompt = part:FindFirstChild("LiftPrompt")
-	local destination = part:GetAttribute("Destination")
-	if not (prompt and prompt:IsA("ProximityPrompt")) or typeof(destination) ~= "Vector3" then
-		return
-	end
-	prompt.Triggered:Connect(function(player)
-		local root, humanoid = rootOf(player)
-		if not root or not humanoid or humanoid.SeatPart or player:GetAttribute("Sleeping") then
-			return
-		end
-		if (root.Position - part.Position).Magnitude > LIFT_DISTANCE then
-			return
-		end
-		local facing = (destination - part.Position) * Vector3.new(1, 0, 1)
-		facing = if facing.Magnitude > 0.01 then facing.Unit else root.CFrame.LookVector
-		player.Character:PivotTo(CFrame.lookAt(destination, destination + facing))
-	end)
-end
-
----------------------------------------------------------------------------
-
 local function watch(tag: string, add: (Instance) -> ())
 	for _, instance in CollectionService:GetTagged(tag) do
 		task.spawn(add, instance)
@@ -660,7 +626,6 @@ function Campsite.Init()
 	watch(SEAT_TAG, addSeat)
 	watch(BAG_TAG, addBag)
 	watch(TELESCOPE_TAG, addTelescope)
-	watch(LIFT_TAG, addLift)
 
 	remote.OnServerEvent:Connect(function(player, message)
 		if message == "Wake" then
