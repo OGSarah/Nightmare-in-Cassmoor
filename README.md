@@ -179,6 +179,7 @@ Requirements are prioritised using the **MoSCoW** method: **M**ust have, **S**ho
 | **Cassmoor Public Works Facility** | A huge snowy parking lot in front of a brick-and-metal building. Inside are offices (a lobby with a reception counter, the director's office, dispatch with a radio console and a snow route map, a break room and a records room) and a big garage with 2 snow plows, 3 snowmobiles, salt spreaders, snow blowers, shovels, a tool bench, spare plow blades, tire chains, pallets of salt bags and a salt pile. The plows drive out with flashing beacons, honk at players in the road, knock over anyone they hit and leave a plowed lane behind them (the snow grows back slowly). Hold **E** on a snowmobile to ride it at three times running speed. |
 | **Cassmoor Town Park** | A snowy park with its own parking lot, footpaths, benches and lamps, a picnic shelter, a creek with a footbridge and crayfish you can catch (stand still, then press **E**), a playground, and a snow-covered baseball field with bases, a pitcher's mound, a backstop, dugouts, bleachers, a scoreboard, light towers and a snowman. The playground, on a path from the footbridge, has a play tower with a ladder and a slide, three swings, a seesaw, a merry-go-round, a rocking reindeer and duck on springs and a sandbox. Press **E** to sit on the swings, seesaw or rockers, press **E** by the merry-go-round to spin it (stand on it to ride), and walk onto the top of the slide to slide down. Every so often an empty swing starts swinging by itself. |
 | **Town Square crossroad** | Where Main Street meets the Market Crossroad: an all-way (4-way) stop with STOP signs topped by green MAIN ST and MARKET CROSSROAD street signs, stop lines and STOP painted on each approach. |
+| **Cassmoor Creek** | A snowy creek with rocky banks that runs out of the ritual site's moat in two branches. The west branch passes under the north end of Main Street on a stone bridge and runs behind the Main House. The east branch runs past the cow pasture, behind the Modern House (with a footbridge) and under Main Street on another stone bridge. They join and flow into the woods pond. From the pond the creek spills over a waterfall into a deep stone ravine and runs through a giant walkable tunnel under the 4-way stop: lamp-lit walkways on both sides of the water, a footbridge across the middle and stairs down from the ground at both ends. At the far end a second waterfall pours in from the south. From there it runs behind the Log Cabin (with a footbridge), where a branch splits off east to join the creek in the Town Park. The main creek carries on past the gravel clearing, through Frostbite Hollow (past a rickety footbridge) and ends in a dark pool in front of Santa's Lair. You can swim in it, and you hear it babbling as you walk along it and the waterfalls roaring by the tunnel. |
 | **Ritual Site**  | Stone circle on an island in a dark moat, reached by an old rope bridge. Dead trees, gravestones, mist and purple glowing runes. It gets dark and eerie as you walk toward it. |
 | **Underworld**   | Dark realm beneath Cassmoor; setting for the final act.         |
 
@@ -205,6 +206,7 @@ NightmareInCassmoor/
 │   ├── ReplicatedStorage/
 │   │   ├── Modules/          # Shared modules
 │   │   │   ├── CrayfishModel.luau    # The shape of a crayfish, shared by the creek crayfish and the one you hold
+│   │   │   ├── CreekLines.luau       # Where Cassmoor Creek runs (its centre lines, the tunnel and the waterfalls)
 │   │   │   ├── ItemConfig.luau       # Every collectible item: name, icon, how many are needed
 │   │   │   ├── PlaygroundMotion.luau # How the merry-go-round turns after a push, shared so everyone sees the same
 │   │   │   └── SantaVoice.luau       # Giant Santa's spoken lines (text-to-speech that follows his head)
@@ -232,6 +234,7 @@ NightmareInCassmoor/
 │   ├── StarterPlayer/
 │   │   └── StarterPlayerScripts/
 │   │       ├── Crayfish.client.luau              # Crayfish crawling in the park creek (and catching them), and the creek's babbling sound
+│   │       ├── CreekSounds.client.luau           # The babbling of Cassmoor Creek through town and the roar of the tunnel waterfalls
 │   │       ├── CreepyDolls.client.luau           # The lair's dolls watch you when you look away; giggles and a music box
 │   │       ├── CreepyOwls.client.luau            # Owls watch you, hoot and (the skittish ones) fly away
 │   │       ├── CreepySounds.client.luau          # Creepy forest sounds, lair sounds and Santa's "Who goes there?"
@@ -269,7 +272,7 @@ To add a RemoteEvent, create a file in `src/ReplicatedStorage/Remotes/` named af
 
 ```
 Workspace.Cassmoor.Greybox
-├── Terrain, Roads, Houses   # Blockout town; Houses includes Main_House with its porch and the Bicycle (tag Bicycle)
+├── Roads, Houses           # Blockout town; Houses includes Main_House with its porch and the Bicycle (tag Bicycle)
 ├── Markers/RitualSite       # Ritual circle, altar pillar and standing stones
 ├── Boundaries               # Invisible walls around the play area (pushed out east for the Public Works facility and the park)
 ├── Spawns                   # Only Spawn_Main_House is enabled, so everyone starts on the porch
@@ -286,9 +289,10 @@ Workspace.Cassmoor.Greybox
 ├── East_Trees               # Pines and bare trees around the park and the Public Works facility
 ├── Evil_Lair                # Door, torches, tunnel and the lair inside the mountain (Santa and Rudolph are tagged LairGiant and always streamed in, props, creepy dolls tagged CreepyDoll)
 ├── Portals                  # The Main House backyard portal and the Frostbite Hollow clearing portal (tag Portal, PortalId and LinksTo attributes, always streamed in)
+├── Creek                    # Cassmoor Creek's structures: the tunnel under the 4-way stop (Creek_Tunnel: ravine walls, walkways, stairs, railings, ribs, lamps, footbridge and waterfalls), the two Main Street bridges and the four footbridges
 └── Pets                     # German Shepherd, orange cat, tabby cat and fluffy white cat (driven by PetSystem)
 Workspace.RitualSite         # Bridge, gate, runes, dead trees, gravestones, mist, wisps
-Workspace.Terrain            # The moat and island around the ritual site, the woods pond, the snowy hills at the map edges, the lair mountain, the snow over the east side of town, the park creek and the salt pile
+Workspace.Terrain            # The snow ground under the whole town (top at y 0), Cassmoor Creek, the moat and island around the ritual site, the woods pond, the snowy hills at the map edges, the lair mountain, the snow over the east side of town, the park creek and the salt pile
 StarterGui.MainMenu          # Menu layout: Card with Main, Settings, Credits and Quit pages
 ```
 
@@ -421,6 +425,7 @@ Playtesting is led by the Product Owners, **Logan** and **Declan**.
 - [ ] Walking through the Main House backyard portal takes you to the Frostbite Hollow clearing, and the portal there takes you back
 - [ ] In the park playground you can swing, seesaw, rock on the reindeer and duck, spin and ride the merry-go-round and go down the slide, and jumping gets you off
 - [ ] Standing still by the park creek, a crayfish creeps up and you can catch it with E; clicking snaps its claws, clicking by the creek lets it go, and Backspace, B on a controller or the on-screen Drop button on a phone drops it on the ground (or back into the creek) where anyone can pick it up
+- [ ] Cassmoor Creek runs from the moat behind the Main House, the Modern House and the Log Cabin, into the pond, through the tunnel under the 4-way stop, to the park creek and through Frostbite Hollow; the tunnel stairs, walkways and footbridge can be walked, and cars and players cross the Main Street bridges
 - [ ] The bicycle can be ridden from the Main House porch, is a bit faster than running, and Santa and Rudolph still catch bike riders
 - [ ] The lair's dolls turn to watch you when you look away
 - [ ] No players fall through the map or get stuck
