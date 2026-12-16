@@ -9,8 +9,8 @@
 -- Catching one: stand still in or by the creek and the curious ones creep up to
 -- you. Press E on one to grab it. Moving makes it get away, and even standing
 -- still it sometimes slips out of your hand. The server (CrayfishCatch.luau)
--- then puts it in your hand. Let it go by the creek and it comes back here and
--- swims off. A caught crayfish's place in the creek is taken by a new one after
+-- then puts it in your hand. Let it go (or drop it) by the creek and it comes
+-- back here and swims off. A caught crayfish's place in the creek is taken by a new one after
 -- a while.
 -- The creek's babbling plays from the point on the creek closest to the player.
 
@@ -127,8 +127,18 @@ local folder = Instance.new("Folder")
 folder.Name = "Crayfish"
 
 local crayfish: { Crayfish } = {}
-local holding = false -- the player has one in their hand (or is waiting to hear)
 local pending: Crayfish? = nil -- the one the server is being asked about
+
+-- the player has a crayfish in their hand (or in their backpack), or is waiting
+-- to hear about one
+local function holding(): boolean
+	if pending then
+		return true
+	end
+	local backpack = player:FindFirstChildOfClass("Backpack")
+	return (backpack ~= nil and backpack:FindFirstChild("Crayfish") ~= nil)
+		or (player.Character ~= nil and player.Character:FindFirstChild("Crayfish") ~= nil)
+end
 
 local parts: { BasePart } = {}
 local cframes: { CFrame } = {}
@@ -242,7 +252,7 @@ end
 
 local function tryCatch(fish: Crayfish)
 	local root = rootPart()
-	if not root or holding or fish.caughtAt then
+	if not root or holding() or fish.caughtAt then
 		return
 	end
 	local now = os.clock()
@@ -255,7 +265,6 @@ local function tryCatch(fish: Crayfish)
 	-- gone from the creek; the server puts it in the player's hand
 	fish.caughtAt = now
 	fish.prompt.Enabled = false
-	holding = true
 	pending = fish
 	remote:FireServer("Catch", fish.position)
 end
@@ -316,7 +325,6 @@ remote.OnClientEvent:Connect(function(result: string, position: Vector3?)
 		pending = nil
 	elseif result == "Missed" or result == "Full" then
 		-- the server said no: it's back in the creek
-		holding = result == "Full"
 		if pending then
 			pending.caughtAt = nil
 			pending = nil
@@ -324,8 +332,11 @@ remote.OnClientEvent:Connect(function(result: string, position: Vector3?)
 		if result == "Full" then
 			say("You're already holding a crayfish.")
 		end
+	elseif result == "Dropped" then
+		say("You dropped the crayfish.")
+	elseif result == "PickedUp" then
+		say("You picked up the crayfish.")
 	elseif result == "Released" and typeof(position) == "Vector3" then
-		holding = false
 		say("You let the crayfish go.")
 		-- it swims off from where it went back in
 		local spot = keepInCreek(position)
@@ -342,11 +353,6 @@ remote.OnClientEvent:Connect(function(result: string, position: Vector3?)
 			end
 		end
 	end
-end)
-
--- losing the crayfish (dying, respawning) means you can catch another
-player.CharacterAdded:Connect(function()
-	holding = false
 end)
 
 ---------------------------------------------------------------------------
@@ -400,7 +406,7 @@ local function update(fish: Crayfish, dt: number, now: number)
 			fish.position = Vector3.new(moved.X, fish.position.Y + (bedHeight(moved) - fish.position.Y) * math.min(dt * 5, 1), moved.Z)
 		end
 	end
-	fish.prompt.Enabled = not holding and not darting
+	fish.prompt.Enabled = not darting and not holding()
 	pose(fish, now, darting)
 end
 
