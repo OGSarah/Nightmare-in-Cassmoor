@@ -42,6 +42,10 @@ local STYLE: { [string]: { Color3 | number } } = {
 	forest = { Color3.fromRGB(128, 168, 130), 0.25, 1 },
 	darkForest = { Color3.fromRGB(88, 78, 104), 0.2, 1 },
 	mountains = { Color3.fromRGB(206, 212, 222), 0, 1 },
+	cave = { Color3.fromRGB(62, 56, 72), 0, 1 },
+	meadow = { Color3.fromRGB(176, 174, 170), 0, 2 },
+	pit = { Color3.fromRGB(46, 14, 12), 0, 3 },
+	lava = { Color3.fromRGB(255, 112, 40), 0, 5 },
 	park = { Color3.fromRGB(190, 216, 186), 0.2, 1 },
 	lot = { Color3.fromRGB(244, 240, 230), 0, 2 },
 	field = { Color3.fromRGB(208, 218, 186), 0, 2 },
@@ -65,7 +69,7 @@ type Shape = { k: string, x: number, z: number, w: number, h: number, r: number,
 type Place = { id: string, name: string, region: { number }, maxY: number?, lx: number, lz: number, minor: boolean?, shapes: { Shape } }
 type Piece = Shape & { id: string }
 
-local world = { x1 = -500, z1 = -1830, x2 = 850, z2 = 3870 }
+local world = { x1 = -500, z1 = -1830, x2 = 850, z2 = 5210 }
 local placesById: { [string]: Place } = {}
 local piecesById: { [string]: Piece } = {}
 local foundPlaces: { [string]: boolean } = {}

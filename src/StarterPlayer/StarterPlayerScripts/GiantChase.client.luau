@@ -6,6 +6,10 @@
 --   * Chasing / Returning: heavy stomps that shake your camera when they're close,
 --     and Rudolph's collar bell jingling slowly. Santa taunts you as he hunts.
 --   * Catching someone: Santa shouts "Naughty!" or Rudolph growls.
+--   * Lured (following the Pillow): stomps and bells, and Santa mumbles about
+--     the Pillow instead of taunting.
+--   * Saved (good again, at the ritual site): Rudolph's bells jingle merrily and
+--     Santa thanks everyone and wishes them a merry Christmas.
 -- If you are caught (the server sets your CaughtBy attribute), the screen fades to
 -- black with "Santa caught you!" until you respawn.
 
@@ -41,6 +45,18 @@ SantaVoice.AddLine("ComeBack", "Come back here!", -10, 0.8)
 SantaVoice.AddLine("CantHide", "You cannot hide from me!", -10, 0.75)
 SantaVoice.AddLine("ISeeYou", "I see you...", -11, 0.7)
 SantaVoice.AddLine("Naughty", "Naughty!", -10, 0.75)
+
+local LURED_LINES = { "SoSoft", "WaitForMe", "MyPillow" }
+SantaVoice.AddLine("APillow", "Is that... a pillow?", -9, 0.8)
+SantaVoice.AddLine("SoSoft", "So soft... so sleepy...", -9, 0.7)
+SantaVoice.AddLine("WaitForMe", "Wait for me! I want that pillow!", -9, 0.85)
+SantaVoice.AddLine("MyPillow", "Just one little nap...", -9, 0.75)
+
+local JOLLY_LINES = { "Jolly", "MerryChristmas", "Presents" }
+SantaVoice.AddLine("ThankYou", "Thank you! You saved me! Merry Christmas, everyone!", -3, 1)
+SantaVoice.AddLine("Jolly", "I feel so jolly!", -3, 1)
+SantaVoice.AddLine("MerryChristmas", "Merry Christmas!", -3, 1)
+SantaVoice.AddLine("Presents", "There will be presents for everyone this year!", -3, 1)
 
 local random = Random.new()
 
@@ -84,8 +100,9 @@ type Giant = {
 local giants: { [Model]: Giant } = {}
 local shake = 0
 
+-- walking about: stomping, and Rudolph's bell jingling
 local function isHunting(giant: Giant): boolean
-	return giant.state == "Chasing" or giant.state == "Returning"
+	return giant.state == "Chasing" or giant.state == "Returning" or giant.state == "Lured"
 end
 
 local function onStateChanged(giant: Giant)
@@ -101,10 +118,19 @@ local function onStateChanged(giant: Giant)
 			task.delay(1.2, playFromStart, giant.growl)
 		end
 	end
+	if giant.state == "Lured" and previous ~= "Lured" and giant.name == "Santa" then
+		task.delay(if previous == "Waking" then 2.4 else 0.3, SantaVoice.Say, "APillow")
+	end
+	if giant.state == "Saved" and previous ~= "Saved" and giant.name == "Santa" then
+		task.delay(2, SantaVoice.Say, "ThankYou")
+	end
 	if giant.bells then
-		if isHunting(giant) and not giant.bells.IsPlaying then
+		local merry = giant.state == "Saved"
+		giant.bells.PlaybackSpeed = if merry then 1.1 else 0.7
+		giant.bells.Volume = if merry then 0.6 else 0.9
+		if (isHunting(giant) or merry) and not giant.bells.IsPlaying then
 			giant.bells:Play()
-		elseif not isHunting(giant) then
+		elseif not (isHunting(giant) or merry) then
 			giant.bells:Stop()
 		end
 	end
@@ -199,11 +225,17 @@ RunService.Heartbeat:Connect(function()
 					end
 				end
 			end
-			if giant.name == "Santa" and giant.state == "Chasing" and myPosition and os.clock() >= nextTaunt then
+			if giant.name == "Santa" and myPosition and os.clock() >= nextTaunt and (giant.state == "Chasing" or giant.state == "Lured") then
 				nextTaunt = os.clock() + random:NextNumber(10, 18)
 				if (myPosition - position).Magnitude < TAUNT_RADIUS then
-					SantaVoice.Say(TAUNTS[random:NextInteger(1, #TAUNTS)])
+					local lines = if giant.state == "Lured" then LURED_LINES else TAUNTS
+					SantaVoice.Say(lines[random:NextInteger(1, #lines)])
 				end
+			end
+		elseif giant.state == "Saved" and giant.name == "Santa" and myPosition and os.clock() >= nextTaunt then
+			nextTaunt = os.clock() + random:NextNumber(16, 26)
+			if (myPosition - giant.body.Position).Magnitude < 70 then
+				SantaVoice.Say(JOLLY_LINES[random:NextInteger(1, #JOLLY_LINES)])
 			end
 		end
 	end

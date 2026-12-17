@@ -19,6 +19,7 @@ local PICKUP_SOUND_ID = "rbxassetid://138277374585498" -- "pickup"
 local Inventory = {}
 
 local counts: { [string]: number } = {} -- [itemId] = how many the team has
+local collectedCallbacks: { (itemId: string, player: Player) -> () } = {}
 
 local function broadcast()
 	InventoryChanged:FireAllClients(counts)
@@ -52,6 +53,11 @@ end
 local function add(itemId: string)
 	counts[itemId] = Inventory.Count(itemId) + 1
 	broadcast()
+end
+
+-- Calls back whenever a player picks something up (the Pillow gives a tool, see Underworld).
+function Inventory.OnCollected(callback: (itemId: string, player: Player) -> ())
+	table.insert(collectedCallbacks, callback)
 end
 
 -- A sparkle burst and sound where the item was, left behind after it's removed.
@@ -139,6 +145,9 @@ local function setupPickup(item: Instance)
 		add(itemId)
 		playPickupEffect(handle.Position)
 		item:Destroy()
+		for _, callback in collectedCallbacks do
+			task.spawn(callback, itemId, player)
+		end
 	end)
 end
 

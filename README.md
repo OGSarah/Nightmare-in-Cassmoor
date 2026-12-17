@@ -81,11 +81,12 @@ The book holds the only way to stop them: a **ritual**. Logan and Declan must ga
 ```
 
 1. **Explore** Cassmoor and uncover clues from the black book.
-2. **Collect** ritual components: candles, the lighter, and the lure pillow.
+2. **Collect** ritual components: the black book, 5 candles and the lighter.
 3. **Survive** encounters with evil spirits, Evil Santa, and the Evil Reindeer.
-4. **Lure** the enemy into position using the pillow.
-5. **Perform** the ritual and **throw the lighter** to complete it.
-6. **Descend** to the underworld for the final act.
+4. **Perform** the ritual at the ritual site: a giant **Magic Key** forms in a vortex in front of you.
+5. **Paddle** the canoe up the creek with the key to the **Gate of the Underworld** in the mountains past Frostbite Hollow, and unlock it.
+6. **Descend** the River Acheron into the **underworld** and find the **pillow** in the Elysian Fields.
+7. **Lure** Santa and Rudolph out of their lair with the pillow and lead them back to the ritual site, where they are turned good and jolly again.
 
 
 ## Requirements
@@ -101,13 +102,13 @@ Requirements are prioritised using the **MoSCoW** method: **M**ust have, **S**ho
 | FR-03 | Opening event: Logan discovers the strange black book                       | Must     | 🔲 Backlog  |
 | FR-04 | Collectible candles placed throughout the map                               | Must     | 🧪 In Testing |
 | FR-05 | Findable lighter (small but clearly visible; must not be frustrating to locate) | Must | 🧪 In Testing |
-| FR-06 | Pillow item used to lure the enemy                                          | Must     | 🟡 In Progress |
-| FR-07 | Ritual scene requiring all collected items to complete                      | Must     | 🔲 Backlog  |
+| FR-06 | Pillow item used to lure the enemy                                          | Must     | ✅ Done |
+| FR-07 | Ritual scene requiring all collected items to complete                      | Must     | ✅ Done |
 | FR-08 | Throwable lighter mechanic used during the ritual                           | Must     | 🔲 Backlog  |
 | FR-09 | Evil Santa enemy with AI behaviour                                          | Must     | 🔲 Backlog  |
 | FR-10 | Evil Reindeer enemies with AI behaviour                                     | Must     | 🔲 Backlog  |
 | FR-11 | Evil spirit enemies roaming the world                                       | Should   | 🔲 Backlog  |
-| FR-12 | Underworld level / zone                                                     | Should   | 🔲 Backlog  |
+| FR-12 | Underworld level / zone                                                     | Should   | ✅ Done |
 | FR-13 | Live map (minimap and full map on **M**) showing where you are, which only shows the places you have visited | Should | 🧪 In Testing |
 
 ### Non-Functional Requirements
@@ -160,7 +161,8 @@ Requirements are prioritised using the **MoSCoW** method: **M**ust have, **S**ho
 | 📕 **Black Book**      | Story trigger; contains ritual instructions | All-black cover; strange and ominous appearance            |
 | 🕯️ **Candles**         | Required ritual component                   | 5 for now (placeholder): in the pizza oven, on the Modern House workbench, on a hay bale inside the farm barn by the cattle door, on the Log Cabin bookshelf, and on the dock by the canoe on the woods pond |
 | 🔥 **Lighter**         | Lights the ritual; thrown in the finale     | Small, with a flame and glow; in the town square           |
-| 🛏️ **Pillow**          | Lure for the enemy                          | Ownership/story significance to be confirmed (see below)   |
+| 🛏️ **Pillow**          | Lure for Santa and Rudolph                  | Plump rose-pink velvet with gold piping, gold buttons and a gold tassel on each corner; on a pedestal in a marble shrine in the Elysian Fields, deep in the underworld. Whoever picks it up carries it in their hands; Santa and Rudolph follow it and can't catch whoever holds it |
+| 🗝️ **Magic Key**       | Opens the Gate of the Underworld            | A giant golden key with a glowing gem, made by the ritual   |
 
 ## Locations
 
@@ -172,7 +174,7 @@ Requirements are prioritised using the **MoSCoW** method: **M**ust have, **S**ho
 | **Maple Hollow Farm** | At the east end of the pasture, up a gravel lane over a little bridge. A fenced cattle lane runs from the pasture gate into a big red barn with a gambrel roof, and a tall silo stands right beside it. Inside are five cow stalls with hay troughs, a water trough, lamps, a hayloft full of bales (climb the ladder) where an icy stone portal hums and swirls beside the hay: walk through it and you come out at the gravel clearing in front of Frostbite Hollow (and the portal there brings you back up to the loft), big sliding doors that start open, and a chicken coop with a hen house where the chickens lay eggs you can collect. Outside are a hay wagon and stacks of bales. |
 | **Farmhouse** | A big old-style white clapboard farmhouse with a red tin roof, stone foundation and brick chimney, on a hill east of the farm. Rocking chairs sit on the front porch and on the back porch by the back door (with a washtub, firewood and a milk can), and a stone well stands in the back yard (press **E** to draw water). You can walk inside: a roomy parlor with a crackling fireplace, a rocking chair, a settee, a bookshelf and a pump organ (press **E** to play it: it plays Jingle Bells for everyone nearby while its keys and pedals move); a bedroom with an iron bed, patchwork quilt, two nightstands, a washstand, dresser and wardrobe; a kitchen with a wood cookstove, pump sink, icebox, flour barrel and butter churn; a dining room with a table set with a pie and a sideboard; a long hall with a grandfather clock and a crank telephone; and, through a door in the bedroom, a bathroom in a tin-roofed wing on the west side with a clawfoot tub full of bubbles (press **E** to sit in it), a pull-chain toilet, a pedestal sink with a mirror and wall lamps, a towel rack and a linen cupboard. Press **E** to sit in the chairs, the settee and the bed. Sit in a rocking chair and it rocks you back and forth, creaking as it goes. Decorated for Christmas in an old-fashioned farm style: big coloured vintage bulbs along the eaves and porch roofs, pine garland with burlap bows on both porches, a grapevine wreath on the front door, tin barn stars ringed with lights on both gables, a hay-bale reindeer in a red scarf and an old sled loaded with presents in the front yard, and inside a candle-lit tree with popcorn and cranberry strings, a tin star and brown-paper presents tied with twine, and a cedar garland with pine cones, orange slices and two knit stockings on the mantel. |
 | **Modern House** | White two-storey house decorated for Christmas, with a walk-in, glass-fronted living room (and a Christmas tree) (Metallica posters, black leather couch, guitar and amp, plus a welding workbench with a welding helmet, welding torch, welder, gas cylinder, blowtorch and a pegboard of tools), a charcoal garage and a black sports car in the driveway. A fluffy white cat lives by the front door. |
-| **CassMoor School** | Two-storey red-brick school with a bell tower, white columns, a flagpole and a sign by the road. Decorated for Christmas with paper snowflakes in every window, candy-cane-striped columns, a paper chain on the porch, a wreath on the bell tower and a big outdoor tree with oversized ornaments. You can walk inside: a hallway with lockers and a trophy case, a classroom with rows of desks and a chalkboard (the pillow is on one of the desks), and an art room with group tables. |
+| **CassMoor School** | Two-storey red-brick school with a bell tower, white columns, a flagpole and a sign by the road. Decorated for Christmas with paper snowflakes in every window, candy-cane-striped columns, a paper chain on the porch, a wreath on the bell tower and a big outdoor tree with oversized ornaments. You can walk inside: a hallway with lockers and a trophy case, a classroom with rows of desks and a chalkboard, and an art room with group tables. |
 | **Log Cabin**    | Cabin with a green roof, stone chimney and front porch, decorated for Christmas inside and out. Its fenced front yard is full of flowers, with a stone walkway to the door; a tabby cat lives on the porch. You can walk inside: a software developer's desk with four monitors showing code, a bookshelf, a sneaker wall of Nike shoes, and Pearl Jam and Beyoncé posters. |
 | **NY Pizzeria**  | Pizza place across Main Street from the Main House, with an outdoor patio. You can walk inside: checkered floor, tables, a counter with a pizza display, a menu board and a brick pizza oven. Decorated for Christmas with a Santa hat on the sign, red and green tinsel swags on the patio railing, striped light poles and small lit potted trees. |
 | **Cassmoor Police Station** | Two-storey blue and grey station on Main Street with a glass entrance, canopy and blue lamps, a flagpole and a parking lot with a police car. You can walk inside the ground floor: a lobby with waiting benches, a front desk, officer desks, a WANTED board and a holding cell. Decorated for Christmas with blue and white lights, a light tree around the flagpole, wreaths, a snowman in a police hat and a toy drive box full of presents. |
@@ -186,18 +188,18 @@ Requirements are prioritised using the **MoSCoW** method: **M**ust have, **S**ho
 | **Town Square crossroad** | Where Main Street meets the Market Crossroad: an all-way (4-way) stop with STOP signs topped by green MAIN ST and MARKET CROSSROAD street signs, stop lines and STOP painted on each approach. |
 | **Town Square shops** | Five shops on the two corners of the Town Square without creek tunnel entrances, each with a sidewalk out front (only in front of the shops), a parking lot behind, doors that open and close with **E**, and Christmas decorations that are all different. On the north-west corner: the **Cassmoor Public Library**, a brick building with a marble-columned portico (bookshelves with section signs, a circulation desk with a bell, reading tables with lamps, a globe you can spin, staff-pick books you can read, a reading nook with a fireplace and armchairs, a kids' story corner with bean bags, a card catalogue and a notice board; decorated with a tree made of stacked books, gold ribbon and red bows on the columns, garland swags with ornaments, twinkling lights on the cornice, paper-bag luminarias and star lanterns in the windows); **Cassmoor Hardware** (aisles of paint, tools, plumbing and garden and snow supplies, a key machine that cuts you a key, a paint shaker, a pegboard, a lumber rack, a winter corner with snow shovels, salt and a snowblower, and a hammer, wrench and shovel you can take; decorated with a stepladder Christmas tree with chasing lights and tool ornaments, blinking lights on the striped awning, a wrench wreath and a snowman in a hard hat); and the **Cassmoor Martial Arts Dojo** (a sliding shoji door, training mats, punching bags and a training dummy you can hit, a gong, a board you can break, a belt rack, shoe cubbies, a bench, a mirror wall, floor cushions and a water cooler; decorated with red and white paper lanterns that glow in turn, bamboo-and-pine arrangements by the door, a wreath of coloured belts, a snowman in a white uniform with a black belt and headband, a Santa hat on the training dummy and a little potted pine with tiny lights). On the south-east corner: the **Gas & Go** gas station (a canopy over four pumps that count up as you fill up, a price sign, an air pump and an ice chest, and a store with drink coolers whose doors open, snack aisles, hot cocoa, coffee and slushie machines, donuts and a register; decorated with red and green chasing lights round the canopy, an inflatable Santa and snowman on the canopy roof, blinking wire trees on the pump islands, wreaths on the price sign and HOT COCOA and MERRY CHRISTMAS banners) and **Cassmoor Fresh Market**, a grocery store full of healthy food (crates of fresh fruit and vegetables, a misted greens wall you can mist, aisles of grains, beans, nuts, tea and honey, bulk bins, a bakery with a bell, a dairy cooler, two checkout lanes and carts; decorated with a Christmas tree lot outside with a sales booth and string lights, green tree-outline lights in the windows, a tree made of stacked fruit, a gingerbread house, a dried-orange and pine cone garland along the awning and a cart corral with candy-cane poles). Inside the shops you can take food and drinks (press **E**) and eat or drink them (click), and press **E** on registers, bells, pumps and machines to use them. |
 | **Side streets** | Three named streets off Main Street, each with a STOP sign and a green street-name sign where it meets Main Street, and a cul-de-sac at the end. Their small houses are only outsides (no doors that open and no rooms), each one different, with a driveway, a mailbox with its house number, a stepping-stone path, a wreath on the door and its own kind of Christmas lights (or none). **Holly Berry Lane** (west, between the Town Square and the school) winds in an S past holly bushes with red berries and old lantern lamp posts: a white clapboard cottage with red shutters and a porch, a yellow gambrel-roofed house with flower boxes, a stone cottage and a brick house with a garage. **Cedar Bend Road** (west, across Main Street from the Log Cabin) makes a big sweeping bend past a split-rail fence and a stand of cedars: a log cabin with a long porch and a green tin roof, a red-roofed A-frame, a blue-grey two-storey saltbox and a dark modern cabin with a garage. **Juniper Court** (east, a little past the police station) is short and curvy, with a decorated, lit tree, presents and a star on an island in the middle of its cul-de-sac: a flat-roofed white house, a sage-green two-storey house with a garage and a peach cottage with a clay-red roof. |
-| **Cassmoor Creek** | A snowy creek with rocky banks that runs out of the ritual site's moat in two branches. The west branch passes under the north end of Main Street on a stone bridge and runs along the far side of the Main House backyard, past the pole barn. The east branch runs through the middle of the cow pasture (with muddy ramps where the cows drink and a little bridge on the farm lane), behind the Modern House (with a footbridge) and under Main Street on another stone bridge. They join and flow into the woods pond. From the pond the creek spills over a waterfall into a deep stone ravine and runs through a giant walkable tunnel under the 4-way stop: lamp-lit walkways on both sides of the water, an arched footbridge across the middle and stairs down from the ground at both ends. The water flows out of the far end of the tunnel into a deep rocky gorge that runs behind the Log Cabin (with a footbridge), where the Town Park creek pours into it over a waterfall. The gorge carries on under an arch in the brick wall, climbs in little steps up through the mountains of Frostbite Pass, passes under the iron fence and through Frostbite Hollow (past a rickety footbridge) and ends in a dark pool in front of Santa's Lair. You can swim in it or paddle the canoe from the woods pond along all of it, and you hear it babbling as you walk along it and the waterfalls roaring by the tunnel and the park. |
+| **Cassmoor Creek** | A snowy creek with rocky banks that runs out of the ritual site's moat in two branches. The west branch passes under the north end of Main Street on a stone bridge and runs along the far side of the Main House backyard, past the pole barn. The east branch runs through the middle of the cow pasture (with muddy ramps where the cows drink and a little bridge on the farm lane), behind the Modern House (with a footbridge) and under Main Street on another stone bridge. They join and flow into the woods pond. From the pond the creek spills over a waterfall into a deep stone ravine and runs through a giant walkable tunnel under the 4-way stop: lamp-lit walkways on both sides of the water, an arched footbridge across the middle and stairs down from the ground at both ends. The water flows out of the far end of the tunnel into a deep rocky gorge that runs behind the Log Cabin (with a footbridge), where the Town Park creek pours into it over a waterfall. The gorge carries on under an arch in the brick wall, climbs in little steps up through the mountains of Frostbite Pass, passes under the iron fence and through Frostbite Hollow (past a rickety footbridge) and ends in a dark pool at the foot of the mountains beside Santa's Lair, under the Gate of the Underworld. Once the gate is open the creek carries on through it as the River Acheron, down three waterfalls into the underworld's River Styx. You can swim in it or paddle the canoe from the woods pond along all of it, and you hear it babbling as you walk along it and the waterfalls roaring by the tunnel and the park. |
 | **Ritual Site**  | Stone circle on an island in a dark moat, reached by an old rope bridge. Dead trees, gravestones, mist and purple glowing runes. It gets dark and eerie as you walk toward it. |
-| **Underworld**   | Dark realm beneath Cassmoor; setting for the final act.         |
+| **Underworld**   | A huge cavern under the mountains past Frostbite Hollow, behind the Gate of the Underworld: two great iron-bound doors in the cliff over the creek's last pool, with ghost-fire braziers and a gold lock that only the Magic Key opens. Behind them the River Acheron runs down a sconce-lit tunnel and over three waterfalls (with a walkway beside it) into the cavern. **River Styx:** dark water and mist, with docks and Charon's ferry rowing back and forth (Ride), and shades of the dead queuing on the shore. **Cerberus:** the giant three-headed dog, chained by an arch reading "Abandon all hope, ye who enter here", whose heads watch you and growl (he can be petted, and his bowl says FLUFFY). **Asphodel Meadows:** a grey field of pale asphodel flowers, dead trees and drifting shades, with the pool of Lethe (drink from its font and you forget who you are for a moment). **River Phlegethon:** a river of fire crossed by an arched bronze bridge; falling in throws you back to the bank. **Tartarus:** a deep red-lit pit with hanging chains inside a bronze wall, with a balcony to look down from; falling in throws you back out. **Palace of Hades:** a hall of black columns and braziers, the three judges on their thrones (Minos, Rhadamanthus and Aeacus) and Hades' empty throne. **Elysian Fields:** bright golden daylight, golden trees, flowers, a clear stream with a footbridge, and the pillow's marble shrine, plus a portal back to the pool outside the gate (it lights up once the gate is open). |
 
 ## Open Questions
 
 The following items need a decision from the Product Owners before implementation:
 
-- [ ] **Pillow lure:** Whose pillow is it, and who is it luring? *(Original note: "Pillow of (mommy?) to lure him.")*
+- [ ] **Pillow lure:** Whose pillow is it? *(Original note: "Pillow of (mommy?) to lure him.")* It now lures Santa and Rudolph to the ritual site, where they are turned good.
 - [ ] **Lighter throw target:** What exactly is the lighter thrown at (Evil Santa, the ritual circle, the book)?
 - [ ] **Candle count:** How many candles are needed to complete the ritual? *(Set to 5 for now in `ItemConfig`.)*
-- [ ] **Underworld timing:** Is the underworld the final level, or do players visit it mid-game?
+- [x] **Underworld timing:** Players visit it after the ritual, to find the pillow.
 - [ ] **Multiplayer:** Single-player with character switching, or two-player co-op?
 - [ ] **Fail state:** What happens if an enemy catches the player?
 
@@ -233,11 +235,14 @@ NightmareInCassmoor/
 │   │   ├── Wells.luau        # Winds the well buckets down and up when someone presses Draw Water
 │   │   ├── TownShops.luau    # The Town Square shops: food, drinks and tools you can take (tag ShopItem) and registers, bells, pumps, machines, the punching bags and books (tag ShopAction)
 │   │   ├── Inventory.luau    # Team-shared item pickups and counts
-│   │   ├── RitualSystem.luau
-│   │   ├── LureSystem.luau
+│   │   ├── RitualSystem.luau # The ritual at the altar, and the Magic Key it makes
+│   │   ├── LureSystem.luau   # The trail of whoever carries the pillow, for Santa and Rudolph to follow
+│   │   ├── Underworld.luau   # The Gate of the Underworld and its key, Charon's ferry, the fire river and pit, Lethe, Cerberus and the pillow
+│   │   ├── Story.luau        # Sends story captions, flashes and camera shakes to players' screens
+│   │   ├── StoryTools.luau   # Gives, finds and takes the Magic Key and pillow tools
 │   │   ├── PetSystem.luau    # House pets (dog and cats) greet players, follow them indoors (but not into the street) and can be petted
 │   │   ├── LairDoor.luau     # Opens and closes the heavy double door into Santa and Rudolph's lair (hold E), and locks it open while they hunt
-│   │   ├── LairGiants.luau   # Giant Santa and Rudolph wake, shrink, chase players out of the lair and catch anyone not on a snowmobile
+│   │   ├── LairGiants.luau   # Giant Santa and Rudolph wake, shrink, chase players out of the lair and catch anyone not on a snowmobile; follow the pillow and turn good at the ritual site
 │   │   ├── OwlSystem.luau    # Scares the skittish creepy owls off their branches when someone gets close
 │   │   ├── PlowSystem.luau   # Drives the two snow plows out on their routes, clears the road snow and knocks players aside
 │   │   ├── Vehicles.luau     # Lets players ride the snowmobiles, the bicycle and the canoe (hold E) and sends abandoned ones home
@@ -261,13 +266,15 @@ NightmareInCassmoor/
 │   │       ├── HollowAir.client.luau             # Ground fog, damp cold air and frosty breath in Frostbite Hollow
 │   │       ├── HomeLife.client.luau              # The fire crackle (while the fire is lit), the singing bass, the pump organ's music and moving keys, Logan's pet snake and the farmhouse rocking chairs
 │   │       ├── ChristmasLights.client.luau       # Chasing, blinking and twinkling Christmas lights (pasture fence, gate arch, Public Works, park, Town Square shops, side street houses)
-│   │       ├── GiantChase.client.luau            # Roars, stomps, Rudolph's bell, Santa's taunts and the caught screen
+│   │       ├── GiantChase.client.luau            # Roars, stomps, Rudolph's bell, Santa's taunts, his pillow and jolly lines, and the caught screen
 │   │       ├── InventoryController.client.luau   # Draws the ritual item list on the HUD
 │   │       ├── LeafCrunch.client.luau            # Dead leaves crunch underfoot on the Frostbite Hollow path
 │   │       ├── Map.client.luau                   # The minimap, the full map (M) and the "Discovered" pop-up
 │   │       ├── Playground.client.luau            # Moves the swings, seesaw, rockers and merry-go-round, and slides you down the slide
 │   │       ├── PortalTravel.client.luau          # Walk through a portal to come out of the one it links to
-│   │       ├── RitualAtmosphere.client.luau      # Darkens the sky and colours near the ritual site and deep in Frostbite Hollow
+│   │       ├── RitualAtmosphere.client.luau      # Darkens the sky and colours near the ritual site and deep in Frostbite Hollow, and colours each part of the underworld
+│   │       ├── Story.client.luau                 # Story captions, flashes, camera shakes and the Lethe forgetting effect
+│   │       ├── Underworld.client.luau            # Cerberus's heads and growls, drifting shades, dark underground water and the cavern drone
 │   │       ├── ThrowController.client.luau
 │   │       ├── TownShops.client.luau             # The book reader for the library's staff picks
 │   │       ├── TreeSway.client.luau              # Sways the Frostbite Hollow trees in the wind and makes their branches groan
@@ -318,10 +325,11 @@ Workspace.Cassmoor.Greybox
 ├── Town_Square_Shops        # Grounds (sidewalks, parking lots, driveways, lot lights) and the Library, Hardware_Store, Dojo, Gas_Station and Grocery_Store, each with its Shell, Doors (tagged Door), Interior and Christmas_Decorations; things to take are Models tagged ShopItem (ItemName, Use, ActionText, a Handle part) and things to use are parts tagged ShopAction (Action, ActionText, ObjectText, Message and so on); the Farm's Pump_Organ is tagged PlayableMusic (Song, SongLength)
 ├── Pine_Forest              # The forest behind the Main House: Trees, Floor (sticks, pine cones, moss, fallen logs with Log_Seats tagged LogSeat, rocks), Animals (tag ForestAnimal), the Campsite (Campfire tagged Campfire, Tent with Sleeping_Bags tagged SleepingBag, Sitting_Logs, gear tagged CampItem) the Tree_House_Trail (Path parts) and the Tree_House (Ladder, Ladder_Top_Zone tagged LadderTop with a HangAt attribute, Telescope tagged Telescope with ViewFrom and Target attributes); AreaMin, AreaMax and HouseSide attributes
 ├── Evil_Lair                # Door, torches, tunnel and the lair inside the mountain (Santa and Rudolph are tagged LairGiant and always streamed in, props, creepy dolls tagged CreepyDoll)
-├── Portals                  # The farm portal (Portal_Farm, in the barn's hayloft) and the Frostbite Hollow clearing portal (tag Portal, PortalId and LinksTo attributes, always streamed in)
+├── Portals                  # The farm portal (Portal_Farm, in the barn's hayloft), the Frostbite Hollow clearing portal and, for testing only, Portal_Test_MainHouse in the Main House backyard (tag Portal, PortalId and LinksTo attributes, Enabled = false switches one off, always streamed in)
 ├── Creek                    # Cassmoor Creek's structures: the tunnel under the 4-way stop (Creek_Tunnel: ravine walls, walkways, stairs, railings, ribs, lamps, footbridge and waterfalls), the two Main Street bridges, the footbridges and the Park_Waterfall
 └── Pets                     # German Shepherd, orange cat, tabby cat and fluffy white cat (driven by PetSystem)
-Workspace.RitualSite         # Bridge, gate, runes, dead trees, gravestones, mist, wisps
+Workspace.RitualSite         # Bridge, gate, runes, dead trees, gravestones, mist, wisps, and the Ritual_Altar (altar, book, candle stands, Altar_Prompt)
+Workspace.Underworld         # Underworld_Gate (doors, lock, Prompt_Spot, Canoe_Barrier, Portal_UnderworldGate), Acheron_Tunnel, Styx (docks, Ferry, shades, mist), Cerberus_Gate, Asphodel_Meadows (Lethe), Phlegethon, Tartarus, Palace_of_Hades, Elysian_Fields (Pillow_Shrine with the Pillow, Portal_Elysium) and Portal_Test_Underworld (testing only)
 Workspace.Terrain            # The snow ground under the whole town (top at y 0), Cassmoor Creek, the moat and island around the ritual site, the woods pond, the pine forest floor, the snowy hills at the map edges, the lair mountain, the snow over the east side of town, the park creek and the salt pile
 StarterGui.MainMenu          # Menu layout: Card with Main, Settings, Credits and Quit pages
 ```
@@ -443,8 +451,13 @@ Playtesting is led by the Product Owners, **Logan** and **Declan**.
 - [ ] Black book can be found and triggers the story
 - [ ] Every item (book, 5 candles, lighter, pillow) can be picked up with **E**, exactly once, and the HUD list updates for everyone
 - [ ] Lighter can be found without excessive difficulty
-- [ ] Pillow lure attracts the enemy as intended
-- [ ] Ritual completes only when all items are collected
+- [ ] Ritual completes only when the book, 5 candles and lighter are collected, and the Magic Key appears and can be taken
+- [ ] The Gate of the Underworld stays shut (and stops canoes) until the Magic Key is used on it, then opens and lights the portal beside the pool
+- [ ] The canoe goes through the gate, down the three Acheron waterfalls and onto the Styx
+- [ ] Charon's ferry crosses the Styx and you can ride it; Cerberus watches you and can be petted
+- [ ] Falling into the fire river or Tartarus throws you back to safety; drinking from Lethe blurs the screen and comes back
+- [ ] The pillow can be picked up in the Elysian Fields, and the Elysium portal takes you back to the gate pool
+- [ ] Carrying the pillow into the lair makes Santa and Rudolph follow you (and they never catch you); leading them into the stone circle turns them good and jolly
 - [ ] Lighter can be thrown and hits its target
 - [ ] Evil Santa, Reindeer, and spirits behave correctly
 - [ ] Sound effects play at the correct moments
@@ -508,8 +521,8 @@ When reporting a bug, include:
 | **M1**    | Greybox Cassmoor map + main menu                         | 🟡 Active  |
 | **M2**    | Item system: book, candles, lighter, pillow               | 🟡 Active  |
 | **M3**    | Enemy AI: Evil Santa, Reindeer, spirits                   | 🔲 Planned |
-| **M4**    | Ritual scene + lighter throw mechanic                     | 🔲 Planned |
-| **M5**    | Underworld level                                          | 🔲 Planned |
+| **M4**    | Ritual scene + lighter throw mechanic                     | 🟡 Active  |
+| **M5**    | Underworld level                                          | ✅ Done    |
 | **M6**    | Sound design, lighting, Christmas polish                  | 🔲 Planned |
 | **M7**    | Playtest, bug fixing, and public release                  | 🔲 Planned |
 

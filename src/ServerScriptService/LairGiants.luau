@@ -14,9 +14,24 @@
 --     towards town. Players who escape that far are safe, and the giants walk
 --     back home.
 --   * A player who gets caught fades to black and respawns (no damage shown).
+--     Nobody can be caught while carrying the Pillow, and the giants don't chase
+--     its carrier.
 -- Back home they vanish in smoke and return to full size on their spots.
--- The model's GiantState attribute (Home, Waking, Chasing, Returning) and its
--- LastCatch attribute drive the sounds and voice lines in GiantChase.client.luau.
+--
+-- The Pillow (from the Elysian Fields, see Underworld) changes everything: when
+-- its carrier comes into the lair, or near the giants while they hunt, they
+-- forget about catching anyone and follow the Pillow instead ("Lured"). They
+-- walk along the carrier's trail (LureSystem), keeping a little way behind,
+-- hurrying to keep up with snowmobiles and puffing across portals, all the way
+-- to the ritual site. Once they stand in the stone circle the magic of the
+-- ritual turns them good and jolly ("Saved", see redeem): their red eyes,
+-- fangs and spikes go, gold sparkles fall, and they stay at the ritual site,
+-- bouncing happily, for good. If the carrier loses the Pillow (leaves the game)
+-- they go back to hunting, and vanish home if they're out past the forest.
+--
+-- The model's GiantState attribute (Home, Waking, Chasing, Returning, Lured,
+-- Saved) and its LastCatch attribute drive the sounds and voice lines in
+-- GiantChase.client.luau.
 -- While hunting, every part is welded to one anchored Root part and only the Root
 -- and the leg joints move, so very little has to be sent to clients.
 
@@ -26,6 +41,10 @@ local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local LairDoor = require(ServerScriptService.LairDoor)
+local LureSystem = require(ServerScriptService.LureSystem)
+local RitualSystem = require(ServerScriptService.RitualSystem)
+local Story = require(ServerScriptService.Story)
+local StoryTools = require(ServerScriptService.StoryTools)
 
 local LairGiants = {}
 
@@ -52,6 +71,13 @@ local CATCH_DISTANCE = 6
 local CATCH_PAUSE = 3 -- seconds a giant stops (and laughs) after catching someone
 local RESPAWN_DELAY = 1.6 -- seconds of black screen before a caught player respawns
 
+-- Following the Pillow
+local LURE_DISTANCE = 100 -- hunting giants this close to the Pillow's carrier follow it instead
+local LURE_WALK_SPEED = 15 -- studs a second when they've caught up
+local LURE_MAX_SPEED = 75 -- when they've fallen far behind (snowmobiles go 48)
+local SITE_RADIUS = 26 -- inside the stone circle
+local SITE_WAIT = 25 -- seconds the first one waits at the site before the magic pulls the other in
+
 local SETTINGS = {
 	Santa = {
 		wakeRadius = 72, -- studs from where he sits
@@ -61,6 +87,8 @@ local SETTINGS = {
 		bob = 0.6,
 		catchReach = 3, -- how far in front of his middle he grabs
 		landingOffset = 8, -- he steps forward off the throne when he wakes
+		lureGap = 18, -- how far behind the Pillow's carrier he follows
+		siteSpot = Vector3.new(167, 0, -1287), -- where he stands at the ritual site
 	},
 	Rudolph = {
 		wakeRadius = 58,
@@ -70,6 +98,8 @@ local SETTINGS = {
 		bob = 0.45,
 		catchReach = 5,
 		landingOffset = 0,
+		lureGap = 32,
+		siteSpot = Vector3.new(167, 0, -1265),
 	},
 }
 
@@ -96,6 +126,9 @@ type Giant = {
 	returnStarted: number,
 	pauseUntil: number,
 	homeSince: number,
+	trailIndex: number, -- the next point on the Pillow's trail to walk to
+	trailGeneration: number,
+	atSiteSince: number?,
 }
 
 local giants: { Giant } = {}
@@ -469,7 +502,9 @@ local function setState(giant: Giant, state: string)
 	giant.model:SetAttribute("GiantState", state)
 end
 
-local function wake(giant: Giant)
+local startLure: (giant: Giant) -> ()
+
+local function wake(giant: Giant, lured: boolean?)
 	if giant.state ~= "Home" then
 		return
 	end
@@ -481,7 +516,11 @@ local function wake(giant: Giant)
 	becomeHunter(giant)
 	giant.lostSince = nil
 	giant.pauseUntil = os.clock() + 1.2 -- a moment to glare before charging
-	setState(giant, "Chasing")
+	if lured and LureSystem.HolderRoot() then
+		startLure(giant)
+	else
+		setState(giant, "Chasing")
+	end
 end
 
 local function vanishHome(giant: Giant)
@@ -526,7 +565,7 @@ local function pickTarget(giant: Giant): (Player?, Vector3?)
 	local best, bestPosition, bestScore = nil, nil, math.huge
 	for _, player in Players:GetPlayers() do
 		local root = characterRoot(player)
-		if root and isHuntable(root.Position) then
+		if root and isHuntable(root.Position) and not StoryTools.Has(player, "Pillow") then
 			local score = ((root.Position - giant.position) * Vector3.new(1, 0, 1)).Magnitude
 			if score < bestScore then
 				best, bestPosition, bestScore = player, root.Position, score
@@ -583,6 +622,12 @@ local function step(giant: Giant, dt: number, now: number)
 	end
 	local settings = giant.settings
 	local goal: Vector3? = nil
+
+	-- left far from the forest after following the Pillow: back home by magic
+	if not isHuntable(giant.position) and giant.state ~= "Waking" then
+		task.spawn(vanishHome, giant)
+		return
+	end
 
 	if giant.state == "Chasing" then
 		local target, targetPosition = pickTarget(giant)
@@ -674,7 +719,7 @@ local function step(giant: Giant, dt: number, now: number)
 		local hands = giant.position + giant.facing * settings.catchReach
 		for _, player in Players:GetPlayers() do
 			local playerRoot = characterRoot(player)
-			if playerRoot and not isOnSnowmobile(player) then
+			if playerRoot and not isOnSnowmobile(player) and not StoryTools.Has(player, "Pillow") then
 				local offset = playerRoot.Position - hands
 				if (offset * Vector3.new(1, 0, 1)).Magnitude < CATCH_DISTANCE and math.abs(offset.Y) < HUNT_HEIGHT then
 					catchPlayer(giant, player)
@@ -682,6 +727,315 @@ local function step(giant: Giant, dt: number, now: number)
 				end
 			end
 		end
+	end
+end
+
+---------------------------------------------------------------------------
+-- Following the Pillow
+---------------------------------------------------------------------------
+
+local function flat(v: Vector3): Vector3
+	return v * Vector3.new(1, 0, 1)
+end
+
+-- Picks up the trail at the point nearest the giant.
+local function findPlaceOnTrail(giant: Giant)
+	local last = LureSystem.LastIndex()
+	local best, bestDistance = last, math.huge
+	for i = last, math.max(1, last - 600), -1 do
+		local point = LureSystem.Point(i)
+		if point then
+			local distance = (point.position - giant.position).Magnitude
+			if distance < bestDistance then
+				best, bestDistance = i, distance
+			end
+		end
+	end
+	giant.trailIndex = math.max(best, 1)
+	giant.trailGeneration = LureSystem.Generation()
+end
+
+startLure = function(giant: Giant)
+	giant.lostSince = nil
+	giant.atSiteSince = nil
+	findPlaceOnTrail(giant)
+	setState(giant, "Lured")
+end
+
+local function atSite(position: Vector3): boolean
+	return flat(position - RitualSystem.CENTER).Magnitude < SITE_RADIUS
+end
+
+-- Moves the giant along the Pillow's trail, a little way behind its carrier.
+local function stepLured(giant: Giant, dt: number, now: number)
+	local root = giant.root
+	local holderRoot = LureSystem.HolderRoot()
+	if not root then
+		return
+	end
+	if not holderRoot then
+		-- the Pillow is gone: back to hunting (or home by magic, if far away)
+		setState(giant, "Chasing")
+		giant.lostSince = now
+		return
+	end
+	if giant.trailGeneration ~= LureSystem.Generation() then
+		findPlaceOnTrail(giant)
+	end
+	local settings = giant.settings
+	local position = giant.position
+	local moved = 0
+	local targetY = position.Y
+
+	if atSite(position) or giant.atSiteSince then
+		-- in the stone circle: walk to its spot and wait for the magic
+		giant.atSiteSince = giant.atSiteSince or now
+		local spot = Vector3.new(settings.siteSpot.X, RitualSystem.CENTER.Y, settings.siteSpot.Z)
+		local toSpot = flat(spot - position)
+		if toSpot.Magnitude > 0.5 then
+			local stepLength = math.min(LURE_WALK_SPEED * dt, toSpot.Magnitude)
+			position += toSpot.Unit * stepLength
+			moved = stepLength
+			giant.facing = (giant.facing + (toSpot.Unit - giant.facing) * math.min(dt * 5, 1)).Unit
+		else
+			local toMiddle = flat(RitualSystem.CENTER - position - Vector3.new(14, 0, 0))
+			if toMiddle.Magnitude > 0.1 then
+				giant.facing = (giant.facing + (toMiddle.Unit - giant.facing) * math.min(dt * 3, 1)).Unit
+			end
+		end
+		targetY = RitualSystem.CENTER.Y
+	else
+		-- how far along the trail the carrier is
+		local behind = LureSystem.LengthFrom(giant.trailIndex)
+		local nextPoint = LureSystem.Point(giant.trailIndex)
+		if nextPoint then
+			behind += (nextPoint.position - position).Magnitude
+		end
+		-- once the carrier is in the stone circle, follow them right in
+		local gap = if atSite(holderRoot.Position) then 0 else settings.lureGap
+		local extra = behind - gap
+		if extra > 0 then
+			local speed = math.clamp(LURE_WALK_SPEED + extra * 0.8, LURE_WALK_SPEED, LURE_MAX_SPEED)
+			local budget = math.min(speed * dt, extra)
+			while budget > 0.01 do
+				local point = LureSystem.Point(giant.trailIndex)
+				if not point then
+					break
+				end
+				if point.jump then
+					-- the carrier jumped (a portal): puff across
+					puffOfSmoke(position + Vector3.new(0, HUNT_HEIGHT / 2, 0), HUNT_HEIGHT)
+					position = point.position
+					puffOfSmoke(position + Vector3.new(0, HUNT_HEIGHT / 2, 0), HUNT_HEIGHT)
+					giant.position = position
+					giant.trailIndex += 1
+					break
+				end
+				local toPoint = point.position - position
+				local distance = flat(toPoint).Magnitude
+				if distance <= budget then
+					position = Vector3.new(point.position.X, position.Y, point.position.Z)
+					budget -= distance
+					moved += distance
+					targetY = point.position.Y
+					if giant.trailIndex >= LureSystem.LastIndex() then
+						break
+					end
+					giant.trailIndex += 1
+				else
+					local direction = flat(toPoint).Unit
+					position += direction * budget
+					moved += budget
+					budget = 0
+					targetY = point.position.Y
+				end
+			end
+		end
+		local look = flat((LureSystem.Point(giant.trailIndex) or { position = holderRoot.Position }).position - position)
+		if moved < 0.01 then
+			look = flat(holderRoot.Position - position)
+		end
+		if look.Magnitude > 0.1 then
+			giant.facing = (giant.facing + (look.Unit - giant.facing) * math.min(dt * 5, 1))
+			giant.facing = if giant.facing.Magnitude > 0.01 then giant.facing.Unit else look.Unit
+		end
+	end
+
+	-- keep Santa and Rudolph from walking through each other
+	for _, other in giants do
+		if other ~= giant and other.root then
+			local apart = flat(position - other.position)
+			if apart.Magnitude < 9 and apart.Magnitude > 0.01 then
+				position += apart.Unit * (9 - apart.Magnitude) * math.min(dt * 4, 1)
+			end
+		end
+	end
+
+	local y = position.Y + (targetY - position.Y) * math.min(dt * 8, 1)
+	giant.position = Vector3.new(position.X, y, position.Z)
+	animateLegs(giant, moved, dt)
+	local bob = math.abs(math.cos(giant.walkPhase)) * settings.bob * giant.swingAmount
+	root.CFrame = CFrame.lookAt(giant.position, giant.position + giant.facing) + Vector3.new(0, bob, 0)
+end
+
+---------------------------------------------------------------------------
+-- Saved: good and jolly again
+---------------------------------------------------------------------------
+
+local saved = false
+
+local FRIENDLY_EYE = Color3.fromRGB(25, 25, 35)
+local SMILE = Color3.fromRGB(205, 95, 105)
+local WARM = Color3.fromRGB(255, 220, 150)
+
+local function makeJolly(giant: Giant)
+	for _, part in giant.model:GetDescendants() do
+		if part:IsA("BasePart") then
+			local name = part.Name
+			if name == "Eye" then
+				part.Material = Enum.Material.SmoothPlastic
+				part.Color = FRIENDLY_EYE
+			elseif name == "Fang" or name == "Collar_Spike" or name == "Cane_Spike" then
+				part.Transparency = 1
+			elseif name == "Mouth" then
+				part.Color = SMILE
+			elseif name == "Brow" then
+				part.Color = Color3.fromRGB(70, 45, 30)
+			elseif name == "Collar" then
+				part.Color = Color3.fromRGB(190, 20, 30)
+				part.Material = Enum.Material.Fabric
+			end
+		elseif part:IsA("PointLight") then
+			part.Color = WARM
+		end
+	end
+	local body = giant.model:FindFirstChild(if giant.name == "Santa" then "Torso" else "Body")
+	if body and body:IsA("BasePart") then
+		local sparkles = Instance.new("ParticleEmitter")
+		sparkles.Name = "JollySparkles"
+		sparkles.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		sparkles.Color = ColorSequence.new(Color3.fromRGB(255, 225, 120), Color3.fromRGB(255, 255, 255))
+		sparkles.LightEmission = 1
+		sparkles.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 0) })
+		sparkles.Lifetime = NumberRange.new(1.5, 2.5)
+		sparkles.Rate = 25
+		sparkles.Speed = NumberRange.new(2, 5)
+		sparkles.SpreadAngle = Vector2.new(180, 180)
+		sparkles.Acceleration = Vector3.new(0, -3, 0)
+		sparkles.Shape = Enum.ParticleEmitterShape.Box
+		sparkles.Parent = body
+	end
+	local nose = giant.model:FindFirstChild("Nose")
+	if giant.name == "Rudolph" and nose and nose:IsA("BasePart") then
+		local glow = Instance.new("PointLight")
+		glow.Color = Color3.fromRGB(255, 60, 50)
+		glow.Range = 24
+		glow.Brightness = 3
+		glow.Parent = nose
+	end
+end
+
+-- Brings a giant that isn't at the site there by magic (hunting size, on its spot).
+local function pullToSite(giant: Giant)
+	if giant.state == "Home" then
+		becomeHunter(giant)
+	end
+	if giant.root then
+		puffOfSmoke(giant.position + Vector3.new(0, HUNT_HEIGHT / 2, 0), HUNT_HEIGHT)
+	end
+	giant.position = Vector3.new(giant.settings.siteSpot.X, RitualSystem.CENTER.Y, giant.settings.siteSpot.Z)
+	giant.facing = Vector3.new(-1, 0, 0)
+	if giant.root then
+		giant.root.CFrame = CFrame.lookAt(giant.position, giant.position + giant.facing)
+	end
+	puffOfSmoke(giant.position + Vector3.new(0, HUNT_HEIGHT / 2, 0), HUNT_HEIGHT)
+end
+
+local function redeem()
+	if saved then
+		return
+	end
+	saved = true
+	for _, giant in giants do
+		setState(giant, "Saving")
+	end
+	Story.Caption(nil, "The ritual circle blazes with light...", 4, Color3.fromRGB(255, 225, 140))
+	RitualSystem.Flare(Color3.fromRGB(255, 220, 120), 6, true)
+	for _, giant in giants do
+		if not (giant.root and atSite(giant.position)) then
+			pullToSite(giant)
+		end
+	end
+	task.wait(2.5)
+	Story.Flash(nil, Color3.fromRGB(255, 250, 225), 2.5)
+	task.wait(0.4)
+	for _, giant in giants do
+		makeJolly(giant)
+		setState(giant, "Saved")
+	end
+	RitualSystem.Flare(Color3.fromRGB(255, 200, 90), 2, true)
+	LairDoor.SetLocked(false)
+	workspace:SetAttribute("ChristmasSaved", true)
+	task.wait(1.5)
+	Story.Caption(nil, "Santa and Rudolph are good and jolly again! Christmas in Cassmoor is saved!", 10, Color3.fromRGB(255, 225, 120))
+end
+
+-- Happy bouncing on the spot, turning to whoever is closest.
+local function stepSaved(giant: Giant, dt: number, now: number)
+	local root = giant.root
+	if not root then
+		return
+	end
+	local closest, closestDistance = nil, 80
+	for _, player in Players:GetPlayers() do
+		local playerRoot = characterRoot(player)
+		if playerRoot then
+			local distance = flat(playerRoot.Position - giant.position).Magnitude
+			if distance < closestDistance then
+				closest, closestDistance = playerRoot, distance
+			end
+		end
+	end
+	if closest then
+		local look = flat(closest.Position - giant.position)
+		if look.Magnitude > 0.1 then
+			giant.facing = (giant.facing + (look.Unit - giant.facing) * math.min(dt * 2, 1)).Unit
+		end
+	end
+	-- a little dance: legs swing and the whole giant hops
+	giant.swingAmount = 0.6
+	giant.walkPhase += dt * 5
+	for _, leg in giant.legs do
+		local angle = math.sin(giant.walkPhase + leg.phase) * giant.settings.swing * 0.6
+		leg.motor.C0 = leg.baseC0 * CFrame.Angles(angle, 0, 0)
+	end
+	local hop = math.abs(math.sin(now * (if giant.name == "Santa" then 2.6 else 3.2))) * 1.2
+	local sway = math.sin(now * 1.3) * 0.08
+	root.CFrame = CFrame.lookAt(giant.position, giant.position + giant.facing) * CFrame.Angles(0, 0, sway) + Vector3.new(0, hop, 0)
+end
+
+-- Every so often: do the hunting giants smell the Pillow? Are both at the site?
+local function checkLure(now: number)
+	if saved then
+		return
+	end
+	local holderRoot = LureSystem.HolderRoot()
+	if holderRoot then
+		for _, giant in giants do
+			if (giant.state == "Chasing" or giant.state == "Returning") and flat(holderRoot.Position - giant.position).Magnitude < LURE_DISTANCE then
+				startLure(giant)
+			end
+		end
+	end
+	local waiting, firstArrival = 0, math.huge
+	for _, giant in giants do
+		if giant.state == "Lured" and giant.atSiteSince then
+			waiting += 1
+			firstArrival = math.min(firstArrival, giant.atSiteSince)
+		end
+	end
+	if waiting > 0 and (waiting == #giants or now - firstArrival > SITE_WAIT) then
+		task.spawn(redeem)
 	end
 end
 
@@ -694,9 +1048,11 @@ local function checkForIntruders(now: number)
 				if root and region(root.Position) == "Lair" then
 					local distance = ((root.Position - giant.homeCenter) * Vector3.new(1, 0, 1)).Magnitude
 					if distance < giant.settings.wakeRadius then
+						local holderRoot = LureSystem.HolderRoot()
+						local lured = holderRoot ~= nil and region(holderRoot.Position) ~= "Outside"
 						for index, other in giants do
 							if other.state == "Home" then
-								task.delay((index - 1) * 0.8, wake, other)
+								task.delay((index - 1) * 0.8, wake, other, lured)
 							end
 						end
 						return
@@ -749,6 +1105,9 @@ local function addGiant(model: Instance)
 		returnStarted = 0,
 		pauseUntil = 0,
 		homeSince = -math.huge,
+		trailIndex = 1,
+		trailGeneration = -1,
+		atSiteSince = nil,
 	}
 	remember(giant)
 	setState(giant, "Home")
@@ -775,11 +1134,18 @@ function LairGiants.Init()
 		local now = os.clock()
 		if now >= nextIntruderCheck then
 			nextIntruderCheck = now + 0.25
-			checkForIntruders(now)
+			if not saved then
+				checkForIntruders(now)
+			end
+			checkLure(now)
 		end
 		for _, giant in giants do
 			if giant.state == "Chasing" or giant.state == "Returning" then
 				step(giant, dt, now)
+			elseif giant.state == "Lured" then
+				stepLured(giant, dt, now)
+			elseif giant.state == "Saved" then
+				stepSaved(giant, dt, now)
 			end
 		end
 	end)

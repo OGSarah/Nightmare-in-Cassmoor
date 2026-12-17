@@ -5,7 +5,10 @@
 --   Surface: the swirling disc you walk through (a Cylinder part)
 --   Exit: an Attachment on the ground in front of the ring, facing away from it
 -- There is one in the hayloft of the farm barn and one in the gravel clearing in
--- front of Frostbite Hollow, linked to each other.
+-- front of Frostbite Hollow, linked to each other, and one in the Elysian Fields
+-- linked to one beside the Underworld Gate pool.
+-- A portal with an Enabled attribute of false is dark and can't be used (the
+-- Underworld Gate's, until the gate is opened; see Underworld).
 -- The screen flashes icy white while you travel, a whoosh plays and each portal
 -- hums when you're near it. You can't go through while sitting on a vehicle.
 -- Uses the Audio API (AudioPlayer -> Wire -> AudioEmitter / AudioDeviceOutput).
@@ -29,7 +32,9 @@ local WHOOSH = "rbxassetid://9119466852" -- "Spirit Pass Bys Fast Overlapping Wh
 
 local player = Players.LocalPlayer
 
-type Portal = { model: Model, surface: BasePart }
+type Portal = { model: Model, surface: BasePart, hum: AudioPlayer }
+
+local GLOW_PARTS = { Surface = true, Surface_Glow = true, Sparkle_Volume = true, Mist_Volume = true }
 
 local portals: { [Model]: Portal } = {}
 local busy = false
@@ -103,9 +108,29 @@ local function addPortal(model: Instance)
 	hum.PlaybackSpeed = 0.85
 	hum.Parent = surface
 	connect(hum, emitter)
-	hum:Play()
+	portals[model] = { model = model, surface = surface, hum = hum }
 
-	portals[model] = { model = model, surface = surface }
+	-- dark and silent while switched off
+	local function update()
+		local enabled = model:GetAttribute("Enabled") ~= false
+		for _, part in model:GetChildren() do
+			if GLOW_PARTS[part.Name] and part:IsA("BasePart") then
+				part.LocalTransparencyModifier = if enabled then 0 else 1
+				for _, effect in part:GetDescendants() do
+					if effect:IsA("ParticleEmitter") or effect:IsA("Light") or effect:IsA("Sparkles") then
+						effect.Enabled = enabled
+					end
+				end
+			end
+		end
+		if enabled then
+			hum:Play()
+		else
+			hum:Stop()
+		end
+	end
+	model:GetAttributeChangedSignal("Enabled"):Connect(update)
+	update()
 end
 
 local function removePortal(model: Instance)
@@ -160,6 +185,9 @@ RunService.Heartbeat:Connect(function()
 		return
 	end
 	for model, portal in portals do
+		if model:GetAttribute("Enabled") == false then
+			continue
+		end
 		-- the Surface cylinder's X axis points through the ring
 		local surface = portal.surface
 		local here = surface.CFrame:PointToObjectSpace(root.Position)

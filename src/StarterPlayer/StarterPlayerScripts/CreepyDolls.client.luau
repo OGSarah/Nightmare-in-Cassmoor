@@ -20,6 +20,7 @@ local MAX_TURN = math.rad(120) -- how far a head can turn from straight ahead
 local MAX_TILT = math.rad(35)
 local LAIR_Z = 3350 -- the lair door; the lair is further south (+Z)
 local LAIR_HALF_WIDTH = 75
+local LAIR_END_Z = 3560 -- the back of the cavern (the Underworld is further on)
 
 local GIGGLE_ASSET = "rbxassetid://9113784466" -- "Child Giggle 1 (SFX)", Pro Sound Effects
 local MUSIC_BOX_ASSET = "rbxassetid://9117044359" -- "Music Box Wind Up 1 (SFX)", Pro Sound Effects
@@ -86,7 +87,7 @@ local function lookingAt(doll: Doll, target: Vector3): CFrame
 end
 
 local function inLair(position: Vector3): boolean
-	return position.Z > LAIR_Z and math.abs(position.X) < LAIR_HALF_WIDTH
+	return position.Z > LAIR_Z and position.Z < LAIR_END_Z and math.abs(position.X) < LAIR_HALF_WIDTH
 end
 
 ---------------------------------------------------------------------------

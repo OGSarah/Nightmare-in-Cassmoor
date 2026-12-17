@@ -11,6 +11,8 @@
 --   * a canoe instead floats on the creek's water and won't paddle onto land
 --     (it probes the terrain ahead of its bow). Near the waterfalls it looks
 --     higher up for water, so you can ride down them and paddle back up.
+--     Invisible walls tagged CanoeBarrier stop it too (the Underworld Gate,
+--     until it's opened).
 -- It does this through the vehicle's "Drive" LinearVelocity and "Upright"
 -- AlignOrientation constraints, which it switches on only while riding.
 
@@ -81,6 +83,19 @@ local waterParams = RaycastParams.new()
 waterParams.FilterType = Enum.RaycastFilterType.Include
 waterParams.FilterDescendantsInstances = { workspace.Terrain }
 waterParams.IgnoreWater = false
+
+local barrierParams = RaycastParams.new()
+barrierParams.FilterType = Enum.RaycastFilterType.Include
+
+-- Is there a CanoeBarrier between here and `reach` studs along heading?
+local function barrierAhead(position: Vector3, heading: Vector3, reach: number): boolean
+	local barriers = CollectionService:GetTagged("CanoeBarrier")
+	if #barriers == 0 then
+		return false
+	end
+	barrierParams.FilterDescendantsInstances = barriers
+	return workspace:Raycast(position, heading * reach, barrierParams) ~= nil
+end
 
 local function nearWaterfall(position: Vector3): Vector3?
 	for _, fall in CreekLines.waterfalls do
@@ -240,6 +255,9 @@ local function startDriving(model: Model, seat: VehicleSeat, handling: Handling)
 				if not waterBelow(tip, here.Y) then
 					speed = 0
 				end
+			end
+			if math.abs(speed) > 0.05 and barrierAhead(here, heading * math.sign(speed), hull.Size.Z / 2 + 1.5 + math.abs(speed) * dt) then
+				speed = 0
 			end
 			local halfHeight = hull.Size.Y / 2
 			if surface then

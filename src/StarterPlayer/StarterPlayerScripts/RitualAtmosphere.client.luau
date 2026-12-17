@@ -3,6 +3,13 @@
 --   * Ritual site: dark and purple as you get close to the stone circle.
 --   * Frostbite Hollow: cold, foggy and dark the deeper you follow the dirt path
 --     from the gravel clearing toward Santa and Rudolph's lair.
+--   * The Underworld (behind the gate at the end of the creek): ghostly teal on
+--     the Acheron and the Styx, grey in the Asphodel Meadows, red by the fire
+--     river and Tartarus, dim purple in the Palace of Hades, and bright, warm
+--     golden daylight in the Elysian Fields.
+-- Once Christmas is saved (workspace attribute ChristmasSaved) the ritual site
+-- is no longer dark.
+-- Moving between places blends smoothly from one look to the next.
 
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
@@ -39,6 +46,38 @@ type Zone = {
 	strength: (position: Vector3) -> number, -- 0 = normal, 1 = fully dark
 }
 
+-- Inside the Underworld: the Acheron tunnel behind the gate, or the great cavern.
+local function inUnderworld(position: Vector3): boolean
+	if position.Z >= 3880 then
+		return math.abs(position.X) < 240 and position.Y < 230
+	end
+	return position.Z > 3296 and position.X > 50 and position.Y < 112
+end
+
+local function underworldZone(test: (position: Vector3) -> boolean): (position: Vector3) -> number
+	return function(position)
+		return if inUnderworld(position) and test(position) then 1 else 0
+	end
+end
+
+local function palette(clock: number, brightness: number, ambient: Color3, outdoor: Color3, exposure: number, density: number, color: Color3, decay: Color3, haze: number, saturation: number, contrast: number, tint: Color3): Palette
+	return {
+		ClockTime = clock,
+		Brightness = brightness,
+		Ambient = ambient,
+		OutdoorAmbient = outdoor,
+		ExposureCompensation = exposure,
+		AtmosphereDensity = density,
+		AtmosphereColor = color,
+		AtmosphereDecay = decay,
+		AtmosphereHaze = haze,
+		Saturation = saturation,
+		Contrast = contrast,
+		Tint = tint,
+	}
+end
+local rgb = Color3.fromRGB
+
 local ZONES: { Zone } = {
 	{
 		name = "Ritual",
@@ -58,6 +97,9 @@ local ZONES: { Zone } = {
 			Tint = Color3.fromRGB(205, 195, 255),
 		},
 		strength = function(position)
+			if workspace:GetAttribute("ChristmasSaved") then
+				return 0
+			end
 			local offset = position - RITUAL_CENTER
 			local distance = Vector2.new(offset.X, offset.Z).Magnitude
 			return math.clamp(
@@ -86,11 +128,51 @@ local ZONES: { Zone } = {
 			Tint = Color3.fromRGB(200, 212, 238),
 		},
 		strength = function(position)
-			if math.abs(position.X) > FOREST_HALF_WIDTH then
+			if math.abs(position.X) > FOREST_HALF_WIDTH or inUnderworld(position) then
 				return 0
 			end
 			return math.clamp((position.Z - FOREST_FADE_START_Z) / (FOREST_FULL_DARK_Z - FOREST_FADE_START_Z), 0, 1)
 		end,
+	},
+	{
+		name = "Styx",
+		-- the Acheron tunnel and the River Styx: ghostly teal gloom
+		palette = palette(24, 0.3, rgb(46, 66, 76), rgb(30, 46, 56), 0, 0.55, rgb(40, 62, 72), rgb(10, 22, 32), 2, -0.3, 0.15, rgb(190, 228, 235)),
+		strength = underworldZone(function(position)
+			return position.Z < 4200
+		end),
+	},
+	{
+		name = "Asphodel",
+		-- grey, dim and still
+		palette = palette(24, 0.4, rgb(84, 84, 90), rgb(70, 70, 76), 0, 0.5, rgb(120, 120, 126), rgb(60, 60, 66), 3, -0.75, 0.05, rgb(226, 226, 232)),
+		strength = underworldZone(function(position)
+			return position.Z >= 4200 and position.Z < 4560
+		end),
+	},
+	{
+		name = "Fire",
+		-- Phlegethon and Tartarus: red firelight and smoke
+		palette = palette(24, 0.4, rgb(96, 44, 32), rgb(70, 30, 20), 0, 0.45, rgb(120, 50, 30), rgb(60, 15, 5), 2, 0.1, 0.25, rgb(255, 212, 190)),
+		strength = underworldZone(function(position)
+			return (position.Z >= 4560 and position.Z < 4644) or (position.Z >= 4644 and position.X < 0)
+		end),
+	},
+	{
+		name = "Palace",
+		-- the Palace of Hades: dim, rich purple
+		palette = palette(24, 0.4, rgb(76, 64, 84), rgb(56, 48, 64), 0, 0.4, rgb(70, 56, 80), rgb(30, 20, 40), 1.5, -0.15, 0.15, rgb(240, 226, 236)),
+		strength = underworldZone(function(position)
+			return position.Z >= 4644 and position.Z < 4842 and position.X >= 0
+		end),
+	},
+	{
+		name = "Elysium",
+		-- the Elysian Fields: warm golden daylight
+		palette = palette(14, 3, rgb(160, 148, 118), rgb(190, 178, 146), 0.3, 0.3, rgb(255, 240, 200), rgb(255, 220, 160), 1.5, 0.2, 0.05, rgb(255, 246, 228)),
+		strength = underworldZone(function(position)
+			return position.Z >= 4842 and position.X >= 0
+		end),
 	},
 }
 
@@ -124,60 +206,105 @@ local function lerp(a: number, b: number, t: number): number
 	return a + (b - a) * t
 end
 
-local function apply(dark: Palette, t: number)
-	local clock = lerp(normal.ClockTime, dark.ClockTime, t)
-	Lighting.ClockTime = clock % 24
-	Lighting.Brightness = lerp(normal.Brightness, dark.Brightness, t)
-	Lighting.Ambient = normal.Ambient:Lerp(dark.Ambient, t)
-	Lighting.OutdoorAmbient = normal.OutdoorAmbient:Lerp(dark.OutdoorAmbient, t)
-	Lighting.ExposureCompensation = lerp(normal.ExposureCompensation, dark.ExposureCompensation, t)
+local NUMBERS = { "ClockTime", "Brightness", "ExposureCompensation", "AtmosphereDensity", "AtmosphereHaze", "Saturation", "Contrast" }
+local COLORS = { "Ambient", "OutdoorAmbient", "AtmosphereColor", "AtmosphereDecay", "Tint" }
 
-	if atmosphere then
-		atmosphere.Density = lerp(normal.AtmosphereDensity, dark.AtmosphereDensity, t)
-		atmosphere.Color = normal.AtmosphereColor:Lerp(dark.AtmosphereColor, t)
-		atmosphere.Decay = normal.AtmosphereDecay:Lerp(dark.AtmosphereDecay, t)
-		atmosphere.Haze = lerp(normal.AtmosphereHaze, dark.AtmosphereHaze, t)
+-- The normal look as a palette (no colour correction).
+local base: Palette = {
+	ClockTime = normal.ClockTime,
+	Brightness = normal.Brightness,
+	Ambient = normal.Ambient,
+	OutdoorAmbient = normal.OutdoorAmbient,
+	ExposureCompensation = normal.ExposureCompensation,
+	AtmosphereDensity = normal.AtmosphereDensity,
+	AtmosphereColor = normal.AtmosphereColor,
+	AtmosphereDecay = normal.AtmosphereDecay,
+	AtmosphereHaze = normal.AtmosphereHaze,
+	Saturation = 0,
+	Contrast = 0,
+	Tint = Color3.new(1, 1, 1),
+}
+
+local function blend(from: Palette, to: Palette, t: number): Palette
+	local result = table.clone(from)
+	for _, key in NUMBERS do
+		result[key] = lerp(from[key], to[key], t)
 	end
-
-	colorCorrection.Enabled = t > 0
-	colorCorrection.Saturation = dark.Saturation * t
-	colorCorrection.Contrast = dark.Contrast * t
-	colorCorrection.TintColor = Color3.new(1, 1, 1):Lerp(dark.Tint, t)
+	for _, key in COLORS do
+		result[key] = from[key]:Lerp(to[key], t)
+	end
+	return result
 end
 
-local current = 0
-local activeZone: Zone = ZONES[1]
+-- A zone's palette, with the clock moved forward from the normal time (so dusk
+-- falls first on the way to midnight instead of running the clock backwards).
+local function forward(zonePalette: Palette): Palette
+	local target = table.clone(zonePalette)
+	while target.ClockTime < normal.ClockTime do
+		target.ClockTime += 24
+	end
+	return target
+end
+
+local function apply(look: Palette)
+	Lighting.ClockTime = look.ClockTime % 24
+	Lighting.Brightness = look.Brightness
+	Lighting.Ambient = look.Ambient
+	Lighting.OutdoorAmbient = look.OutdoorAmbient
+	Lighting.ExposureCompensation = look.ExposureCompensation
+	if atmosphere then
+		atmosphere.Density = look.AtmosphereDensity
+		atmosphere.Color = look.AtmosphereColor
+		atmosphere.Decay = look.AtmosphereDecay
+		atmosphere.Haze = look.AtmosphereHaze
+	end
+	local changed = math.abs(look.Saturation) > 0.001 or math.abs(look.Contrast) > 0.001 or look.Tint ~= Color3.new(1, 1, 1)
+	colorCorrection.Enabled = changed
+	colorCorrection.Saturation = look.Saturation
+	colorCorrection.Contrast = look.Contrast
+	colorCorrection.TintColor = look.Tint
+end
+
+local current: Palette = table.clone(base)
+local settled = true
 
 RunService.RenderStepped:Connect(function(dt)
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 
-	local bestZone, target = activeZone, 0
+	local target = base
 	if root then
+		local bestZone, bestStrength = nil, 0
 		for _, zone in ZONES do
 			local strength = zone.strength(root.Position)
-			if strength > target then
-				bestZone, target = zone, strength
+			if strength > bestStrength then
+				bestZone, bestStrength = zone, strength
 			end
 		end
-	end
-
-	-- The zones are far apart, but if the player somehow jumps from one to the
-	-- other (a respawn or teleport), fade back to normal before switching colours.
-	if bestZone ~= activeZone then
-		if current > 0 then
-			target = 0
-		else
-			activeZone = bestZone
+		if bestZone then
+			target = blend(base, forward(bestZone.palette), bestStrength)
 		end
 	end
 
-	local nextValue = current + (target - current) * math.min(dt * FADE_SPEED, 1)
-	if math.abs(nextValue - target) < 0.001 then
-		nextValue = target
+	-- follow the target smoothly, and stop working once it's reached
+	local t = math.min(dt * FADE_SPEED, 1)
+	local difference = 0
+	for _, key in NUMBERS do
+		difference += math.abs(current[key] - target[key])
 	end
-	if nextValue ~= current then
-		current = nextValue
-		apply(activeZone.palette, current)
+	for _, key in COLORS do
+		local a, b = current[key], target[key]
+		difference += math.abs(a.R - b.R) + math.abs(a.G - b.G) + math.abs(a.B - b.B)
 	end
+	if difference < 0.002 then
+		if not settled then
+			current = table.clone(target)
+			apply(current)
+			settled = true
+		end
+		return
+	end
+	settled = false
+	current = blend(current, target, t)
+	apply(current)
 end)

@@ -532,32 +532,20 @@ end
 
 ## Step 7 — Pillow Lure Mechanic
 
-**Goal:** Players place the pillow to draw an enemy to a chosen spot.
+**Goal:** The pillow draws Santa and Rudolph to the ritual site.
 **Owner:** Dev · PO (story) · **Requirements:** FR-06
 
 ### Tasks
 
-- [ ] **PO decision:** whose pillow is it, and which enemy does it lure? *(README Open Question.)*
-- [ ] Allow the player to **place** the pillow (press a key/button while holding it).
-- [ ] While placed, the target enemy switches to the **Lured** state and walks to it.
-- [ ] Lure lasts a set time (e.g. 20 seconds) or until the ritual triggers.
-- [ ] Add a visual cue (soft glow, floating particles) and a sound to show it's working.
-
-### Technical Notes
-
-```lua
--- LureSystem: publish the lure position for the AI to read
-workspace:SetAttribute("LurePosition", pillow.Position)
-task.delay(20, function()
-	workspace:SetAttribute("LurePosition", nil)
-end)
-```
-
-The AI checks `workspace:GetAttribute("LurePosition")` each tick and prioritises it over chasing players.
+- [ ] **PO decision:** whose pillow is it? *(README Open Question.)*
+- [x] The pillow (plump rose-pink velvet with gold piping, buttons and four gold tassels) rests in a marble shrine in the Elysian Fields, deep in the underworld. Picking it up adds it to the inventory and puts the `Pillow_Tool` (ReplicatedStorage.Assets, `StoryItem = "Pillow"`) in your hands; it stays in StarterGear, and if its carrier leaves the game it goes back to the shrine.
+- [x] `LureSystem` records the carrier's trail (a point every 4 studs; a gap over 60 studs is a jump, such as a portal).
+- [x] `LairGiants`: when the carrier comes into the lair, or within 100 studs of the hunting giants, they switch to the **Lured** state and walk along the trail, Santa 18 and Rudolph 32 studs behind, speeding up (to 75) when they fall behind and puffing across jumps. Once the carrier steps into the stone circle they follow them in. Nobody can be caught while carrying the pillow, and the giants don't chase its carrier.
+- [x] When a lured giant stands in the circle (and the other arrives, or after 25 seconds by magic), they are **Saved**: golden light, a flash, their red eyes, fangs and spikes go, gold sparkles fall, and they bounce happily at the site for good. The workspace attribute `ChristmasSaved` is set, the ritual site is no longer dark, and Santa thanks everyone and wishes them a merry Christmas.
 
 ### Definition of Done
 
-- Placing the pillow reliably pulls the enemy into the ritual circle.
+- Carrying the pillow reliably leads Santa and Rudolph into the ritual circle.
 
 ---
 
@@ -623,14 +611,12 @@ return ThrowSystem
 ### Tasks
 
 - [x] Make the ritual site spooky (Studio, `Workspace.RitualSite`): a terrain moat of dark water around an island, an old rope bridge from the ritual road, gate pillars with purple flames, a glowing rune rim on the stone circle, dead trees, gravestones, mist over the water and floating wisps. The standing stones now form a proper ring around the circle.
-- [x] `RitualAtmosphere.client.luau`: as a player walks toward the site, their sky fades to midnight with dim purple light, thicker haze and washed-out colour. Fully dark within 75 studs of the centre; fades out by 190 studs. Each player sees it only when they are near the site. The same script also handles the Frostbite Hollow zone (cold blue-grey mist), switching colours only after fading back to normal.
-- [ ] Build the rest of the ritual site: candle stands and the book on a pedestal.
-- [ ] **Phase 1 — Prepare:** place all candles on the stands (ProximityPrompt per stand).
-- [ ] **Phase 2 — Light:** use the lighter to light each candle.
-- [ ] **Phase 3 — Lure:** place the pillow to draw the enemy into the circle.
-- [ ] **Phase 4 — Finish:** throw the lighter at the target to complete the ritual.
-- [ ] Ritual can't start until all required items are collected (book shows what's missing).
-- [ ] Finale effects: flash of light, wind, enemy dragged down/vanishes, portal opens to the underworld.
+- [x] `RitualAtmosphere.client.luau`: as a player walks toward the site, their sky fades to midnight with dim purple light, thicker haze and washed-out colour. Fully dark within 75 studs of the centre; fades out by 190 studs. Each player sees it only when they are near the site. The same script also handles the Frostbite Hollow zone (cold blue-grey mist) and the underworld zones, blending smoothly from one look to the next.
+- [x] Build the rest of the ritual site (`Workspace.RitualSite.Ritual_Altar`): a black stone altar with a bronze book stand west of the centre stone, and five bronze candle stands in a star round the circle.
+- [x] **The ritual (`RitualSystem`):** hold E at the altar with the black book, 5 candles and the lighter (not the pillow). The book lays itself open, the candles appear and light themselves, the runes blaze and the ground shakes, a vortex opens in front of whoever started it and a giant golden **Magic Key** forms and floats there. "Take" puts it in your hands (`Magic_Key` tool). If its carrier leaves before the gate is open, it floats back over the altar.
+- [x] Missing items are listed on screen when you try the altar.
+- [x] **The lure finale:** see Step 7; Santa and Rudolph are turned good in the circle.
+- [ ] **Lighter throw:** still to decide where it fits (Step 8).
 
 ### Technical Notes
 
@@ -655,11 +641,14 @@ Locked → Preparing → Lit → Luring → Complete
 
 ### Tasks
 
-- [ ] **PO decision:** is the underworld the final level or visited mid-game?
-- [ ] **PO activity:** describe what the underworld looks like (frozen caves? broken toys? upside-down Christmas trees?).
-- [ ] Build the area in `Workspace.Underworld` far below the map (or as a separate place).
-- [ ] Teleport players in when the ritual portal opens.
-- [ ] Add a final objective/escape sequence and an **ending scene** (Christmas morning, everything back to normal).
+- [x] **PO decision:** players go there after the ritual, to find the pillow.
+- [x] **The Gate of the Underworld** (`Workspace.Underworld.Underworld_Gate`): two great doors in the cliff over the creek's last pool past Frostbite Hollow. Hold E at the lock (from the canoe, or swimming) with the Magic Key: the key flies into the lock and turns, the doors swing open, the invisible `CanoeBarrier` wall goes, the workspace attribute `UnderworldOpen` is set and the portal beside the pool (`Portal_UnderworldGate`, `Enabled = false` until then) lights up. Without the key you're told what to do.
+- [x] **River Acheron:** a sconce-lit tunnel with three 16-stud waterfalls (in `CreekLines.waterfalls`) and a walkway, into the great cavern (terrain, x −232..232, z 3880..5156). The map now reaches z 5206.
+- [x] **The cavern, zone by zone:** the River Styx with docks, Charon's ferry rowing across (Ride) and waiting shades; Cerberus at the gate arch (heads track you, growls, can be petted); the Asphodel Meadows with asphodels, dead trees, drifting shades and the Lethe font (Drink: the screen blurs, goes grey and swims, and you forget your name for a moment); the fire river Phlegethon with a bronze bridge; Tartarus, a red-lit pit with chains inside a bronze wall, with a balcony; the Palace of Hades with the three judges and Hades' throne; and the bright Elysian Fields with golden trees, flowers, a stream, a glowing sun, the pillow's shrine and a portal back to the gate pool. Touching the fire or falling into the pit throws you back to safety (parts tagged `UnderworldHazard`).
+- [x] Each zone has its own lighting (`RitualAtmosphere`), the water is dark underground and a drone hangs in the cavern (`Underworld.client`).
+- [x] Story messages, flashes and camera shakes go through the `Story` remote (`Story.luau` / `Story.client.luau`).
+- [ ] **Test portals (temporary):** `Portal_Test_MainHouse` in the Main House backyard and `Portal_Test_Underworld` on the Styx shore link to each other (attribute `TestPortal`). Remove them before publishing.
+- [ ] Add an **ending scene** (Christmas morning, everything back to normal).
 
 ### Technical Notes
 
@@ -669,6 +658,7 @@ Locked → Preparing → Lit → Luring → Complete
 ### Definition of Done
 
 - Players can enter, complete, and exit the underworld and see the ending.
+- Playtested: the ritual makes the key, the key opens the gate, the pillow can be taken, the lure brings both giants to the circle and they're saved.
 
 ---
 

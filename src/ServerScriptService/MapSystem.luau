@@ -24,7 +24,7 @@ local CreekLines = require(ReplicatedStorage.Modules.CreekLines)
 
 local MapSystem = {}
 
-local WORLD = { x1 = -500, z1 = -1830, x2 = 850, z2 = 3870 }
+local WORLD = { x1 = -500, z1 = -1830, x2 = 850, z2 = 5210 }
 local CHECK_EVERY = 0.4
 local SEE_DISTANCE = 80 -- roads, paths and the creek this close go on your map
 local PIECE_LENGTH = 60 -- long roads and the creek are split into pieces this long
@@ -36,8 +36,8 @@ local STORE_NAME = "MapDiscoveries"
 --   from = a path under Workspace.Cassmoor.Greybox (or Workspace for "RitualSite...")
 --   rect = { x1, z1, x2, z2 }, circle = { x, z, radius },
 --   line = { x1, z1, x2, z2, width }
--- Kinds (colours are in Map.client.luau): forest, darkForest, mountains, park, lot, field,
--- clearing, water, island, plaza, tunnel, fence, building.
+-- Kinds (colours are in Map.client.luau): forest, darkForest, mountains, cave, park, lot,
+-- field, meadow, clearing, water, pit, island, plaza, lava, tunnel, fence, building.
 type ShapeSpec = { kind: string, from: string?, rect: { number }?, circle: { number }?, line: { number }? }
 type PlaceSpec = {
 	id: string,
@@ -319,6 +319,99 @@ local PLACES: { PlaceSpec } = {
 		region = { -64, 3324, 64, 3536 },
 		label = { 0, 3550 },
 		shapes = { { kind = "building", from = "Evil_Lair.Lair_Interior" } },
+	},
+	{
+		id = "river_acheron",
+		name = "River Acheron",
+		region = { 70, 3296, 150, 3880 },
+		maxY = 112,
+		label = { 175, 3600 },
+		minor = true,
+		shapes = {
+			{ kind = "building", line = { 73, 3296, 120, 3296, 4 } }, -- the Gate of the Underworld
+			{ kind = "tunnel", line = { 92, 3292, 100, 3380, 30 } },
+			{ kind = "tunnel", line = { 100, 3380, 122, 3510, 30 } },
+			{ kind = "tunnel", line = { 122, 3510, 126, 3590, 30 } },
+			{ kind = "tunnel", line = { 126, 3590, 122, 3750, 30 } },
+			{ kind = "tunnel", line = { 122, 3750, 120, 3912, 30 } },
+		},
+	},
+	{
+		id = "river_styx",
+		name = "River Styx",
+		region = { -232, 3880, 232, 4200 },
+		maxY = 230,
+		label = { -120, 3960 },
+		shapes = {
+			{ kind = "cave", rect = { -232, 3880, 232, 4200 } },
+			{ kind = "building", rect = { -46, 3977, -34, 3999 } }, -- Charon's docks
+			{ kind = "building", rect = { -46, 4055, -34, 4077 } },
+			{ kind = "building", rect = { -28, 4194, 28, 4202 } }, -- Cerberus's gate
+		},
+	},
+	{
+		id = "asphodel_meadows",
+		name = "Asphodel Meadows",
+		region = { -232, 4200, 232, 4560 },
+		maxY = 230,
+		label = { 40, 4380 },
+		shapes = {
+			{ kind = "tunnel", rect = { -22, 4200, 22, 4244 } },
+			{ kind = "meadow", rect = { -232, 4244, 232, 4560 } },
+			{ kind = "water", circle = { -152, 4410, 70 } }, -- the pool of Lethe
+		},
+	},
+	{
+		id = "phlegethon",
+		name = "River Phlegethon",
+		region = { -232, 4560, 232, 4644 },
+		maxY = 230,
+		label = { 120, 4585 },
+		minor = true,
+		shapes = {
+			{ kind = "cave", rect = { -232, 4560, 232, 4644 } },
+			{ kind = "lava", line = { -232, 4601, -120, 4591, 28 } },
+			{ kind = "lava", line = { -120, 4591, -40, 4603, 28 } },
+			{ kind = "lava", line = { -40, 4603, 60, 4609, 28 } },
+			{ kind = "lava", line = { 60, 4609, 150, 4594, 28 } },
+			{ kind = "lava", line = { 150, 4594, 232, 4591, 28 } },
+			{ kind = "road", line = { 0, 4578, 0, 4639, 10 } }, -- the bronze bridge
+		},
+	},
+	{
+		id = "tartarus",
+		name = "Tartarus",
+		region = { -232, 4644, -16, 5156 },
+		maxY = 230,
+		label = { -124, 5040 },
+		shapes = {
+			{ kind = "cave", rect = { -232, 4644, -16, 5156 } },
+			{ kind = "pit", circle = { -124, 4900, 84 } },
+		},
+	},
+	{
+		id = "palace_of_hades",
+		name = "Palace of Hades",
+		region = { 16, 4644, 232, 4848 },
+		maxY = 230,
+		label = { 175, 4700 },
+		shapes = {
+			{ kind = "cave", rect = { 16, 4644, 232, 4848 } },
+			{ kind = "plaza", rect = { 90, 4650, 150, 4832 } },
+			{ kind = "building", line = { 16, 4841, 104, 4841, 14 } },
+			{ kind = "building", line = { 136, 4841, 232, 4841, 14 } },
+		},
+	},
+	{
+		id = "elysian_fields",
+		name = "Elysian Fields",
+		region = { 16, 4848, 232, 5156 },
+		maxY = 230,
+		label = { 120, 5120 },
+		shapes = {
+			{ kind = "park", rect = { 16, 4848, 232, 5156 } },
+			{ kind = "building", circle = { 170, 5090, 13 } }, -- the Pillow's shrine
+		},
 	},
 	{
 		id = "public_works",

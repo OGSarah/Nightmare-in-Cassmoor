@@ -18,6 +18,10 @@
 --           the gravel clearing -> through Frostbite Hollow to a pool near the lair
 --   Park:   from the gorge behind the Log Cabin to the creek in the Town Park,
 --           which pours into the gorge over a waterfall
+--   Acheron: from the pool through the Gate of the Underworld, down the tunnel
+--           over three 16-stud waterfalls, into the River Styx
+--   Styx:   the river across the Underworld's great cavern, at y = 24
+--   Elysium: the clear stream through the Elysian Fields, at y = 36
 
 local CreekLines = {}
 
@@ -66,14 +70,30 @@ CreekLines.lines = {
 	Park = {
 		{ 152, 900 }, { 230, 920 }, { 330, 935 }, { 450, 945 }, { 530, 948 },
 	},
+	Acheron = {
+		{ 85, 3280, 72 }, { 92, 3292, 72 }, { 93, 3330, 72 }, { 100, 3380, 72 }, { 112, 3440, 72 },
+		{ 122, 3510, 56 }, { 126, 3590, 56 }, { 125, 3670, 40 }, { 122, 3750, 40 }, { 120, 3830, 24 },
+		{ 120, 3912, 24 }, { 120, 4052, 24 },
+	},
+	Styx = {
+		{ -220, 4036, 24 }, { -160, 4024, 24 }, { -100, 4020, 24 }, { -40, 4027, 24 }, { 20, 4041, 24 },
+		{ 80, 4051, 24 }, { 140, 4051, 24 }, { 200, 4040, 24 }, { 220, 4036, 24 },
+	},
+	Elysium = {
+		{ 30, 4870, 36 }, { 80, 4930, 36 }, { 120, 5000, 36 }, { 160, 5040, 36 }, { 200, 5080, 36 }, { 228, 5140, 36 },
+	},
 }
 
--- The waterfalls: from the pond into the tunnel's north ravine, and from the
--- Town Park creek into the end of the gorge.
+-- The waterfalls: from the pond into the tunnel's north ravine, from the
+-- Town Park creek into the end of the gorge, and the River Acheron's three falls
+-- in the tunnel under the mountains (each at the middle of its drop).
 local pondFall = along(CreekLines.RAVINE_FROM)
 CreekLines.waterfalls = {
 	Vector3.new(pondFall[1], -12, pondFall[2]),
 	Vector3.new(551, -10, 949),
+	Vector3.new(119.1, 64, 3489.8),
+	Vector3.new(125.3, 48, 3649.5),
+	Vector3.new(121, 32, 3789.4),
 }
 
 -- The closest point on any creek line to `position` (at the water's height,
