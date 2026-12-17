@@ -482,10 +482,32 @@ local PLACES: { PlaceSpec } = {
 			{ kind = "snow", circle = { 570, -1420, 150 } }, -- the island
 			{ kind = "road", line = { 374, -1420, 428, -1420, 10 } }, -- the candy-cane bridge
 			{ kind = "plaza", circle = { 520, -1420, 28 } },
-			{ kind = "building", from = "North_Pole.Santas_House.Shell" },
-			{ kind = "building", from = "North_Pole.Elf_Workshop.Shell" },
-			{ kind = "building", from = "North_Pole.Reindeer_Barn.Shell" },
 		},
+	},
+	-- the North Pole's buildings, each found on its own
+	{
+		id = "santas_house",
+		minor = true,
+		name = "Santa's House",
+		region = { 596, -1478, 688, -1362 },
+		label = { 645, -1420 },
+		shapes = { { kind = "building", from = "North_Pole.Santas_House.Shell" } },
+	},
+	{
+		id = "elf_workshop",
+		minor = true,
+		name = "Elf Workshop",
+		region = { 487, -1544, 603, -1476 },
+		label = { 545, -1510 },
+		shapes = { { kind = "building", from = "North_Pole.Elf_Workshop.Shell" } },
+	},
+	{
+		id = "reindeer_barn",
+		minor = true,
+		name = "Reindeer Barn",
+		region = { 486, -1362, 592, -1303 },
+		label = { 540, -1332 },
+		shapes = { { kind = "building", from = "North_Pole.Reindeer_Barn.Shell" } },
 	},
 }
 

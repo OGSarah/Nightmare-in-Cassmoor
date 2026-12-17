@@ -12,7 +12,9 @@
 -- Underworld Gate at the far end of the creek (see Underworld) and use it there.
 -- If whoever carries the key leaves the game before the gate is open, the key
 -- floats back over the altar for someone else to take.
--- Workspace attributes: RitualDone (true once the ritual has been done).
+-- Workspace attributes: RitualDone (true once the ritual has been done) and
+-- RitualPerforming (true while the ritual is happening, until a few seconds
+-- after the key appears: RitualAtmosphere darkens the ritual site only then).
 -- Later, LairGiants calls RitualSystem.Flare when Santa and Rudolph are saved.
 
 local Players = game:GetService("Players")
@@ -276,8 +278,11 @@ local function vortex(at: Vector3): BasePart
 	return core
 end
 
+local RITUAL_DARK_AFTER = 4 -- seconds the sky stays dark after the key appears
+
 local function perform(player: Player)
 	performing = true
+	workspace:SetAttribute("RitualPerforming", true)
 	local altarPart = altar:FindFirstChild("Altar_Prompt") :: BasePart
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -369,6 +374,9 @@ local function perform(player: Player)
 	done = true
 	performing = false
 	workspace:SetAttribute("RitualDone", true)
+	task.delay(RITUAL_DARK_AFTER, function()
+		workspace:SetAttribute("RitualPerforming", false)
+	end)
 	Story.Caption(nil, "A giant Magic Key has appeared from the vortex!", 5, GOLD)
 end
 

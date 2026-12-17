@@ -1,6 +1,8 @@
 -- RitualAtmosphere: makes the world darker and eerier in the creepy parts of
 -- the map. Runs on each client, so only the players who are there see it.
---   * Ritual site: dark and purple as you get close to the stone circle.
+--   * Ritual site: dark and purple near the stone circle, but only while the
+--     ritual is being performed (workspace attribute RitualPerforming, set by
+--     RitualSystem); the rest of the time it looks like everywhere else.
 --   * Frostbite Hollow: cold, foggy and dark the deeper you follow the dirt path
 --     from the gravel clearing toward Santa and Rudolph's lair.
 --   * The Underworld (behind the gate at the end of the creek): ghostly teal on
@@ -9,8 +11,6 @@
 --     golden daylight in the Elysian Fields.
 --   * The North Pole (Santa's Village): not creepy at all, a cosy pink-and-gold
 --     winter dusk so the Christmas lights glow, from the edge of its forest in.
--- Once Christmas is saved (workspace attribute ChristmasSaved) the ritual site
--- is no longer dark.
 -- Moving between places blends smoothly from one look to the next.
 
 local Lighting = game:GetService("Lighting")
@@ -103,7 +103,7 @@ local ZONES: { Zone } = {
 			Tint = Color3.fromRGB(205, 195, 255),
 		},
 		strength = function(position)
-			if workspace:GetAttribute("ChristmasSaved") then
+			if not workspace:GetAttribute("RitualPerforming") then
 				return 0
 			end
 			local offset = position - RITUAL_CENTER
