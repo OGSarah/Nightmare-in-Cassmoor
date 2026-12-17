@@ -3,7 +3,8 @@
 -- giant's GiantState and LastCatch attributes:
 --   * Waking: a huge roar as they burst out of red smoke. Santa shouts "Get them,
 --     Rudolph!"
---   * Chasing / Returning: heavy stomps that shake your camera when they're close,
+--   * Chasing / Returning / Patrolling (prowling the town at night): heavy stomps
+--     that shake your camera when they're close,
 --     and Rudolph's collar bell jingling slowly. Santa taunts you as he hunts.
 --   * Catching someone: Santa shouts "Naughty!" or Rudolph growls.
 --   * Lured (following the Pillow): stomps and bells, and Santa mumbles about
@@ -11,7 +12,8 @@
 --   * Saved (good again, at the ritual site): Rudolph's bells jingle merrily and
 --     Santa thanks everyone and wishes them a merry Christmas.
 -- If you are caught (the server sets your CaughtBy attribute), the screen fades to
--- black with "Santa caught you!" until you respawn.
+-- black with "Santa caught you!" (or whoever caught you: a shadow reindeer too,
+-- see EnemyAI/Catch) until you respawn.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -102,7 +104,7 @@ local shake = 0
 
 -- walking about: stomping, and Rudolph's bell jingling
 local function isHunting(giant: Giant): boolean
-	return giant.state == "Chasing" or giant.state == "Returning" or giant.state == "Lured"
+	return giant.state == "Chasing" or giant.state == "Returning" or giant.state == "Lured" or giant.state == "Patrolling"
 end
 
 local function onStateChanged(giant: Giant)

@@ -10,7 +10,7 @@
 
 ---
 
-Currently WIP: the whole story can be played from start to finish in the greybox town, but some of the planned story moments and enemies aren't built yet (see [To Do](#to-do)).
+Currently WIP: the whole story can be played from start to finish in the greybox town, but the ending and some polish aren't built yet (see [To Do](#to-do)).
 
 ## Table of Contents
 
@@ -57,7 +57,10 @@ What you can play right now (December 2026):
 - **The opening scene.** Finding the strange black book in the Main House starts the nightmare for everyone: the screen flickers dark, sleigh bells ring far away, thunder cracks, Evil Santa laughs "Christmas is MINE!" with a red flash, and night falls over Cassmoor. Then the book opens. It's the quest log (the **Book** button or **B**), with its warning on one page and what must be done on the other, ticked off as you go. Until the book is found the candles and the lighter are "just ordinary" and Santa and Rudolph sleep through anything.
 - **The whole story, start to finish.** Collect the black book, 5 candles and the lighter around town, perform the ritual at the stone circle (throwing the lighter to light its candles) to make the Magic Key, paddle the canoe up the creek to the Gate of the Underworld and unlock it, go down the River Acheron into the underworld and take the pillow from the Elysian Fields, then carry it to Santa's Lair and lead Santa and Rudolph back to the ritual site, where they turn good and jolly and Christmas is saved.
 - **Throwing the lighter.** Picking up the lighter puts it in your hand. At the ritual the candles appear on their stands and wait: hold to aim (the left mouse button, RT on a gamepad, or the THROW button on a touch screen), and a glowing arc shows where it will land; the longer you hold, the further it goes. Let go to throw it. Hit a candle and the flame leaps round all five and the ritual carries on. Miss, and you pick it up where it landed; lose it in water or off the edge of the world and it finds its way back to the altar.
-- **Evil Santa and Rudolph** sleep in their lair in Frostbite Hollow. Get too close and they wake up and chase you; on foot they always catch you, so you need a snowmobile to escape. Carry the pillow and they follow you instead.
+- **Evil Santa and Rudolph** sleep in their lair in Frostbite Hollow. Get too close and they wake up and chase you; on foot they always catch you, so you need a snowmobile to escape. Carry the pillow and they follow you instead. At night (once the book is found) they also come out of the lair every few minutes and prowl the streets of Cassmoor ("The ground shakes..."): they chase anyone they can see within 90 studs, give up when they lose you, go home once they've caught someone or the prowl is over, and can't follow you into houses.
+- **Shadow reindeer**: three black, red-eyed twins of Blitzen, Comet and Cupid run loops of the town's roads at night. You hear their hooves coming. One that sees you stops, snorts and its eyes flare, then it charges in a straight line; dodge aside or get behind a wall, because if it reaches you it catches you.
+- **Evil spirits**: five ghosts haunt Town Square, the school, Cassmoor Woods, the Log Cabin and Holly Berry Lane at night. They're only visible up close, whisper, and float straight through walls towards you. A touch doesn't catch you, but chills you: the screen frosts over and you're slowed for 3 seconds. Outside the Santa's Village gate float the spirits of Santa's three elves: "Help us... we can't get home...", until the ritual sets them free.
+- **Being caught** (by Santa, Rudolph or a shadow reindeer) brings you back at your last checkpoint with your items, and nothing can catch you again for a few seconds after. Nobody can catch you while you ride a snowmobile or carry the pillow, and the reindeer and spirits vanish once Christmas is saved.
 - **A big snowy town to explore**, all decorated for Christmas: the Main House (your home, with a dog and a cat), the pizzeria, the school, the police station, five Town Square shops you can walk into and take things from, three side streets of houses, a farm with cows, a bull and chickens, an old farmhouse, the Log Cabin, the Modern House, a pine forest with animals, a campsite and a tree house, the Town Park with a playground and crayfish, and the Public Works garage with snow plows and snowmobiles.
 - **Creepy places**: Castle Dreadmoor on its hill at the end of Wraithwood Road, hiding the ritual site behind tall stone walls, a moat and a drawbridge, with boulders, swinging spiked logs and fire-breathing gargoyles on the way in (or find the magic wand in the gazebo at Creek Spring and they all fall still); Frostbite Pass and the dark, foggy Frostbite Hollow with ghost deer, owls and swaying trees, and Santa's Lair with dolls that watch you when you look away.
 - **The underworld**: the River Styx with Charon's ferry, Cerberus, the Asphodel Meadows and Lethe, the fire river, Tartarus, the Palace of Hades and the Elysian Fields.
@@ -67,7 +70,7 @@ What you can play right now (December 2026):
 - **Checkpoints** along the way (Town Square, the Main House, the ritual approach, Frostbite Pass, the Frostbite Hollow archway, the lair path, North Pole Lane, Creek Spring and the Elysian Fields): once you reach one you come back there when Santa and Rudolph catch you, and you keep your items.
 - **A main menu** over a slowly drifting view of Castle Dreadmoor, with Play, Settings (master, music, sound effects and ambience volume), Credits and Quit.
 
-Not in the game yet: evil spirits, the rest of the evil reindeer, Santa and Rudolph roaming the town, and an ending scene. See [To Do](#to-do).
+Not in the game yet: Santa and Rudolph coming home to the North Pole, and an ending scene. See [To Do](#to-do).
 
 
 ## Story Premise
@@ -131,9 +134,9 @@ Requirements are prioritised using the **MoSCoW** method: **M**ust have, **S**ho
 | FR-06 | Pillow item used to lure the enemy                                          | Must     | ✅ Done |
 | FR-07 | Ritual scene requiring all collected items to complete                      | Must     | ✅ Done |
 | FR-08 | Throwable lighter mechanic used during the ritual (thrown at the candles to light them) | Must     | ✅ Done     |
-| FR-09 | Evil Santa enemy with AI behaviour (wakes and chases from the lair, follows the pillow; doesn't roam the town yet) | Must     | 🟡 In Progress |
-| FR-10 | Evil Reindeer enemies with AI behaviour (Rudolph chases with Santa; the rest of the herd isn't in yet) | Must     | 🟡 In Progress |
-| FR-11 | Evil spirit enemies roaming the world                                       | Should   | 🔲 Backlog  |
+| FR-09 | Evil Santa enemy with AI behaviour (wakes and chases from the lair, prowls the town at night, follows the pillow) | Must     | ✅ Done |
+| FR-10 | Evil Reindeer enemies with AI behaviour (Rudolph with Santa, and three shadow reindeer on the town's roads) | Must     | ✅ Done |
+| FR-11 | Evil spirit enemies roaming the world                                       | Should   | ✅ Done |
 | FR-12 | Underworld level / zone                                                     | Should   | ✅ Done |
 | FR-13 | Live map (minimap and full map on **M**) showing where you are, which only shows the places you have visited | Should | 🧪 In Testing |
 | FR-14 | Canoe, snowmobiles and bicycle to get around                               | Could    | 🧪 In Testing |
@@ -166,9 +169,9 @@ Their outfits are catalog items listed in `CharacterLooks.luau`; swap an item's 
 
 | Character          | Description                                                       |
 | ------------------ | ----------------------------------------------------------------- |
-| **Evil Santa**     | A corrupted version of Santa Claus and the primary antagonist. In the game now: a giant Santa asleep on his throne in the lair who wakes in red smoke when you get close, shrinks to fit the tunnel and chases you out, faster than you can run. The pillow lures him, and leading him into the ritual circle turns him good and jolly. |
-| **Evil Reindeer**  | Santa's twisted herd; hunts the players around Cassmoor. In the game now: Rudolph, who wakes, chases and is lured and turned good with Santa. The rest of the herd isn't in yet. |
-| **Evil Spirits**   | Spectral entities released by the book; haunt the town and underworld. Not in the game yet. Santa's three elves were turned into evil spirits too, and come home once the ritual frees them. |
+| **Evil Santa**     | A corrupted version of Santa Claus and the primary antagonist. In the game now: a giant Santa asleep on his throne in the lair who wakes in red smoke when you get close, shrinks to fit the tunnel and chases you out, faster than you can run. At night he also prowls the town's streets with Rudolph. The pillow lures him, and leading him into the ritual circle turns him good and jolly. |
+| **Evil Reindeer**  | Santa's twisted herd; hunts the players around Cassmoor. In the game now: Rudolph, who wakes, chases, prowls and is lured and turned good with Santa; and the shadow twins of Blitzen, Comet and Cupid, black with glowing red eyes, who run the town's roads at night, snort a warning and charge. |
+| **Evil Spirits**   | Spectral entities released by the book; five of them haunt the town at night, wailing ghosts that only show up close and chill whoever they touch. Santa's three elves were turned into spirits too: they float outside the Santa's Village gate begging for help, and come home once the ritual frees them. |
 
 ### Friendly & Ambient
 
@@ -300,7 +303,11 @@ NightmareInCassmoor/
 │   │   ├── MapSystem.luau    # Works out what the map can draw, tracks where each player has been and saves their discoveries
 │   │   ├── GhostDeerHerd.luau # Moves the six ghost deer shared by all players, one near each player at a time
 │   │   ├── NorthPole.luau    # Mrs. Claus's day in Santa's House, and the elves coming home after the ritual and living in their room; their Talk prompts
-│   │   └── EnemyAI/          # Empty for now: for the roaming Evil Santa, reindeer and spirits
+│   │   └── EnemyAI/
+│   │       ├── Catch.luau        # What happens when an enemy catches you (shared): the caught screen, respawning at your checkpoint, a few safe seconds
+│   │       ├── Patrols.luau      # The town's street routes for Santa's and Rudolph's prowls and the shadow reindeer
+│   │       ├── EvilReindeer.luau # The three shadow reindeer: trot the roads, snort, charge and catch; hooves and snorts
+│   │       └── Spirits.luau      # The five evil spirits (drift through walls, chill on touch) and the elf spirits at the North Pole gate
 │   ├── StarterPlayer/
 │   │   └── StarterPlayerScripts/
 │   │       ├── Crayfish.client.luau              # Crayfish crawling in the park creek (and catching them), and the creek's babbling sound
@@ -324,6 +331,7 @@ NightmareInCassmoor/
 │   │       ├── PortalTravel.client.luau          # Walk through a portal to come out of the one it links to
 │   │       ├── QuestLog.client.luau              # The black book on screen (Book button, B): its warning and what must be done, ticked off as you go
 │   │       ├── RitualAtmosphere.client.luau      # Turns the town to night once the black book is found, darkens the sky and colours at the ritual site while the ritual is performed, gives Castle Dreadmoor a stormy gloom, deep in Frostbite Hollow, colours each part of the underworld, and gives the North Pole a rosy dusk
+│   │       ├── Spirits.client.luau               # Fades the spirits in up close and out far away, and the frosty screen and ice crackle when one touches you
 │   │       ├── Story.client.luau                 # The opening scene, story captions, flashes, camera shakes, notices ("Checkpoint reached") and the Lethe forgetting effect
 │   │       ├── Underworld.client.luau            # Cerberus's heads and growls, drifting shades, dark underground water and the cavern drone
 │   │       ├── ThrowController.client.luau       # Aiming and throwing the lighter: hold to aim with an arc, let go to throw (mouse, RT or the THROW button)
@@ -537,7 +545,13 @@ Playtesting is led by the Product Owners, **Logan** and **Declan**.
 - [ ] Clicking the Book button, the item list or the map with the lighter out doesn't throw it
 - [ ] At the ritual the candles appear and wait with "Throw the lighter at them"; a throw that hits a candle lights all five one after another and the ritual carries on to the Magic Key
 - [ ] A missed throw lands and stays put with a Pick up prompt; a lighter lost in water or off the world comes back to the ritual altar after 10 seconds
-- [ ] Evil Santa and Rudolph behave correctly (spirits and the rest of the reindeer aren't built yet)
+- [ ] Evil Santa and Rudolph behave correctly in the lair
+- [ ] At night Santa and Rudolph come out to prowl the streets (with a "The ground shakes..." caption), chase you when they see you, give up when they lose you, go home after catching someone or when the prowl ends, and can be lured with the pillow
+- [ ] The shadow reindeer trot the roads with their hooves thudding, stop and snort with their eyes flaring when they see you, charge in a straight line, stop at walls, and catch you if they reach you
+- [ ] After being caught you come back at your last checkpoint and nothing catches you again for a few seconds
+- [ ] Spirits only show up when you're close, float through walls towards you and whisper; a touch frosts the screen and slows you for 3 seconds, then the spirit fades and drifts away
+- [ ] The elf spirits outside the North Pole gate say "Help us... we can't get home..." when you come near, and fade away in sparkles once the ritual is done
+- [ ] The shadow reindeer and spirits vanish once Christmas is saved
 - [ ] Sound effects play at the correct moments
 - [ ] Snow plows leave the garage, drive their routes, honk at you and knock you aside if you stay in the road
 - [ ] Snowmobiles can be ridden (hold **E**), are about three times running speed and go back to the garage when left
@@ -605,7 +619,7 @@ When reporting a bug, include:
 | **M0**    | Pre-production: story, requirements, open questions       | 🟡 Active  |
 | **M1**    | Greybox Cassmoor map + main menu                         | 🟡 Active  |
 | **M2**    | Item system: book, candles, lighter, pillow               | 🧪 In Testing (the book's story trigger is still to do) |
-| **M3**    | Enemy AI: Evil Santa, Reindeer, spirits                   | 🟡 Active (Santa and Rudolph chase from the lair) |
+| **M3**    | Enemy AI: Evil Santa, Reindeer, spirits                   | ✅ Done    |
 | **M4**    | Ritual scene + lighter throw mechanic                     | ✅ Done    |
 | **M5**    | Underworld level                                          | ✅ Done    |
 | **M6**    | Sound design, lighting, Christmas polish                  | 🟡 Active  |
@@ -629,9 +643,9 @@ Features and jobs still to build, roughly in order of importance. The [Implement
 - [x] **Logan and Declan** as playable characters, with their outfits and names over their heads (FR-02). A 1- or 2-player game (servers hold 2).
 - [x] **The opening scene** when the black book is found: lights flicker, a sleigh bell and Evil Santa's laugh, the book's pages on screen as a quest log, and the rest of the game unlocking (FR-03).
 - [x] **Throwing the lighter**: aim with an arc, throw it at the ritual's candles to light them, and pick it up again after a miss (FR-08).
-- [ ] **Evil Santa and Rudolph roaming Cassmoor**, not just chasing from the lair: patrol, chase, lured, return (FR-09).
-- [ ] **The rest of the evil reindeer** as enemies (FR-10).
-- [ ] **Evil spirits** that float through walls and appear and fade near players (FR-11), including the three elves as spirits before the ritual frees them.
+- [x] **Evil Santa and Rudolph roaming Cassmoor**, not just chasing from the lair: patrol, chase, lured, return (FR-09).
+- [x] **The rest of the evil reindeer** as enemies (FR-10): three shadow reindeer on the town's roads.
+- [x] **Evil spirits** that float through walls and appear and fade near players (FR-11), including the three elves as spirits before the ritual frees them.
 - [x] **Checkpoints**: respawn at the last checkpoint you reached instead of the Main House.
 - [ ] **Santa and Rudolph come home** to the North Pole after Christmas is saved: the sleigh, Rudolph's stall and Mrs. Claus's welcome.
 - [ ] **An ending scene**: Christmas morning, with everything back to normal.

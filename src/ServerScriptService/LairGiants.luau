@@ -36,11 +36,13 @@
 -- and the leg joints move, so very little has to be sent to clients.
 
 local CollectionService = game:GetService("CollectionService")
+local PathfindingService = game:GetService("PathfindingService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 
-local CharacterSelect = require(ServerScriptService.CharacterSelect)
+local Catch = require(ServerScriptService.EnemyAI.Catch)
+local Patrols = require(ServerScriptService.EnemyAI.Patrols)
 local LairDoor = require(ServerScriptService.LairDoor)
 local LureSystem = require(ServerScriptService.LureSystem)
 local RitualSystem = require(ServerScriptService.RitualSystem)
@@ -50,7 +52,6 @@ local StoryTools = require(ServerScriptService.StoryTools)
 local LairGiants = {}
 
 local TAG = "LairGiant"
-local SNOWMOBILE_TAG = "Snowmobile"
 
 -- The lair (matches the map built in Studio)
 local DOOR_Z = 3357 -- the door; inside the mountain is +Z
@@ -70,7 +71,16 @@ local RETURN_TIME_LIMIT = 90 -- seconds; a giant still walking home after this v
 local REWAKE_DELAY = 5 -- seconds back home before a giant can wake again
 local CATCH_DISTANCE = 6
 local CATCH_PAUSE = 3 -- seconds a giant stops (and laughs) after catching someone
-local RESPAWN_DELAY = 1.6 -- seconds of black screen before a caught player respawns
+
+-- Prowling the town at night (see the town patrol below)
+local FIRST_PATROL_DELAY = 75 -- seconds after the black book is found before the first prowl
+local PATROL_TIME = 150 -- seconds they prowl the streets before vanishing home
+local PATROL_REST = 90 -- seconds at home between prowls
+local PATROL_SPEED = 12 -- slower than a running player (16) while they just walk the streets
+local TOWN_CHASE_SPEED = 0.85 -- of their lair chase speed: still faster than running
+local SIGHT_RANGE = 90 -- they spot players this close, if nothing is in the way
+local TOWN_GIVE_UP = 6 -- seconds without seeing (or reaching) anyone before going back to the patrol
+local REPATH_TIME = 0.7
 
 -- Following the Pillow
 local LURE_DISTANCE = 100 -- hunting giants this close to the Pillow's carrier follow it instead
@@ -130,10 +140,22 @@ type Giant = {
 	trailIndex: number, -- the next point on the Pillow's trail to walk to
 	trailGeneration: number,
 	atSiteSince: number?,
+	-- prowling the town
+	inTown: boolean,
+	routeIndex: number,
+	patrolStarted: number,
+	target: Player?,
+	lastSeenAt: number,
+	lastSeenPosition: Vector3?,
+	reachableAt: number,
+	path: { Vector3 }?,
+	pathIndex: number,
+	pathBusy: boolean,
+	nextPathAt: number,
+	nextLookAt: number,
 }
 
 local giants: { Giant } = {}
-local caught: { [Player]: boolean } = {}
 local random = Random.new()
 
 ---------------------------------------------------------------------------
@@ -531,6 +553,9 @@ local function vanishHome(giant: Giant)
 	end
 	task.wait(0.6)
 	goHome(giant)
+	giant.inTown = false
+	giant.path = nil
+	giant.target = nil
 	giant.homeSince = os.clock()
 	setState(giant, "Home")
 	for _, other in giants do
@@ -552,13 +577,7 @@ end
 ---------------------------------------------------------------------------
 
 local function characterRoot(player: Player): BasePart?
-	local character = player.Character
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	local root = character and character:FindFirstChild("HumanoidRootPart")
-	if humanoid and humanoid.Health > 0 and root and root:IsA("BasePart") and not caught[player] then
-		return root
-	end
-	return nil
+	return Catch.Root(player)
 end
 
 -- The player to chase: the closest one.
@@ -577,32 +596,13 @@ local function pickTarget(giant: Giant): (Player?, Vector3?)
 end
 
 -- Players riding a snowmobile can never be caught.
-local function isOnSnowmobile(player: Player): boolean
-	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-	local seat = humanoid and humanoid.SeatPart
-	local vehicle = seat and seat:FindFirstAncestorWhichIsA("Model")
-	return vehicle ~= nil and CollectionService:HasTag(vehicle, SNOWMOBILE_TAG)
-end
+local isOnSnowmobile = Catch.OnSnowmobile
 
 local function catchPlayer(giant: Giant, player: Player)
-	caught[player] = true
-	player:SetAttribute("CaughtBy", giant.name)
-	giant.model:SetAttribute("LastCatch", workspace:GetServerTimeNow())
-	giant.pauseUntil = os.clock() + CATCH_PAUSE
-	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-	if humanoid then
-		humanoid.WalkSpeed = 0
-		humanoid.JumpHeight = 0
-		humanoid.JumpPower = 0
+	if Catch.Player(player, giant.name) then
+		giant.model:SetAttribute("LastCatch", workspace:GetServerTimeNow())
+		giant.pauseUntil = os.clock() + CATCH_PAUSE
 	end
-	task.delay(RESPAWN_DELAY, function()
-		if player.Parent then
-			CharacterSelect.Respawn(player)
-			task.wait(0.5)
-			player:SetAttribute("CaughtBy", nil)
-		end
-		caught[player] = nil
-	end)
 end
 
 local function animateLegs(giant: Giant, moved: number, dt: number)
@@ -1023,7 +1023,8 @@ local function checkLure(now: number)
 	local holderRoot = LureSystem.HolderRoot()
 	if holderRoot then
 		for _, giant in giants do
-			if (giant.state == "Chasing" or giant.state == "Returning") and flat(holderRoot.Position - giant.position).Magnitude < LURE_DISTANCE then
+			local hunting = giant.state == "Chasing" or giant.state == "Returning" or giant.state == "Patrolling"
+			if hunting and flat(holderRoot.Position - giant.position).Magnitude < LURE_DISTANCE then
 				startLure(giant)
 			end
 		end
@@ -1065,6 +1066,329 @@ local function checkForIntruders(now: number)
 				end
 			end
 		end
+	end
+end
+
+
+---------------------------------------------------------------------------
+-- Prowling the town at night
+---------------------------------------------------------------------------
+-- Once the black book has been found (NightmareStarted) and until Christmas is
+-- saved, Santa and Rudolph leave the lair every few minutes when nobody is
+-- near it: they vanish in red smoke and appear somewhere on their routes in
+-- town (EnemyAI/Patrols), then walk the streets ("Patrolling", slower than a
+-- running player). Anyone they can see within SIGHT_RANGE gets chased
+-- ("Chasing", faster than running), with PathfindingService finding the way
+-- round buildings for a giant too big for doors, so the houses are safe. After
+-- TOWN_GIVE_UP seconds without seeing or reaching anyone they go back to the
+-- patrol, and after PATROL_TIME they vanish home. The Pillow still lures them.
+
+local townPath = PathfindingService:CreatePath({
+	AgentRadius = 4,
+	AgentHeight = 12,
+	AgentCanJump = false,
+	AgentCanClimb = false,
+	WaypointSpacing = 10,
+	Costs = { Water = math.huge },
+})
+
+local townGroundParams = RaycastParams.new()
+townGroundParams.FilterType = Enum.RaycastFilterType.Exclude
+townGroundParams.RespectCanCollide = true
+
+local sightParams = RaycastParams.new()
+sightParams.FilterType = Enum.RaycastFilterType.Exclude
+
+local function updateTownFilters()
+	local ignore: { Instance } = {}
+	for _, giant in giants do
+		table.insert(ignore, giant.model)
+	end
+	for _, player in Players:GetPlayers() do
+		if player.Character then
+			table.insert(ignore, player.Character)
+		end
+	end
+	townGroundParams.FilterDescendantsInstances = ignore
+	sightParams.FilterDescendantsInstances = ignore
+end
+
+-- The ground under a point in town (from just above it, so tree tops and
+-- roofs overhead don't count).
+local function townGround(position: Vector3, fromHeight: number?): number?
+	local start = position + Vector3.new(0, fromHeight or 4, 0)
+	local result = workspace:Raycast(start, Vector3.new(0, -((fromHeight or 4) + 30), 0), townGroundParams)
+	return result and result.Position.Y
+end
+
+-- The closest player a prowling giant can see.
+local function spot(giant: Giant): (Player?, BasePart?)
+	local eye = giant.position + Vector3.new(0, HUNT_HEIGHT * 0.85, 0)
+	local best, bestRoot, bestDistance = nil, nil, SIGHT_RANGE
+	for _, player in Players:GetPlayers() do
+		local root = characterRoot(player)
+		if root and Catch.CanCatch(player) then
+			local distance = (root.Position - giant.position).Magnitude
+			if distance < bestDistance then
+				local head = player.Character and player.Character:FindFirstChild("Head")
+				local look = (if head and head:IsA("BasePart") then head.Position else root.Position) - eye
+				if not workspace:Raycast(eye, look, sightParams) then
+					best, bestRoot, bestDistance = player, root, distance
+				end
+			end
+		end
+	end
+	return best, bestRoot
+end
+
+local function computePath(giant: Giant, goal: Vector3)
+	giant.pathBusy = true
+	task.spawn(function()
+		local ok = pcall(function()
+			townPath:ComputeAsync(giant.position + Vector3.new(0, 2, 0), goal)
+		end)
+		giant.pathBusy = false
+		if not giant.inTown or giant.state ~= "Chasing" then
+			return
+		end
+		if ok and townPath.Status == Enum.PathStatus.Success then
+			local points = {}
+			for _, waypoint in townPath:GetWaypoints() do
+				table.insert(points, waypoint.Position)
+			end
+			giant.path = points
+			giant.pathIndex = math.min(2, #points)
+			giant.reachableAt = os.clock()
+		else
+			giant.path = nil -- can't get there (indoors, over water): wait and glare
+		end
+	end)
+end
+
+-- Walks the giant towards a point, following the ground; returns how far it went.
+local function walkTowards(giant: Giant, point: Vector3, speed: number, dt: number): number
+	local toPoint = flat(point - giant.position)
+	local distance = toPoint.Magnitude
+	if distance < 0.3 then
+		return 0
+	end
+	local direction = toPoint.Unit
+	local stepLength = math.min(speed * dt, distance)
+	local position = giant.position + direction * stepLength
+	giant.facing = flat(giant.facing + (direction - giant.facing) * math.min(dt * 5, 1))
+	giant.facing = if giant.facing.Magnitude > 0.01 then giant.facing.Unit else direction
+	local groundY = townGround(position) or position.Y
+	position = Vector3.new(position.X, giant.position.Y + (groundY - giant.position.Y) * math.min(dt * 10, 1), position.Z)
+	giant.position = position
+	return stepLength
+end
+
+local function startPatrol(giant: Giant)
+	if giant.state ~= "Home" then
+		return
+	end
+	local route = Patrols[giant.name]
+	if not route or #route == 0 then
+		return
+	end
+	setState(giant, "Waking")
+	local boxCFrame, boxSize = giant.model:GetBoundingBox()
+	puffOfSmoke(boxCFrame.Position, math.max(boxSize.X, boxSize.Z) * 1.2)
+	task.wait(0.7)
+	becomeHunter(giant)
+	updateTownFilters()
+	giant.routeIndex = random:NextInteger(1, #route)
+	local start = route[giant.routeIndex]
+	local groundY = townGround(start, 60) or 0
+	giant.position = Vector3.new(start.X, groundY, start.Z)
+	local nextPoint = route[giant.routeIndex % #route + 1]
+	giant.facing = flat(nextPoint - start).Magnitude > 0.1 and flat(nextPoint - start).Unit or Vector3.new(0, 0, -1)
+	giant.inTown = true
+	giant.patrolStarted = os.clock()
+	giant.target = nil
+	giant.path = nil
+	giant.pauseUntil = os.clock() + 1.5
+	if giant.root then
+		giant.root.CFrame = CFrame.lookAt(giant.position, giant.position + giant.facing)
+	end
+	puffOfSmoke(giant.position + Vector3.new(0, HUNT_HEIGHT / 2, 0), HUNT_HEIGHT * 1.1)
+	setState(giant, "Patrolling")
+	for _, player in Players:GetPlayers() do
+		local root = characterRoot(player)
+		if root and flat(root.Position - giant.position).Magnitude < 300 then
+			Story.Caption(player, "The ground shakes... " .. giant.name .. " is prowling the streets!", 5, Color3.fromRGB(255, 90, 80))
+		end
+	end
+end
+
+local function backToPatrol(giant: Giant, now: number)
+	local route = Patrols[giant.name]
+	giant.target = nil
+	giant.path = nil
+	if not route or #route == 0 then
+		task.spawn(vanishHome, giant)
+		return
+	end
+	giant.routeIndex = Patrols.Nearest(route, giant.position)
+	if flat(route[giant.routeIndex] - giant.position).Magnitude > 220 or now - giant.patrolStarted > PATROL_TIME then
+		task.spawn(vanishHome, giant) -- led far away (by the Pillow), or the prowl is over
+		return
+	end
+	setState(giant, "Patrolling")
+end
+
+local function stepTown(giant: Giant, dt: number, now: number)
+	local root = giant.root
+	if not root then
+		return
+	end
+	local settings = giant.settings
+
+	-- look around a few times a second
+	if now >= giant.nextLookAt then
+		giant.nextLookAt = now + 0.25
+		local seen, seenRoot = spot(giant)
+		if seen and seenRoot then
+			if giant.state == "Patrolling" then
+				setState(giant, "Chasing")
+				giant.reachableAt = now
+				giant.nextPathAt = 0
+				giant.pauseUntil = math.max(giant.pauseUntil, now + 0.6) -- a moment to glare
+			end
+			if giant.target ~= seen then
+				giant.nextPathAt = 0
+			end
+			giant.target = seen
+			giant.lastSeenAt = now
+			giant.lastSeenPosition = seenRoot.Position
+		end
+	end
+
+	local moved = 0
+	if giant.state == "Patrolling" then
+		if now - giant.patrolStarted > PATROL_TIME then
+			task.spawn(vanishHome, giant)
+			return
+		end
+		local route = Patrols[giant.name]
+		local point = route[giant.routeIndex]
+		if flat(point - giant.position).Magnitude < 4 then
+			giant.routeIndex = giant.routeIndex % #route + 1
+			point = route[giant.routeIndex]
+		end
+		if now >= giant.pauseUntil then
+			moved = walkTowards(giant, point, PATROL_SPEED, dt)
+		end
+	elseif giant.state == "Chasing" then
+		if now - giant.lastSeenAt > TOWN_GIVE_UP or now - giant.reachableAt > TOWN_GIVE_UP then
+			backToPatrol(giant, now)
+			return
+		end
+		local goal = giant.lastSeenPosition
+		if goal and now >= giant.nextPathAt and not giant.pathBusy then
+			giant.nextPathAt = now + REPATH_TIME
+			computePath(giant, goal)
+		end
+		local path = giant.path
+		if path and now >= giant.pauseUntil then
+			local budget = settings.speed * TOWN_CHASE_SPEED * dt
+			while budget > 0.01 and giant.pathIndex <= #path do
+				local point = path[giant.pathIndex]
+				local distance = flat(point - giant.position).Magnitude
+				if distance < 1.5 then
+					giant.pathIndex += 1
+				else
+					local went = walkTowards(giant, point, budget / dt, dt)
+					moved += went
+					budget -= went
+					if went < 0.01 then
+						break
+					end
+				end
+			end
+		end
+	end
+
+	-- keep Santa and Rudolph from walking through each other
+	for _, other in giants do
+		if other ~= giant and other.root then
+			local apart = flat(giant.position - other.position)
+			if apart.Magnitude < 9 and apart.Magnitude > 0.01 then
+				giant.position += apart.Unit * (9 - apart.Magnitude) * math.min(dt * 4, 1)
+			end
+		end
+	end
+
+	animateLegs(giant, moved, dt)
+	local bob = math.abs(math.cos(giant.walkPhase)) * settings.bob * giant.swingAmount
+	root.CFrame = CFrame.lookAt(giant.position, giant.position + giant.facing) + Vector3.new(0, bob, 0)
+
+	-- grab anyone within reach
+	if now >= giant.pauseUntil then
+		local hands = giant.position + giant.facing * settings.catchReach
+		for _, player in Players:GetPlayers() do
+			local playerRoot = characterRoot(player)
+			if playerRoot and Catch.CanCatch(player) then
+				local offset = playerRoot.Position - hands
+				if flat(offset).Magnitude < CATCH_DISTANCE and math.abs(offset.Y) < HUNT_HEIGHT then
+					catchPlayer(giant, player)
+					if Catch.IsCaught(player) then
+						-- got one: that's enough prowling for this giant, so it
+						-- doesn't wait by the checkpoint for them
+						task.delay(CATCH_PAUSE, function()
+							if giant.inTown and (giant.state == "Chasing" or giant.state == "Patrolling") then
+								vanishHome(giant)
+							end
+						end)
+					end
+					break
+				end
+			end
+		end
+	end
+end
+
+-- Time for a prowl? Only at night, with both giants at home, no Pillow out
+-- and nobody near the lair.
+local nightStarted: number? = nil
+local nextPatrolAt = math.huge
+
+local function checkPatrol(now: number)
+	if saved or not workspace:GetAttribute("NightmareStarted") or workspace:GetAttribute("ChristmasSaved") then
+		return
+	end
+	if not nightStarted then
+		nightStarted = now
+		nextPatrolAt = now + FIRST_PATROL_DELAY
+	end
+	if now < nextPatrolAt then
+		return
+	end
+	nextPatrolAt = now + 10 -- try again in a bit if it can't happen yet
+	for _, giant in giants do
+		if giant.state ~= "Home" then
+			return
+		end
+	end
+	if LureSystem.HolderRoot() then
+		return
+	end
+	for _, player in Players:GetPlayers() do
+		local root = characterRoot(player)
+		if root and root.Position.Z >= CHASE_END_Z - 150 then
+			return
+		end
+	end
+	nextPatrolAt = now + PATROL_TIME + PATROL_REST
+	for index, giant in giants do
+		task.delay((index - 1) * 1.5, startPatrol, giant)
+	end
+end
+
+-- For testing in Studio: start a prowl straight away.
+function LairGiants.Prowl()
+	for index, giant in giants do
+		task.delay((index - 1) * 1.5, startPatrol, giant)
 	end
 end
 
@@ -1113,6 +1437,18 @@ local function addGiant(model: Instance)
 		trailIndex = 1,
 		trailGeneration = -1,
 		atSiteSince = nil,
+		inTown = false,
+		routeIndex = 1,
+		patrolStarted = 0,
+		target = nil,
+		lastSeenAt = 0,
+		lastSeenPosition = nil,
+		reachableAt = 0,
+		path = nil,
+		pathIndex = 1,
+		pathBusy = false,
+		nextPathAt = 0,
+		nextLookAt = 0,
 	}
 	remember(giant)
 	setState(giant, "Home")
@@ -1124,14 +1460,15 @@ function LairGiants.Init()
 	for _, model in CollectionService:GetTagged(TAG) do
 		addGiant(model)
 	end
-	Players.PlayerRemoving:Connect(function(player)
-		caught[player] = nil
-	end)
+	local function onCharacter()
+		updateGroundFilter()
+		updateTownFilters()
+	end
 	Players.PlayerAdded:Connect(function(player)
-		player.CharacterAdded:Connect(updateGroundFilter)
+		player.CharacterAdded:Connect(onCharacter)
 	end)
 	for _, player in Players:GetPlayers() do
-		player.CharacterAdded:Connect(updateGroundFilter)
+		player.CharacterAdded:Connect(onCharacter)
 	end
 
 	local nextIntruderCheck = 0
@@ -1141,11 +1478,14 @@ function LairGiants.Init()
 			nextIntruderCheck = now + 0.25
 			if not saved then
 				checkForIntruders(now)
+				checkPatrol(now)
 			end
 			checkLure(now)
 		end
 		for _, giant in giants do
-			if giant.state == "Chasing" or giant.state == "Returning" then
+			if giant.inTown and (giant.state == "Patrolling" or giant.state == "Chasing") then
+				stepTown(giant, dt, now)
+			elseif giant.state == "Chasing" or giant.state == "Returning" then
 				step(giant, dt, now)
 			elseif giant.state == "Lured" then
 				stepLured(giant, dt, now)

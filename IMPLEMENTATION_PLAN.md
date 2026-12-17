@@ -122,6 +122,10 @@ ServerScriptService                                       [repo]
 ├── MapSystem       (ModuleScript: what the map can draw, where each player has been, saved discoveries)
 ├── CastleDreadmoor (ModuleScript: the drawbridge, rolling boulders, swinging logs, fire-breathing gargoyles and the moat)
 └── EnemyAI/
+    ├── Catch        (ModuleScript: the shared catch and respawn)
+    ├── Patrols      (ModuleScript: street routes for the giants' prowls and the shadow reindeer)
+    ├── EvilReindeer (ModuleScript: the three shadow reindeer)
+    └── Spirits      (ModuleScript: the evil spirits and the elf spirits)
 StarterGui
 ├── MainMenu        (ScreenGui, with MenuController)      [repo + Studio]
 └── HUD             (ScreenGui)                           [repo + Studio]
@@ -148,6 +152,7 @@ StarterPlayer/StarterPlayerScripts                        [repo]
 ├── PortalTravel        (LocalScript: walk through a portal to the linked one)
 ├── GhostDeer           (LocalScript: draws the ghost deer, their sounds)
 ├── GiantChase          (LocalScript: chase sounds, taunts, caught screen)
+├── Spirits             (LocalScript: fades the spirits in and out, the frosty chill screen)
 └── ThrowController     (LocalScript)
 Workspace
 ├── Cassmoor/                                             [Studio]
@@ -493,7 +498,7 @@ Roblox changes these rules often, so check the current pages before inviting any
 - [x] Place it in the Main House.
 - [x] On pickup, play a short **opening scene**: lights flicker, a distant sleigh bell rings, thunder and Evil Santa's laugh with a red flash, then night falls.
 - [x] Show the book's pages as a UI panel the player can reopen (acts as the **quest log**).
-- [x] Unlock the rest of the game: candles and the lighter can only be collected after the book, and Santa and Rudolph only wake after it (the roaming enemies in Step 6 will wait for it too).
+- [x] Unlock the rest of the game: candles and the lighter can only be collected after the book, and Santa and Rudolph only wake after it (the roaming enemies in Step 6 wait for it too).
 
 ### Technical Notes
 
@@ -524,40 +529,38 @@ Roblox changes these rules often, so check the current pages before inviting any
 
 ### Tasks
 
-- [ ] Build enemy models (rigged so they can animate).
-- [ ] Create a shared AI state machine: **Patrol → Chase → Lured → Return**.
-- [ ] Use `PathfindingService` to navigate around buildings.
-- [ ] **Evil Reindeer:** fast, patrol streets, lose interest quickly.
-- [ ] **Evil Santa:** slower, smarter, always roughly tracks the player. Main threat.
-- [ ] **Evil spirits:** float through walls, appear and fade near the player, mostly for scares.
-- [x] Catch behaviour: screen fades to black, player respawns at last checkpoint (no gore). **PO decision:** caught players respawn at the last checkpoint and keep their items. `Checkpoints.luau` checks every 0.5 s whether a player is within 14 studs of a `Greybox.Checkpoints` pad, stores its name in the player attribute `Checkpoint` and shows a "Checkpoint reached" notice (`Story.Notice`, quiet for your first one). On `CharacterAdded` it moves the new character onto that pad, facing the pad's front, so `LairGiants`' `LoadCharacter` lands caught players there. There are nine pads: Town Square, Main House, Ritual Approach, Frostbite Pass, Frostbite Hollow (archway), Lair Path (outside the giants' hunting area), North Pole Lane, Creek Spring and Elysian Fields.
-- [ ] Add warning cues: sleigh bells for Santa, hoof stomps for reindeer.
+- [x] Build enemy models. Santa and Rudolph are the lair giants. The shadow reindeer (`ServerStorage.Shadow_Reindeer_Template`) are a black, red-eyed copy of a barn reindeer. The spirits (`Spirit_Template`, `Elf_Spirit_Template`) are built from sphere-meshed parts: a tall translucent body, a tail trailing behind, reaching arms, and long hollow eyes and an open mouth (the elves have a pointy hat and ears).
+- [x] Create the AI states. Santa and Rudolph: **Patrolling → Chasing → (Lured) → home**. Shadow reindeer: **Trot → Warn → Dash → Rest → Return**.
+- [x] Use `PathfindingService` to get round buildings (Santa and Rudolph in town).
+- [x] **Evil Reindeer:** fast, patrol streets, warn, then charge in a straight line that walls stop.
+- [x] **Evil Santa:** slower, smarter: paths round buildings after the last place he saw you, and gives up after 6 s without seeing you.
+- [x] **Evil spirits:** float through walls, appear and fade near the player, and chill instead of catching.
+- [x] Catch behaviour: screen fades to black, player respawns at last checkpoint (no gore). **PO decision:** caught players respawn at the last checkpoint and keep their items. `Checkpoints.luau` checks every 0.5 s whether a player is within 14 studs of a `Greybox.Checkpoints` pad, stores its name in the player attribute `Checkpoint` and shows a "Checkpoint reached" notice (`Story.Notice`, quiet for your first one). On `CharacterAdded` it moves the new character onto that pad, facing the pad's front, so caught players land there. There are nine pads: Town Square, Main House, Ritual Approach, Frostbite Pass, Frostbite Hollow (archway), Lair Path (outside the giants' hunting area), North Pole Lane, Creek Spring and Elysian Fields.
+- [x] Add warning cues: stomps and Rudolph's bell for the giants (`GiantChase.client`), galloping hooves and a snort for the reindeer, a whisper for the spirits.
 
 ### Technical Notes
 
-```lua
--- ServerScriptService/EnemyAI/EnemyBrain (ModuleScript, simplified)
-local PathfindingService = game:GetService("PathfindingService")
-
-local function moveTo(humanoid, root, targetPosition)
-	local path = PathfindingService:CreatePath({ AgentRadius = 3, AgentHeight = 6 })
-	local ok = pcall(function()
-		path:ComputeAsync(root.Position, targetPosition)
-	end)
-	if not ok or path.Status ~= Enum.PathStatus.Success then return end
-
-	for _, waypoint in path:GetWaypoints() do
-		if waypoint.Action == Enum.PathWaypointAction.Jump then
-			humanoid.Jump = true
-		end
-		humanoid:MoveTo(waypoint.Position)
-		humanoid.MoveToFinished:Wait()
-	end
-end
-```
-
-- Re-compute the path every ~0.5 s while chasing; don't recompute every frame.
-- Set enemy `HumanoidRootPart:SetNetworkOwner(nil)` so the server controls movement smoothly.
+- **Everything waits for `NightmareStarted`** (the black book). The shadow reindeer and spirits live in `Workspace.Enemies` (created at runtime, each model `ModelStreamingMode = Atomic`) and vanish in gold sparkles once `ChristmasSaved` is set.
+- **`EnemyAI/Catch.luau`** is the shared catch:
+  - `Catch.Player(player, byName)` sets the `CaughtBy` attribute (`GiantChase.client` shows "<byName> caught you!"), stops the player and after 1.6 s respawns them as their boy with `CharacterSelect.Respawn` (the checkpoint does the rest).
+  - `Catch.CanCatch` is false while riding a snowmobile, carrying the Pillow, already caught, or for 6 s after respawning (`Catch.JustRespawned`), so an enemy by your checkpoint can't catch you again straight away.
+- **`EnemyAI/Patrols.luau`** holds the street routes as closed loops of points along the road centrelines (Main Street, the Market crossroad, Holly Berry Lane, Cedar Bend Road, Juniper Court, the Park and Public Works roads): `Patrols.Santa`, `Patrols.Rudolph` and the three `Patrols.Reindeer`, plus `Patrols.Nearest(route, position)`. Change the points there to change where they go.
+- **Santa and Rudolph in town** (`LairGiants`):
+  - At night, with both at home, nobody near the lair and no Pillow out, they come out together 75 s after the book and then every 150 s + 90 s. They appear in red smoke at hunting size on their routes, with a "The ground shakes..." caption for players within 300 studs, and walk the route at 12 studs/s.
+  - `spot` looks for catchable players within 90 studs with a clear line of sight from eye height. Chasing paths (`PathfindingService`, agent radius 4, height 12, no jumping) to the last place they saw you every 0.7 s. They give up after 6 s without seeing you or getting closer, and go back to the route.
+  - After 150 s, or once a giant catches someone, it vanishes home. The Pillow lures them from the streets as from the lair.
+- **Shadow reindeer** (`EnemyAI/EvilReindeer.luau`):
+  - Movement: the anchored `Body` is moved each Heartbeat (the pivot is at the feet), with a ground raycast and a gallop bob.
+  - **Trot** at 13 studs/s. Every 0.25 s each reindeer looks for a catchable player within 55 studs it can see. **Warn**: 0.9 s, turning to face you, with a snort and eyes flared.
+  - **Dash**: 34 studs/s for up to 2.4 s, turning at most 55°/s so you can sidestep. It stops if anything solid is just ahead, and catches anyone within 5 studs.
+  - **Rest**: 2.5 s. **Return**: walks back to the nearest route point, or puffs back there in smoke if stuck for 0.8 s or after 12 s.
+  - Hooves: a looping `AudioPlayer` whose volume and speed follow its speed, heard up to 110 studs.
+- **Spirits** (`EnemyAI/Spirits.luau` + `Spirits.client.luau`):
+  - Five evil spirits (tag `EvilSpirit`) drift within 65 studs of their haunts at 4.5 studs/s. They go straight for the nearest player within 60 studs at 9 studs/s (through walls), never following beyond 110 studs from home.
+  - A touch (3.5 studs) sets the player attribute `ChilledUntil` (server time + 3 s) and `WalkSpeed` 7, then restores the old speed. The spirit sets `Faded` for 8 s and drifts away.
+  - The client fades each spirit with `LocalTransparencyModifier` (seen within 22 studs, gone by 60), dims its glow, and plays the frost screen (edge gradients plus a blue `ColorCorrectionEffect` on the camera) and the ice crackle through `AudioMix` Effects.
+  - The three elf spirits (tag `ElfSpirit`) float outside the North Pole gate, turn to watch the nearest player, and caption "Help us... we can't get home..." within 22 studs (every 25 s per player). When `RitualDone` is set they get `Freed` and fade out in sparkles. They don't appear at all if the ritual is already done.
+  - Whispers are a looping `AudioEmitter` per spirit, heard within 45 studs.
 
 ### Definition of Done
 
