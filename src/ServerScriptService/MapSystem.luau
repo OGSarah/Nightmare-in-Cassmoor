@@ -468,6 +468,25 @@ local PLACES: { PlaceSpec } = {
 			{ kind = "island", circle = { 157, -1277, 33 } },
 		},
 	},
+	{
+		id = "north_pole",
+		name = "North Pole",
+		region = { 240, -1684, 834, -1156 },
+		label = { 570, -1600 },
+		shapes = {
+			-- the dense forest round the moat, and the wedge the candy-cane path winds through
+			{ kind = "forest", circle = { 570, -1420, 262 } },
+			{ kind = "forest", rect = { 254, -1498, 332, -1342 } },
+			{ kind = "road", circle = { 236, -1420, 17 } }, -- the turnaround at the end of North Pole Lane
+			{ kind = "water", circle = { 570, -1420, 190 } }, -- the moat
+			{ kind = "snow", circle = { 570, -1420, 150 } }, -- the island
+			{ kind = "road", line = { 374, -1420, 428, -1420, 10 } }, -- the candy-cane bridge
+			{ kind = "plaza", circle = { 520, -1420, 28 } },
+			{ kind = "building", from = "North_Pole.Santas_House.Shell" },
+			{ kind = "building", from = "North_Pole.Elf_Workshop.Shell" },
+			{ kind = "building", from = "North_Pole.Reindeer_Barn.Shell" },
+		},
+	},
 }
 
 -- Roads, paths and the creek: { folder, names to use (nil = every part), kind }
@@ -482,6 +501,9 @@ local PIECE_SOURCES: { { any } } = {
 	{ "Pine_Forest.Tree_House_Trail", { "Path" }, "path" },
 	{ "Town_Park.Footpaths", { "Path" }, "path" },
 	{ "Lair_Forest.Dirt_Path", { "Path" }, "path" },
+	{ "Roads.North_Pole_Lane", { "Lane" }, "road" },
+	{ "North_Pole.Candy_Cane_Path", { "Path" }, "path" },
+	{ "North_Pole.Village_Grounds", { "Boulevard", "Workshop_Walk", "Barn_Walk" }, "path" },
 }
 local CREEK_WIDTH = 14
 local GORGE_WIDTH = 18
@@ -692,7 +714,7 @@ local function buildMap()
 	end
 
 	for name, line in CreekLines.lines do
-		local gorge = name ~= "West" and name ~= "East"
+		local gorge = not CreekLines.AT_WATER_Y[name]
 		for i = 1, #line - 1 do
 			local a, b = line[i], line[i + 1]
 			addStrip(if gorge then "gorge" else "creek", a[1], a[2], b[1], b[2], if gorge then GORGE_WIDTH else CREEK_WIDTH)

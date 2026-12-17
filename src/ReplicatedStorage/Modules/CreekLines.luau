@@ -22,11 +22,16 @@
 --           over three 16-stud waterfalls, into the River Styx
 --   Styx:   the river across the Underworld's great cavern, at y = 24
 --   Elysium: the clear stream through the Elysian Fields, at y = 36
+--   North:  from the ritual site's moat east through the forest to the moat
+--           round the North Pole's island (the moat itself is a ring of water
+--           170 studs from the island's centre at x 570, z -1420), at y = -4
 
 local CreekLines = {}
 
 CreekLines.WATER_Y = -4
 CreekLines.GORGE_WATER_Y = -20 -- the tunnel and the gorge down to the brick wall
+-- lines whose points without a height are at WATER_Y (the rest are at GORGE_WATER_Y)
+CreekLines.AT_WATER_Y = { West = true, East = true, North = true }
 
 -- The tunnel runs straight under the crossroads at TUNNEL_CENTRE, along
 -- TUNNEL_DIRECTION, from TUNNEL_FROM to TUNNEL_TO studs along it. The open
@@ -79,6 +84,9 @@ CreekLines.lines = {
 		{ -220, 4036, 24 }, { -160, 4024, 24 }, { -100, 4020, 24 }, { -40, 4027, 24 }, { 20, 4041, 24 },
 		{ 80, 4051, 24 }, { 140, 4051, 24 }, { 200, 4040, 24 }, { 220, 4036, 24 },
 	},
+	North = {
+		{ 200, -1277 }, { 235, -1272 }, { 275, -1280 }, { 320, -1292 }, { 365, -1305 }, { 410, -1320 }, { 440, -1338 },
+	},
 	Elysium = {
 		{ 30, 4870, 36 }, { 80, 4930, 36 }, { 120, 5000, 36 }, { 160, 5040, 36 }, { 200, 5080, 36 }, { 228, 5140, 36 },
 	},
@@ -101,7 +109,7 @@ CreekLines.waterfalls = {
 function CreekLines.closest(position: Vector3): (Vector3, number)
 	local best, bestDistance = Vector3.zero, math.huge
 	for name, line in CreekLines.lines do
-		local y = if name == "West" or name == "East" then CreekLines.WATER_Y else CreekLines.GORGE_WATER_Y
+		local y = if CreekLines.AT_WATER_Y[name] then CreekLines.WATER_Y else CreekLines.GORGE_WATER_Y
 		for i = 1, #line - 1 do
 			local a = Vector3.new(line[i][1], line[i][3] or y, line[i][2])
 			local b = Vector3.new(line[i + 1][1], line[i + 1][3] or y, line[i + 1][2])

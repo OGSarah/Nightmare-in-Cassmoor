@@ -7,6 +7,8 @@
 --     the Acheron and the Styx, grey in the Asphodel Meadows, red by the fire
 --     river and Tartarus, dim purple in the Palace of Hades, and bright, warm
 --     golden daylight in the Elysian Fields.
+--   * The North Pole (Santa's Village): not creepy at all, a cosy pink-and-gold
+--     winter dusk so the Christmas lights glow, from the edge of its forest in.
 -- Once Christmas is saved (workspace attribute ChristmasSaved) the ritual site
 -- is no longer dark.
 -- Moving between places blends smoothly from one look to the next.
@@ -20,6 +22,10 @@ local FADE_SPEED = 1.5 -- how quickly the effect follows the player
 local RITUAL_CENTER = Vector3.new(157, 0, -1277)
 local RITUAL_FULL_DARK_RADIUS = 75 -- fully dark inside this distance (the moat is 50)
 local RITUAL_FADE_START_RADIUS = 190 -- starts getting darker at this distance
+
+local NORTH_POLE_CENTER = Vector3.new(570, 0, -1420)
+local NORTH_POLE_FULL_RADIUS = 230 -- the whole island, the moat and most of the forest
+local NORTH_POLE_FADE_START_RADIUS = 330 -- the start of the candy-cane path
 
 local FOREST_FADE_START_Z = 2125 -- the archway, where the sky starts to darken
 local FOREST_FULL_DARK_Z = 2460 -- fully cold, foggy and dark from here to the lair
@@ -104,6 +110,19 @@ local ZONES: { Zone } = {
 			local distance = Vector2.new(offset.X, offset.Z).Magnitude
 			return math.clamp(
 				(RITUAL_FADE_START_RADIUS - distance) / (RITUAL_FADE_START_RADIUS - RITUAL_FULL_DARK_RADIUS),
+				0,
+				1
+			)
+		end,
+	},
+	{
+		name = "NorthPole",
+		palette = palette(17.8, 2, rgb(120, 108, 128), rgb(156, 140, 170), 0.1, 0.3, rgb(214, 206, 236), rgb(150, 110, 160), 1, 0.15, 0.05, rgb(255, 244, 240)),
+		strength = function(position)
+			local offset = position - NORTH_POLE_CENTER
+			local distance = Vector2.new(offset.X, offset.Z).Magnitude
+			return math.clamp(
+				(NORTH_POLE_FADE_START_RADIUS - distance) / (NORTH_POLE_FADE_START_RADIUS - NORTH_POLE_FULL_RADIUS),
 				0,
 				1
 			)

@@ -52,6 +52,7 @@ local STYLE: { [string]: { Color3 | number } } = {
 	clearing = { Color3.fromRGB(172, 160, 146), 0, 2 },
 	water = { Color3.fromRGB(86, 146, 206), 0, 3 },
 	island = { Color3.fromRGB(150, 128, 160), 0, 4 },
+	snow = { Color3.fromRGB(236, 240, 246), 0, 4 },
 	plaza = { Color3.fromRGB(150, 153, 160), 0, 4 },
 	creek = { Color3.fromRGB(86, 146, 206), 0, 5 },
 	gorge = { Color3.fromRGB(58, 110, 176), 0, 5 },
