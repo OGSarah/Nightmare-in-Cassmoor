@@ -55,7 +55,8 @@ What you can play right now (December 2026):
 
 - **Play as Logan or Declan**, alone or with a friend. Play asks how many players: alone you pick either boy; with two, you invite your friend and choose between you who is who (a boy that's taken greys out with the other player's name). Logan wears a grey hooded jacket, a plaid shirt and black jeans; Declan, the shorter one, wears blue glasses, a teal hoodie, grey sweat pants and sneakers. Your boy's name shows over your head, and you stay him when you respawn. A server holds at most 2 players.
 - **The opening scene.** Finding the strange black book in the Main House starts the nightmare for everyone: the screen flickers dark, sleigh bells ring far away, thunder cracks, Evil Santa laughs "Christmas is MINE!" with a red flash, and night falls over Cassmoor. Then the book opens. It's the quest log (the **Book** button or **B**), with its warning on one page and what must be done on the other, ticked off as you go. Until the book is found the candles and the lighter are "just ordinary" and Santa and Rudolph sleep through anything.
-- **The whole story, start to finish.** Collect the black book, 5 candles and the lighter around town, perform the ritual at the stone circle to make the Magic Key, paddle the canoe up the creek to the Gate of the Underworld and unlock it, go down the River Acheron into the underworld and take the pillow from the Elysian Fields, then carry it to Santa's Lair and lead Santa and Rudolph back to the ritual site, where they turn good and jolly and Christmas is saved.
+- **The whole story, start to finish.** Collect the black book, 5 candles and the lighter around town, perform the ritual at the stone circle (throwing the lighter to light its candles) to make the Magic Key, paddle the canoe up the creek to the Gate of the Underworld and unlock it, go down the River Acheron into the underworld and take the pillow from the Elysian Fields, then carry it to Santa's Lair and lead Santa and Rudolph back to the ritual site, where they turn good and jolly and Christmas is saved.
+- **Throwing the lighter.** Picking up the lighter puts it in your hand. At the ritual the candles appear on their stands and wait: hold to aim (the left mouse button, RT on a gamepad, or the THROW button on a touch screen), and a glowing arc shows where it will land; the longer you hold, the further it goes. Let go to throw it. Hit a candle and the flame leaps round all five and the ritual carries on. Miss, and you pick it up where it landed; lose it in water or off the edge of the world and it finds its way back to the altar.
 - **Evil Santa and Rudolph** sleep in their lair in Frostbite Hollow. Get too close and they wake up and chase you; on foot they always catch you, so you need a snowmobile to escape. Carry the pillow and they follow you instead.
 - **A big snowy town to explore**, all decorated for Christmas: the Main House (your home, with a dog and a cat), the pizzeria, the school, the police station, five Town Square shops you can walk into and take things from, three side streets of houses, a farm with cows, a bull and chickens, an old farmhouse, the Log Cabin, the Modern House, a pine forest with animals, a campsite and a tree house, the Town Park with a playground and crayfish, and the Public Works garage with snow plows and snowmobiles.
 - **Creepy places**: Castle Dreadmoor on its hill at the end of Wraithwood Road, hiding the ritual site behind tall stone walls, a moat and a drawbridge, with boulders, swinging spiked logs and fire-breathing gargoyles on the way in (or find the magic wand in the gazebo at Creek Spring and they all fall still); Frostbite Pass and the dark, foggy Frostbite Hollow with ghost deer, owls and swaying trees, and Santa's Lair with dolls that watch you when you look away.
@@ -66,7 +67,7 @@ What you can play right now (December 2026):
 - **Checkpoints** along the way (Town Square, the Main House, the ritual approach, Frostbite Pass, the Frostbite Hollow archway, the lair path, North Pole Lane, Creek Spring and the Elysian Fields): once you reach one you come back there when Santa and Rudolph catch you, and you keep your items.
 - **A main menu** over a slowly drifting view of Castle Dreadmoor, with Play, Settings (master, music, sound effects and ambience volume), Credits and Quit.
 
-Not in the game yet: throwing the lighter, evil spirits, the rest of the evil reindeer, Santa and Rudolph roaming the town, and an ending scene. See [To Do](#to-do).
+Not in the game yet: evil spirits, the rest of the evil reindeer, Santa and Rudolph roaming the town, and an ending scene. See [To Do](#to-do).
 
 
 ## Story Premise
@@ -75,7 +76,7 @@ On Christmas Eve in the quiet town of Cassmoor, Logan stumbles across a **strang
 
 The book holds the only way to stop them: a **ritual**. Logan and Declan must gather **candles**, track down a **lighter**, and use a **pillow** as a lure to draw the enemy into the ritual circle. In the final confrontation, they must **throw the lighter** to seal the darkness back into the **underworld** before Christmas morning.
 
-In the game as it is now, the ritual makes a **Magic Key** that opens the **Gate of the Underworld**; deep in the underworld lies the **pillow**, and carrying it leads Santa and Rudolph back to the ritual circle, where they turn good again. Freed by the ritual, Santa's three elves, who had been turned into evil spirits, find their way home to the North Pole. Where the lighter throw fits in is still to be decided.
+In the game as it is now, the ritual makes a **Magic Key** that opens the **Gate of the Underworld**; deep in the underworld lies the **pillow**, and carrying it leads Santa and Rudolph back to the ritual circle, where they turn good again. Freed by the ritual, Santa's three elves, who had been turned into evil spirits, find their way home to the North Pole. The lighter is thrown at the ritual's candles to light them.
 
 > ⚠️ *Narrative is in draft. Story beats are subject to change following Product Owner review.*
 
@@ -107,7 +108,7 @@ In the game as it is now, the ritual makes a **Magic Key** that opens the **Gate
 1. **Explore** Cassmoor and uncover clues from the black book.
 2. **Collect** ritual components: the black book, 5 candles and the lighter.
 3. **Survive** encounters with evil spirits, Evil Santa, and the Evil Reindeer.
-4. **Perform** the ritual at the ritual site: a giant **Magic Key** forms in a vortex in front of you.
+4. **Perform** the ritual at the ritual site: **throw the lighter** at the candles to light them, and a giant **Magic Key** forms in a vortex in front of you.
 5. **Paddle** the canoe up the creek with the key to the **Gate of the Underworld** in the mountains past Frostbite Hollow, and unlock it.
 6. **Descend** the River Acheron into the **underworld** and find the **pillow** in the Elysian Fields.
 7. **Lure** Santa and Rudolph out of their lair with the pillow and lead them back to the ritual site, where they are turned good and jolly again.
@@ -123,13 +124,13 @@ Requirements are prioritised using the **MoSCoW** method: **M**ust have, **S**ho
 | ID    | Requirement                                                                 | Priority | Status      |
 | ----- | --------------------------------------------------------------------------- | -------- | ----------- |
 | FR-01 | Main menu (Play, Settings, Credits, Quit)                                   | Must     | 🟡 In Progress |
-| FR-02 | Logan and Declan as playable main characters                                | Must     | 🔲 Backlog  |
+| FR-02 | Logan and Declan as playable main characters                                | Must     | ✅ Done     |
 | FR-03 | Opening event: Logan discovers the strange black book, which starts the nightmare (opening scene, night, quest log) | Must     | ✅ Done     |
 | FR-04 | Collectible candles placed throughout the map                               | Must     | 🧪 In Testing |
 | FR-05 | Findable lighter (small but clearly visible; must not be frustrating to locate) | Must | 🧪 In Testing |
 | FR-06 | Pillow item used to lure the enemy                                          | Must     | ✅ Done |
 | FR-07 | Ritual scene requiring all collected items to complete                      | Must     | ✅ Done |
-| FR-08 | Throwable lighter mechanic used during the ritual                           | Must     | 🔲 Backlog  |
+| FR-08 | Throwable lighter mechanic used during the ritual (thrown at the candles to light them) | Must     | ✅ Done     |
 | FR-09 | Evil Santa enemy with AI behaviour (wakes and chases from the lair, follows the pillow; doesn't roam the town yet) | Must     | 🟡 In Progress |
 | FR-10 | Evil Reindeer enemies with AI behaviour (Rudolph chases with Santa; the rest of the herd isn't in yet) | Must     | 🟡 In Progress |
 | FR-11 | Evil spirit enemies roaming the world                                       | Should   | 🔲 Backlog  |
@@ -191,9 +192,9 @@ Their outfits are catalog items listed in `CharacterLooks.luau`; swap an item's 
 
 | Item                   | Purpose                                     | Design Notes                                               |
 | ---------------------- | ------------------------------------------- | ---------------------------------------------------------- |
-| 📕 **Black Book**      | Story trigger; contains ritual instructions | All-black cover; strange and ominous appearance. On the old writing desk in the Main House. Picking it up doesn't start the story yet |
+| 📕 **Black Book**      | Story trigger; contains ritual instructions | All-black cover; strange and ominous appearance. On the old writing desk in the Main House. Picking it up starts the nightmare and opens it as the quest log |
 | 🕯️ **Candles**         | Required ritual component                   | 5 for now (placeholder): in the pizza oven, on the Modern House workbench, on a hay bale inside the farm barn by the cattle door, on the Log Cabin bookshelf, and on the dock by the canoe on the woods pond |
-| 🔥 **Lighter**         | Lights the ritual; thrown in the finale (not built yet) | Small, with a flame and glow; on the bench in the Police Station's holding cell |
+| 🔥 **Lighter**         | Thrown at the ritual's candles to light them | Small, with a flame and glow; on the bench in the Police Station's holding cell. Picking it up puts it in your hand (`Lighter_Tool`) |
 | 🛏️ **Pillow**          | Lure for Santa and Rudolph                  | Plump rose-pink velvet with gold piping, gold buttons and a gold tassel on each corner; on a pedestal in a marble shrine in the Elysian Fields, deep in the underworld. Whoever picks it up carries it in their hands; Santa and Rudolph follow it and can't catch whoever holds it |
 | 🗝️ **Magic Key**       | Opens the Gate of the Underworld            | A giant golden key with a glowing gem, made by the ritual   |
 
@@ -255,6 +256,7 @@ NightmareInCassmoor/
 │   │   │   ├── CrayfishModel.luau    # The shape of a crayfish, shared by the creek crayfish and the one you hold
 │   │   │   ├── CreekLines.luau       # Where Cassmoor Creek runs (its centre lines, the tunnel and the waterfalls)
 │   │   │   ├── ItemConfig.luau       # Every collectible item: name, icon, how many are needed
+│   │   │   ├── ThrowConfig.luau      # How far and how high the lighter goes, shared by the aiming arc and the real throw
 │   │   │   ├── PlaygroundMotion.luau # How the merry-go-round turns after a push, shared so everyone sees the same
 │   │   │   └── SantaVoice.luau       # Giant Santa's spoken lines (text-to-speech that follows his head)
 │   │   ├── Remotes/          # RemoteEvents, one .model.json file each
@@ -265,8 +267,8 @@ NightmareInCassmoor/
 │   │   │   ├── Shop.model.json       # Opens a library book on the reader's screen
 │   │   │   ├── InventoryChanged.model.json
 │   │   │   ├── Story.model.json      # Story captions, flashes and camera shakes
-│   │   │   └── ThrowLighter.model.json # Not used yet (for the lighter throw)
-│   │   └── Assets/           # Models, sounds, animations (built in Studio), e.g. the Ghost_Deer template and the Magic_Wand tool
+│   │   │   └── ThrowLighter.model.json # Throwing the lighter (aim direction and strength)
+│   │   └── Assets/           # Models, sounds, animations (built in Studio), e.g. the Ghost_Deer template and the Magic_Wand and Lighter_Tool tools
 │   ├── ServerScriptService/
 │   │   ├── GameManager.server.luau   # Server entry point; starts each system
 │   │   ├── CowSystem.luau    # Pasture cows walk, graze, eat hay, drink at the creek, visit the barn stalls, moo and tip; the bull chases
@@ -276,14 +278,15 @@ NightmareInCassmoor/
 │   │   ├── TownShops.luau    # The Town Square shops: food, drinks and tools you can take (tag ShopItem) and registers, bells, pumps, machines, the punching bags and books (tag ShopAction)
 │   │   ├── Inventory.luau    # Team-shared item pickups and counts (candles and the lighter wait for the black book)
 │   │   ├── OpeningScene.luau # When the black book is found: starts the nightmare (NightmareStarted), plays the opening scene for everyone and opens the book
-│   │   ├── RitualSystem.luau # The ritual at the altar, and the Magic Key it makes
+│   │   ├── RitualSystem.luau # The ritual at the altar (it waits for the lighter to light the candles), and the Magic Key it makes
+│   │   ├── ThrowSystem.luau  # Gives you the lighter, throws it when you let go, lights the candles if it hits one, and lets you pick it up again
 │   │   ├── LureSystem.luau   # The trail of whoever carries the pillow, for Santa and Rudolph to follow
 │   │   ├── CastleDreadmoor.luau # Castle Dreadmoor's drawbridge (winch and lever), and its hazards: rolling boulders and swinging logs on Boulder Run, the fire-breathing gargoyles and the moat; and the magic wand at Creek Spring that stops them all
 │   │   ├── Underworld.luau   # The Gate of the Underworld and its key, Charon's ferry, the fire river and pit, Lethe, Cerberus and the pillow
 │   │   ├── Story.luau        # Sends story captions, flashes, camera shakes and small notices to players' screens
 │   │   ├── CharacterSelect.luau # Who plays Logan and who plays Declan: hands out the boys, dresses and names your character, and keeps the look when you respawn
 │   │   ├── Checkpoints.luau  # Remembers the last checkpoint each player reached and puts them there when they respawn
-│   │   ├── StoryTools.luau   # Gives, finds and takes the Magic Key and pillow tools
+│   │   ├── StoryTools.luau   # Gives, finds and takes the Magic Key, pillow, magic wand and lighter tools
 │   │   ├── PetSystem.luau    # House pets (dog and cats) greet players, follow them indoors (but not into the street) and can be petted
 │   │   ├── LairDoor.luau     # Opens and closes the heavy double door into Santa and Rudolph's lair (hold E), and locks it open while they hunt
 │   │   ├── LairGiants.luau   # Giant Santa and Rudolph wake, shrink, chase players out of the lair and catch anyone not on a snowmobile; follow the pillow and turn good at the ritual site
@@ -323,7 +326,7 @@ NightmareInCassmoor/
 │   │       ├── RitualAtmosphere.client.luau      # Turns the town to night once the black book is found, darkens the sky and colours at the ritual site while the ritual is performed, gives Castle Dreadmoor a stormy gloom, deep in Frostbite Hollow, colours each part of the underworld, and gives the North Pole a rosy dusk
 │   │       ├── Story.client.luau                 # The opening scene, story captions, flashes, camera shakes, notices ("Checkpoint reached") and the Lethe forgetting effect
 │   │       ├── Underworld.client.luau            # Cerberus's heads and growls, drifting shades, dark underground water and the cavern drone
-│   │       ├── ThrowController.client.luau       # Placeholder for throwing the lighter (not built yet)
+│   │       ├── ThrowController.client.luau       # Aiming and throwing the lighter: hold to aim with an arc, let go to throw (mouse, RT or the THROW button)
 │   │       ├── TownShops.client.luau             # The book reader for the library's staff picks
 │   │       ├── TreeSway.client.luau              # Sways the Frostbite Hollow trees in the wind and makes their branches groan
 │   │       └── VehicleDriver.client.luau         # Drives the snowmobile, bicycle or canoe you're riding (the canoe stays on the water)
@@ -530,7 +533,10 @@ Playtesting is led by the Product Owners, **Logan** and **Declan**.
 - [ ] Falling into the fire river or Tartarus throws you back to safety; drinking from Lethe blurs the screen and comes back
 - [ ] The pillow can be picked up in the Elysian Fields, and the Elysium portal takes you back to the gate pool
 - [ ] Carrying the pillow into the lair makes Santa and Rudolph follow you (and they never catch you); leading them into the stone circle turns them good and jolly
-- [ ] *(Not built yet)* Lighter can be thrown and hits its target
+- [ ] Picking up the lighter puts it in your hand with a hint at the bottom of the screen; holding the left mouse button (RT, or the THROW button by the jump button on a phone) draws a glowing arc and a charge bar, and letting go throws it where the arc showed
+- [ ] Clicking the Book button, the item list or the map with the lighter out doesn't throw it
+- [ ] At the ritual the candles appear and wait with "Throw the lighter at them"; a throw that hits a candle lights all five one after another and the ritual carries on to the Magic Key
+- [ ] A missed throw lands and stays put with a Pick up prompt; a lighter lost in water or off the world comes back to the ritual altar after 10 seconds
 - [ ] Evil Santa and Rudolph behave correctly (spirits and the rest of the reindeer aren't built yet)
 - [ ] Sound effects play at the correct moments
 - [ ] Snow plows leave the garage, drive their routes, honk at you and knock you aside if you stay in the road
@@ -600,7 +606,7 @@ When reporting a bug, include:
 | **M1**    | Greybox Cassmoor map + main menu                         | 🟡 Active  |
 | **M2**    | Item system: book, candles, lighter, pillow               | 🧪 In Testing (the book's story trigger is still to do) |
 | **M3**    | Enemy AI: Evil Santa, Reindeer, spirits                   | 🟡 Active (Santa and Rudolph chase from the lair) |
-| **M4**    | Ritual scene + lighter throw mechanic                     | 🟡 Active (ritual done, throw still to do) |
+| **M4**    | Ritual scene + lighter throw mechanic                     | ✅ Done    |
 | **M5**    | Underworld level                                          | ✅ Done    |
 | **M6**    | Sound design, lighting, Christmas polish                  | 🟡 Active  |
 | **M7**    | Playtest, bug fixing, and public release                  | 🔲 Planned |
@@ -622,7 +628,7 @@ Features and jobs still to build, roughly in order of importance. The [Implement
 
 - [x] **Logan and Declan** as playable characters, with their outfits and names over their heads (FR-02). A 1- or 2-player game (servers hold 2).
 - [x] **The opening scene** when the black book is found: lights flicker, a sleigh bell and Evil Santa's laugh, the book's pages on screen as a quest log, and the rest of the game unlocking (FR-03).
-- [ ] **Throwing the lighter**: aim, throw, hit the target, and pick it up again after a miss (FR-08). `ThrowController` and the `ThrowLighter` remote are placeholders.
+- [x] **Throwing the lighter**: aim with an arc, throw it at the ritual's candles to light them, and pick it up again after a miss (FR-08).
 - [ ] **Evil Santa and Rudolph roaming Cassmoor**, not just chasing from the lair: patrol, chase, lured, return (FR-09).
 - [ ] **The rest of the evil reindeer** as enemies (FR-10).
 - [ ] **Evil spirits** that float through walls and appear and fade near players (FR-11), including the three elves as spirits before the ritual frees them.

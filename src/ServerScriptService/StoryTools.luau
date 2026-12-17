@@ -1,6 +1,7 @@
--- StoryTools: the story's carried items, the Magic Key and the Pillow.
--- They are Tools in ReplicatedStorage.Assets (Magic_Key, Pillow_Tool, built in
--- Studio) with a StoryItem attribute ("MagicKey" or "Pillow"). Whoever gets one
+-- StoryTools: the story's carried items: the Magic Key, the Pillow, the magic
+-- wand and the lighter. They are Tools in ReplicatedStorage.Assets (Magic_Key,
+-- Pillow_Tool, Magic_Wand, Lighter_Tool, built in Studio) with a StoryItem
+-- attribute ("MagicKey", "Pillow", "MagicWand" or "Lighter"). Whoever gets one
 -- keeps it in their Backpack and in StarterGear, so it comes back if they respawn.
 -- Tools can't be dropped. Only one of each is ever out at a time.
 

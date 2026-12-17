@@ -4,7 +4,9 @@
 -- Hold E at the altar with the Black Book, all 5 Candles and the Lighter (the
 -- Pillow isn't needed yet) and the ritual starts:
 --   1. the black book lays itself open on the altar
---   2. the candles appear on their stands one by one, then light themselves
+--   2. the candles appear on their stands one by one, and the ritual waits until
+--      someone throws the lighter at them (see ThrowSystem); the one it hits
+--      catches fire and the flame runs round the rest
 --   3. the runes round the circle blaze and the ground shakes
 --   4. a whirling vortex opens in front of whoever started it
 --   5. a giant golden Magic Key forms in the vortex and floats there, turning
@@ -14,9 +16,12 @@
 -- floats back over the altar for someone else to take.
 -- Workspace attributes: RitualDone (true once the ritual has been done) and
 -- RitualPerforming (true while the ritual is happening, until a few seconds
--- after the key appears: RitualAtmosphere darkens the ritual site only then).
+-- after the key appears: RitualAtmosphere darkens the ritual site only then),
+-- and AwaitingFlame (true while the candles wait for the lighter). The waiting
+-- candles carry the RitualTarget tag.
 -- Later, LairGiants calls RitualSystem.Flare when Santa and Rudolph are saved.
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -46,6 +51,8 @@ local site: Instance? = nil
 local altar: Instance? = nil
 local performing = false
 local done = false
+local awaitingFlame = false
+local flameFrom: BasePart? = nil -- the candle the lighter hit
 local keyDisplay: Model? = nil
 local keyHome: CFrame = CFrame.new(RitualSystem.CENTER + Vector3.new(-14, 12, 0))
 
@@ -316,7 +323,43 @@ local function perform(player: Player)
 		task.wait(0.45)
 	end
 	task.wait(0.6)
+
+	-- the candles wait for the lighter
 	for _, stand in standList do
+		local candle = stand:FindFirstChild("Candle")
+		if candle and candle:IsA("BasePart") then
+			CollectionService:AddTag(candle, "RitualTarget")
+		end
+	end
+	flameFrom = nil
+	awaitingFlame = true
+	workspace:SetAttribute("AwaitingFlame", true)
+	Story.Caption(nil, "The candles are waiting... Throw the lighter at them to light them!", 6, PURPLE)
+	local waited = 0
+	while awaitingFlame do
+		task.wait(0.25)
+		waited += 0.25
+		if waited % 45 == 0 then
+			Story.Caption(nil, "Throw the lighter at the candles round the altar!", 5, PURPLE)
+		end
+	end
+	workspace:SetAttribute("AwaitingFlame", false)
+	for _, stand in standList do
+		local candle = stand:FindFirstChild("Candle")
+		if candle then
+			CollectionService:RemoveTag(candle, "RitualTarget")
+		end
+	end
+
+	-- the flame runs round the circle from the candle that was hit
+	local first = 1
+	for i, stand in standList do
+		if flameFrom and flameFrom:IsDescendantOf(stand) then
+			first = i
+		end
+	end
+	for step = 0, #standList - 1 do
+		local stand = standList[(first - 1 + step) % #standList + 1]
 		local flame = stand:FindFirstChild("Flame")
 		if flame then
 			for _, child in flame:GetChildren() do
@@ -324,10 +367,13 @@ local function perform(player: Player)
 					child.Enabled = true
 				end
 			end
+			if flame:IsA("BasePart") then
+				playSound(flame, WHOOSH, 0.35, 1.6)
+			end
 		end
-		task.wait(0.3)
+		task.wait(0.35)
 	end
-	Story.Caption(nil, "The candles light themselves...", 3, PURPLE)
+	Story.Caption(nil, "The candles blaze into life...", 3, PURPLE)
 	task.wait(1.5)
 
 	-- 3. the runes blaze and the ground shakes
@@ -378,6 +424,28 @@ local function perform(player: Player)
 		workspace:SetAttribute("RitualPerforming", false)
 	end)
 	Story.Caption(nil, "A giant Magic Key has appeared from the vortex!", 5, GOLD)
+end
+
+-- True while the candles are on the altar waiting for the lighter.
+function RitualSystem.AwaitingFlame(): boolean
+	return awaitingFlame
+end
+
+-- Called by ThrowSystem when a thrown lighter hits one of the waiting candles.
+-- Returns true if that lit them.
+function RitualSystem.LightCandles(candle: BasePart): boolean
+	if not awaitingFlame then
+		return false
+	end
+	flameFrom = candle
+	awaitingFlame = false
+	return true
+end
+
+-- Where a lost lighter comes back to: on top of the altar.
+function RitualSystem.AltarSpot(): Vector3?
+	local promptPart = altar and altar:FindFirstChild("Altar_Prompt") :: BasePart?
+	return promptPart and promptPart.Position
 end
 
 function RitualSystem.Init()

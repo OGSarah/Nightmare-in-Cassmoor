@@ -97,7 +97,7 @@ All code lives in Git under `src/` and is synced into Studio with **Rojo** (see 
 ReplicatedStorage
 ├── Modules/        ItemConfig, SantaVoice, CrayfishModel, PlaygroundMotion, Constants [repo]
 ├── Remotes/        InventoryChanged, ThrowLighter, Crayfish, Camp, Map, Shop [repo]
-└── Assets/         Models (Ghost_Deer), Sounds, Animations [Studio]
+└── Assets/         Models (Ghost_Deer), Tools (Magic_Key, Pillow_Tool, Magic_Wand, Lighter_Tool), Sounds, Animations [Studio]
 ServerScriptService                                       [repo]
 ├── GameManager     (Script: starts every system)
 ├── Inventory       (ModuleScript)
@@ -591,50 +591,25 @@ end
 
 ### Tasks
 
-- [ ] **PO decision:** what is the lighter thrown at? *(README Open Question.)*
-- [ ] Add a throw input: mouse click (PC), on-screen button (mobile), trigger (console) using `ContextActionService`.
-- [ ] Show a simple aiming arc or crosshair.
-- [ ] Server spawns the thrown lighter and launches it with physics.
-- [ ] Detect a hit on the target (tagged `RitualTarget`) and fire the ritual finale.
-- [ ] On a miss, the lighter lands and can be picked up again (no soft-lock).
+- [x] **PO decision:** what is the lighter thrown at? **At the ritual's candles, to light them.**
+- [x] Add a throw input: mouse click (PC), on-screen button (mobile), trigger (console), with the Input Action System (`ContextActionService` is being retired).
+- [x] Show an aiming arc.
+- [x] Server spawns the thrown lighter and launches it with physics.
+- [x] Detect a hit on the target (tagged `RitualTarget`) and carry on with the ritual.
+- [x] On a miss, the lighter lands and can be picked up again (no soft-lock).
 
-### Technical Notes
+### How it works
 
-```lua
--- ServerScriptService/ThrowSystem (ModuleScript, started by GameManager)
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Inventory = require(script.Parent.Inventory)
-local ThrowLighter = ReplicatedStorage.Remotes.ThrowLighter
-local THROW_SPEED = 60
-
-local ThrowSystem = {}
-
-function ThrowSystem.Init()
-	ThrowLighter.OnServerEvent:Connect(function(player, direction)
-		-- Validate input from the client
-		if typeof(direction) ~= "Vector3" or direction.Magnitude == 0 then return end
-		if not Inventory.Has(player, "Lighter") then return end
-		direction = direction.Unit
-
-		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-		if not root then return end
-
-		Inventory.Remove(player, "Lighter")
-		local lighter = ReplicatedStorage.Assets.ThrownLighter:Clone()
-		lighter.Position = root.Position + direction * 3 + Vector3.new(0, 2, 0)
-		lighter.Parent = workspace
-		lighter.AssemblyLinearVelocity = direction * THROW_SPEED + Vector3.new(0, 20, 0)
-	end)
-end
-
-return ThrowSystem
-```
-
-- Add `ThrowSystem.luau` to `src/ServerScriptService/` and start it from `GameManager` with the other systems.
+- **The tool.** `ReplicatedStorage.Assets.Lighter_Tool` (built in Studio from the lighter pickup: red body, metal top, flame and light; `StoryItem` "Lighter", can't be dropped). `ThrowSystem` gives it through `StoryTools.Give` when the lighter is collected (`Inventory.OnCollected`), so it's in your hand and in StarterGear. If whoever has it leaves, it goes to the other player, or to the next one to arrive.
+- **Aiming (`ThrowController.client.luau`).** An `InputContext` (made in code, enabled only while the lighter is in your hand) with one Bool `InputAction`, Throw, bound to `MouseLeftButton`, `ButtonR2` and a THROW `TextButton` (the touch binding, shown only when `UserInputService.PreferredInput` is Touch, just left of Roblox's jump button). Holding it charges a strength from 0.15 to 1 over 1.1 seconds; the aim is the mouse ray on a computer, or the camera's look direction, tipped upwards. A `Beam` between two attachments on `Terrain` draws the arc as a Bézier curve (control points a third of the flight time along the start and end velocities), with a neon ring where it lands, found by stepping the path with raycasts (`RespectCanCollide`). Letting go fires `Remotes.ThrowLighter(direction, strength)`. A click that starts on a button or panel doesn't aim. A hint at the bottom says how, and tells you to take the lighter out when the candles are waiting.
+- **Throwing (`ThrowSystem.luau`).** Checks the arguments (types, NaN, size), a 0.8-second cooldown and that the lighter is in the thrower's hand, takes the tool, and launches a copy of its parts from in front of the head at `ThrowConfig.Speed(strength)` (40 to 105 studs a second), server-owned so it flies the same arc for everyone. It's grippy and dead (no bounce), so it stops close to where the arc lands. `ThrowConfig.luau` (shared) holds the speeds, charge time, lift and the start point, so the arc and the real throw match (tested: it landed within 0.2 studs of the arc's end).
+- **Hits.** Each frame, the path since the last frame is checked against the candles tagged `RitualTarget`; within 3 studs counts. `RitualSystem.LightCandles(candle)` returns true while the candles are waiting.
+- **Misses.** When it settles (or after 8 seconds), it's anchored with a "Pick up" prompt that gives the tool back. If it falls below `FallenPartsDestroyHeight + 40` or into terrain water, it's destroyed and comes back to the top of the altar after 10 seconds, with a caption.
+- **The ritual (`RitualSystem.perform`).** After the candles appear it tags them `RitualTarget`, sets the workspace attribute `AwaitingFlame`, captions "Throw the lighter at them to light them!" (again every 45 seconds) and waits. When one is hit, the flame runs round all five starting from that candle, and the ritual carries on from the runes.
 
 ### Definition of Done
 
-- Throwing works on PC, mobile and console; hits register reliably; misses can be retried.
+- Throwing works on PC, mobile and console; hits register reliably; misses can be retried. *(Tested with the mouse and on a simulated iPhone 17 Pro; the gamepad trigger is bound but hasn't been tried with a controller.)*
 
 ---
 
@@ -659,10 +634,10 @@ return ThrowSystem
   - **The magic wand:** in the Creek Spring gazebo (below), `Magic_Wand` floating over the `Wand_Pedestal` at (157, 4.6, -1273) (an anchored copy of the tool, tip-up with sparkles, a purple light and a faint glow column; tagged `FloatingWand`, which the client bobs and turns; `Wand_Prompt` on its Handle). Picking it up gives the player `ReplicatedStorage.Assets.Magic_Wand` (a Tool, `StoryItem` "MagicWand") through `StoryTools.Give` and breaks the castle's spell for the whole server: `CastleDreadmoor` sets the workspace attribute `CastleSpellBroken`, crumbles any rolling boulders and stops rolling more, turns the gargoyles off with grey eyes, and stops checking the logs and the moat. The drawbridge is left alone: it's always up when you arrive and has to be cranked down at the winch, and it still rises on its own once everyone's gone. The server finds the wand by its `FloatingWand` tag. The client eases the logs down to hanging still.
   - **Creek Spring gazebo** (`Greybox.Creek_Spring_Gazebo`): the island in the middle of Creek Spring was flattened to snow at y 0, and a white octagonal gazebo (centre (157, 1, -1273), posts at radius 10.5, entrance and a step on the west) built on a cobblestone base, with railings (and invisible `Rail_Wall`s) on seven sides, scalloped fretwork, a green slate roof made of triangle panels with snow on top, a cupola and a gold neon star with a light. Five benches with `Seat`s, a marble `Wand_Pedestal` with gold trim and holly, a slim lit `Christmas_Tree` with a silver star, a pile of `Presents`, and `Decorations`, each kind varied: garland swags with four light schemes, eight different wreaths, red and green post ribbons, five shapes of hanging ornaments, candy canes, mistletoe, red and white poinsettias and warm lights. An arched wooden `Footbridge` (15 planks, piers, rails with garland and lights, four lanterns) crosses the creek on the west, with a flagstone `Path` on each side. The map draws the island, the path and the gazebo.
   - **Map:** `WORLD.x1` (and the client's `world.x1`) went from -500 to -1050. New places Castle Dreadmoor (hill, Boulder Run, moat, courtyard, drawbridge, walls, towers, keep) and Creek Spring; Ritual Site is now a minor place inside the courtyard. `Wraithwood_Road`'s `Dirt` parts are drawn as path pieces. New invisible walls: `Boundary_Castle_West` (x -1040), `Boundary_Castle_North` (z -1814) and `Boundary_Castle_South` (z -1024, west of the pine forest).
-- [x] **The ritual (`RitualSystem`):** hold E at the altar with the black book, 5 candles and the lighter (not the pillow). The book lays itself open, the candles appear and light themselves, the runes blaze and the ground shakes, a vortex opens in front of whoever started it and a giant golden **Magic Key** forms and floats there. "Take" puts it in your hands (`Magic_Key` tool). If its carrier leaves before the gate is open, it floats back over the altar.
+- [x] **The ritual (`RitualSystem`):** hold E at the altar with the black book, 5 candles and the lighter (not the pillow). The book lays itself open, the candles appear and wait for someone to throw the lighter at them (Step 8), the runes blaze and the ground shakes, a vortex opens in front of whoever started it and a giant golden **Magic Key** forms and floats there. "Take" puts it in your hands (`Magic_Key` tool). If its carrier leaves before the gate is open, it floats back over the altar.
 - [x] Missing items are listed on screen when you try the altar.
 - [x] **The lure finale:** see Step 7; Santa and Rudolph are turned good in the circle.
-- [ ] **Lighter throw:** still to decide where it fits (Step 8).
+- [x] **Lighter throw:** thrown at the candles to light them (Step 8).
 
 ### Technical Notes
 
