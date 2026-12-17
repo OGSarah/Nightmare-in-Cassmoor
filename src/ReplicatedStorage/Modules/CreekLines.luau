@@ -1,16 +1,16 @@
 -- CreekLines: where Cassmoor Creek runs. The creek itself is terrain (carved in
 -- Studio), this module only remembers its centre lines so scripts can find the
 -- water, e.g. CreekSounds.client.luau plays the running water near it.
--- The lines are {x, z} points. The water flows from the moat to the pond at
--- y = -4 (the same level as the pond and the moat), then drops over a waterfall
+-- The lines are {x, z} points. The water flows from Creek Spring to the pond at
+-- y = -4 (the same level as the pond and the spring), then drops over a waterfall
 -- into a deep walkable tunnel under the 4-way stop and flows out of its south end
 -- into a deep rocky gorge at y = -20. Past the brick wall the gorge climbs up
 -- through the mountains of Frostbite Pass and Frostbite Hollow in little steps
 -- of up to 4 studs (shallow enough for a canoe), so points from there on are
 -- {x, z, y} with the water's height at that point.
 --
---   West:   moat -> under Main Street -> behind the Main House's backyard -> the pond
---   East:   moat -> winding through the middle of the cow pasture -> behind the Modern House -> under
+--   West:   Creek Spring -> under Main Street -> behind the Main House's backyard -> the pond
+--   East:   Creek Spring -> winding through the middle of the cow pasture -> behind the Modern House -> under
 --           Main Street -> joins the West line just before the pond
 --   Tunnel: the pond -> waterfall -> tunnel under the 4-way stop -> out the south end
 --   South:  the gorge from the tunnel -> behind the Log Cabin -> under the brick
@@ -22,7 +22,7 @@
 --           over three 16-stud waterfalls, into the River Styx
 --   Styx:   the river across the Underworld's great cavern, at y = 24
 --   Elysium: the clear stream through the Elysian Fields, at y = 36
---   North:  from the ritual site's moat east through the forest to the moat
+--   North:  from Creek Spring (where the ritual site used to be) east through the forest to the moat
 --           round the North Pole's island (the moat itself is a ring of water
 --           170 studs from the island's centre at x 570, z -1420), at y = -4
 

@@ -88,7 +88,7 @@ local SETTINGS = {
 		catchReach = 3, -- how far in front of his middle he grabs
 		landingOffset = 8, -- he steps forward off the throne when he wakes
 		lureGap = 18, -- how far behind the Pillow's carrier he follows
-		siteSpot = Vector3.new(167, 0, -1287), -- where he stands at the ritual site
+		siteSpot = Vector3.new(-690, 48, -1570), -- where he stands at the ritual site
 	},
 	Rudolph = {
 		wakeRadius = 58,
@@ -99,7 +99,7 @@ local SETTINGS = {
 		catchReach = 5,
 		landingOffset = 0,
 		lureGap = 32,
-		siteSpot = Vector3.new(167, 0, -1265),
+		siteSpot = Vector3.new(-690, 48, -1548),
 	},
 }
 

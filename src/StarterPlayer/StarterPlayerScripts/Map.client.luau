@@ -70,7 +70,7 @@ type Shape = { k: string, x: number, z: number, w: number, h: number, r: number,
 type Place = { id: string, name: string, region: { number }, maxY: number?, lx: number, lz: number, minor: boolean?, shapes: { Shape } }
 type Piece = Shape & { id: string }
 
-local world = { x1 = -500, z1 = -1830, x2 = 850, z2 = 5210 }
+local world = { x1 = -1050, z1 = -1830, x2 = 850, z2 = 5210 }
 local placesById: { [string]: Place } = {}
 local piecesById: { [string]: Piece } = {}
 local foundPlaces: { [string]: boolean } = {}

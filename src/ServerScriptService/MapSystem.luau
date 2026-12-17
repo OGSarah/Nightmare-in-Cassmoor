@@ -24,7 +24,7 @@ local CreekLines = require(ReplicatedStorage.Modules.CreekLines)
 
 local MapSystem = {}
 
-local WORLD = { x1 = -500, z1 = -1830, x2 = 850, z2 = 5210 }
+local WORLD = { x1 = -1050, z1 = -1830, x2 = 850, z2 = 5210 }
 local CHECK_EVERY = 0.4
 local SEE_DISTANCE = 80 -- roads, paths and the creek this close go on your map
 local PIECE_LENGTH = 60 -- long roads and the creek are split into pieces this long
@@ -459,14 +459,51 @@ local PLACES: { PlaceSpec } = {
 		shapes = { { kind = "building", from = "Pine_Forest.Tree_House" } },
 	},
 	{
-		id = "ritual_site",
-		name = "Ritual Site",
+		id = "creek_spring",
+		minor = true,
+		name = "Creek Spring",
+		-- the pond the creek runs out of (where the ritual site used to be)
 		region = { 100, -1335, 215, -1215 },
 		label = { 157, -1345 },
+		shapes = { { kind = "water", circle = { 157, -1277, 52 } } },
+	},
+	{
+		id = "castle_dreadmoor",
+		name = "Castle Dreadmoor",
+		-- the hilltop, from the top of Boulder Run in
+		region = { -915, -1775, -480, -1345 },
+		label = { -700, -1765 },
 		shapes = {
-			{ kind = "water", circle = { 157, -1277, 52 } },
-			{ kind = "island", circle = { 157, -1277, 33 } },
+			{ kind = "mountains", circle = { -700, -1560, 205 } }, -- the hill
+			{ kind = "path", line = { -510, -1560, -262, -1560, 24 } }, -- Boulder Run
+			{ kind = "water", rect = { -835, -1695, -565, -1425 } }, -- the moat
+			{ kind = "clearing", rect = { -805, -1665, -595, -1455 } },
+			{ kind = "plaza", rect = { -775, -1635, -625, -1485 } }, -- the courtyard
+			{ kind = "path", line = { -595, -1560, -561, -1560, 18 } }, -- the drawbridge
+			{ kind = "building", rect = { -785, -1645, -615, -1635 } }, -- the walls
+			{ kind = "building", rect = { -785, -1485, -615, -1475 } },
+			{ kind = "building", rect = { -785, -1645, -775, -1475 } },
+			{ kind = "building", rect = { -625, -1645, -615, -1582 } },
+			{ kind = "building", rect = { -625, -1538, -615, -1475 } },
+			{ kind = "building", rect = { -632, -1582, -603, -1570 } }, -- the gatehouse
+			{ kind = "building", rect = { -632, -1550, -603, -1538 } },
+			{ kind = "building", circle = { -785, -1645, 15 } }, -- the corner towers
+			{ kind = "building", circle = { -615, -1645, 15 } },
+			{ kind = "building", circle = { -785, -1475, 15 } },
+			{ kind = "building", circle = { -615, -1475, 15 } },
+			{ kind = "building", circle = { -606, -1588, 10 } }, -- the gate towers
+			{ kind = "building", circle = { -606, -1532, 10 } },
+			{ kind = "building", rect = { -775, -1588, -752, -1532 } }, -- the keep
 		},
+	},
+	{
+		id = "ritual_site",
+		minor = true,
+		name = "Ritual Site",
+		-- the stone circle in the castle courtyard
+		region = { -760, -1620, -640, -1500 },
+		label = { -700, -1530 },
+		shapes = { { kind = "island", circle = { -700, -1560, 26 } } },
 	},
 	{
 		id = "north_pole",
@@ -515,7 +552,8 @@ local PLACES: { PlaceSpec } = {
 
 -- Roads, paths and the creek: { folder, names to use (nil = every part), kind }
 local PIECE_SOURCES: { { any } } = {
-	{ "Roads", { "Main_Street", "Main_Street_Segment_02", "Main_Street_Segment_03", "Main_Street_Segment_04", "Main_Street_Segment_05", "Main_Street_Segment_06", "Market_Crossroad", "Ritual_Road_Spur" }, "road" },
+	{ "Roads", { "Main_Street", "Main_Street_Segment_02", "Main_Street_Segment_03", "Main_Street_Segment_04", "Main_Street_Segment_05", "Main_Street_Segment_06", "Market_Crossroad" }, "road" },
+	{ "Roads.Wraithwood_Road", { "Dirt" }, "path" },
 	{ "Roads.East_Roads", { "Asphalt", "Asphalt_Wedge" }, "road" },
 	{ "Roads.Side_Streets", { "Asphalt" }, "road" },
 	{ "Roads.Frostbite_Pass.Asphalt", { "Asphalt" }, "road" },

@@ -1,8 +1,11 @@
 -- RitualAtmosphere: makes the world darker and eerier in the creepy parts of
 -- the map. Runs on each client, so only the players who are there see it.
---   * Ritual site: dark and purple near the stone circle, but only while the
---     ritual is being performed (workspace attribute RitualPerforming, set by
---     RitualSystem); the rest of the time it looks like everywhere else.
+--   * Ritual site (in the courtyard of Castle Dreadmoor): dark and purple near
+--     the stone circle, but only while the ritual is being performed (workspace
+--     attribute RitualPerforming, set by RitualSystem).
+--   * Castle Dreadmoor: a grey, stormy, greenish gloom on the hill and up
+--     Boulder Run, thickest inside the walls (CastleDreadmoor.client.luau adds
+--     the lightning).
 --   * Frostbite Hollow: cold, foggy and dark the deeper you follow the dirt path
 --     from the gravel clearing toward Santa and Rudolph's lair.
 --   * The Underworld (behind the gate at the end of the creek): ghostly teal on
@@ -19,9 +22,13 @@ local RunService = game:GetService("RunService")
 
 local FADE_SPEED = 1.5 -- how quickly the effect follows the player
 
-local RITUAL_CENTER = Vector3.new(157, 0, -1277)
-local RITUAL_FULL_DARK_RADIUS = 75 -- fully dark inside this distance (the moat is 50)
+local RITUAL_CENTER = Vector3.new(-700, 48, -1560)
+local RITUAL_FULL_DARK_RADIUS = 75 -- fully dark inside this distance (the whole courtyard)
 local RITUAL_FADE_START_RADIUS = 190 -- starts getting darker at this distance
+
+local CASTLE_CENTER = Vector3.new(-700, 48, -1560)
+local CASTLE_FULL_RADIUS = 200 -- the whole hilltop
+local CASTLE_FADE_START_RADIUS = 470 -- the foot of Boulder Run
 
 local NORTH_POLE_CENTER = Vector3.new(570, 0, -1420)
 local NORTH_POLE_FULL_RADIUS = 230 -- the whole island, the moat and most of the forest
@@ -110,6 +117,20 @@ local ZONES: { Zone } = {
 			local distance = Vector2.new(offset.X, offset.Z).Magnitude
 			return math.clamp(
 				(RITUAL_FADE_START_RADIUS - distance) / (RITUAL_FADE_START_RADIUS - RITUAL_FULL_DARK_RADIUS),
+				0,
+				1
+			)
+		end,
+	},
+	{
+		name = "Castle",
+		-- listed after the ritual so the ritual's own look wins while it's performed
+		palette = palette(16.8, 1.6, rgb(112, 120, 118), rgb(128, 136, 132), 0.15, 0.42, rgb(150, 158, 154), rgb(84, 96, 92), 2, -0.3, 0.1, rgb(214, 226, 218)),
+		strength = function(position)
+			local offset = position - CASTLE_CENTER
+			local distance = Vector2.new(offset.X, offset.Z).Magnitude
+			return math.clamp(
+				(CASTLE_FADE_START_RADIUS - distance) / (CASTLE_FADE_START_RADIUS - CASTLE_FULL_RADIUS),
 				0,
 				1
 			)

@@ -29,7 +29,7 @@ local StoryTools = require(ServerScriptService.StoryTools)
 
 local RitualSystem = {}
 
-RitualSystem.CENTER = Vector3.new(157, 2, -1277.2) -- the middle of the stone circle, on its top
+RitualSystem.CENTER = Vector3.new(-700, 50, -1560) -- the middle of the stone circle, on its top (in the courtyard of Castle Dreadmoor)
 RitualSystem.RADIUS = 27
 
 local NEEDED = { { id = "BlackBook", amount = 1, name = "the Black Book" }, { id = "Candle", amount = 5, name = "5 Candles" }, { id = "Lighter", amount = 1, name = "the Lighter" } }
