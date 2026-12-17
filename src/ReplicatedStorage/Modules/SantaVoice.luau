@@ -16,7 +16,7 @@ local TextChatService = game:GetService("TextChatService")
 local SantaVoice = {}
 
 local GIANT_TAG = "LairGiant"
-local HOME_HEAD_POSITION = Vector3.new(0, 42.9, 2958.5) -- where his head is when he sits on his throne
+local HOME_HEAD_POSITION = Vector3.new(0, 138.9, 3518.5) -- where his head is when he sits on his throne
 local FIRST_LOAD_DELAY = 4 -- seconds; let the game's other sounds load first
 local LOAD_GAP = 2.5 -- seconds between generating lines
 

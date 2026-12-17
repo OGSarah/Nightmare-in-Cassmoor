@@ -41,6 +41,7 @@ local BOLD = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeigh
 local STYLE: { [string]: { Color3 | number } } = {
 	forest = { Color3.fromRGB(128, 168, 130), 0.25, 1 },
 	darkForest = { Color3.fromRGB(88, 78, 104), 0.2, 1 },
+	mountains = { Color3.fromRGB(206, 212, 222), 0, 1 },
 	park = { Color3.fromRGB(190, 216, 186), 0.2, 1 },
 	lot = { Color3.fromRGB(244, 240, 230), 0, 2 },
 	field = { Color3.fromRGB(208, 218, 186), 0, 2 },
@@ -54,6 +55,7 @@ local STYLE: { [string]: { Color3 | number } } = {
 	gravel = { Color3.fromRGB(160, 150, 135), 0, 6 },
 	path = { Color3.fromRGB(150, 116, 84), 0, 6 },
 	tunnel = { Color3.fromRGB(96, 96, 106), 0.35, 7 },
+	fence = { Color3.fromRGB(40, 40, 46), 0, 8 },
 	building = { Color3.fromRGB(128, 72, 64), 0, 8 },
 }
 local LABEL_Z = 20
@@ -63,7 +65,7 @@ type Shape = { k: string, x: number, z: number, w: number, h: number, r: number,
 type Place = { id: string, name: string, region: { number }, maxY: number?, lx: number, lz: number, minor: boolean?, shapes: { Shape } }
 type Piece = Shape & { id: string }
 
-local world = { x1 = -500, z1 = -1830, x2 = 850, z2 = 3310 }
+local world = { x1 = -500, z1 = -1830, x2 = 850, z2 = 3870 }
 local placesById: { [string]: Place } = {}
 local piecesById: { [string]: Piece } = {}
 local foundPlaces: { [string]: boolean } = {}

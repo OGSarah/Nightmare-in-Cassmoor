@@ -21,8 +21,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GhostDeerHerd = {}
 
 local HERD_SIZE = 6
-local ZONE_MIN_Z = 1600 -- just inside the archway, all the way up to the mountain
-local ZONE_MAX_Z = 2750
+local ZONE_MIN_Z = 2160 -- just inside the archway, all the way up to the mountain
+local ZONE_MAX_Z = 3310
 local ZONE_HALF_WIDTH = 230
 local NEAR_RADIUS = 90 -- only one deer may be this close to a player
 local STARE_RADIUS = 28
@@ -63,9 +63,9 @@ end
 
 -- x of the middle of the winding dirt path at a given z (matches the path built in Studio)
 local function pathX(z: number): number
-	local wiggle = 14 * math.sin((z - 1560) / 30) * smoothstep(1556, 1575, z) * (1 - smoothstep(1700, 1760, z))
-	local amplitude = 125 * smoothstep(1690, 1800, z) * (1 - smoothstep(2650, 2760, z))
-	local x = wiggle + amplitude * (math.sin((z - 1700) / 80) + 0.25 * math.sin((z - 1700) / 31 + 0.7))
+	local wiggle = 14 * math.sin((z - 2120) / 30) * smoothstep(2116, 2135, z) * (1 - smoothstep(2260, 2320, z))
+	local amplitude = 125 * smoothstep(2250, 2360, z) * (1 - smoothstep(3210, 3320, z))
+	local x = wiggle + amplitude * (math.sin((z - 2260) / 80) + 0.25 * math.sin((z - 2260) / 31 + 0.7))
 	return math.clamp(x, -160, 160)
 end
 

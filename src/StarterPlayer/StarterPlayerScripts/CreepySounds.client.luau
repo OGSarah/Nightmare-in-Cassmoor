@@ -24,15 +24,15 @@ local SantaVoice = require(ReplicatedStorage.Modules.SantaVoice)
 local player = Players.LocalPlayer
 
 -- Where things are (matches the map built in Studio)
-local CREEPY_START_Z = 1565 -- the archway: the wind and creepy sounds start fading in here
-local CREEPY_FULL_Z = 1700 -- full strength from here on
+local CREEPY_START_Z = 2125 -- the archway: the wind and creepy sounds start fading in here
+local CREEPY_FULL_Z = 2260 -- full strength from here on
 local FOREST_HALF_WIDTH = 260
-local LAIR_DOOR_Z = 2797 -- inside the mountain once you're past the door
+local LAIR_DOOR_Z = 3357 -- inside the mountain once you're past the door
 local LAIR_HALF_WIDTH = 66
-local LAIR_END_Z = 2980
-local LAIR_ROOF_Y = 64
-local CAVERN_START_Z = 2848 -- Santa speaks when you reach the end of the tunnel
-local RUDOLPH_HEAD = Vector3.new(-26.7, 31.9, 2918.7)
+local LAIR_END_Z = 3540
+local LAIR_ROOF_Y = 160
+local CAVERN_START_Z = 3408 -- Santa speaks when you reach the end of the tunnel
+local RUDOLPH_HEAD = Vector3.new(-26.7, 127.9, 3478.7)
 
 local FADE_SPEED = 0.8 -- how quickly ambience fades in and out
 local SANTA_COOLDOWN = 30 -- seconds before Santa will speak again after you leave and come back

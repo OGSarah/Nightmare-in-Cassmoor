@@ -4,21 +4,25 @@
 -- The lines are {x, z} points. The water flows from the moat to the pond at
 -- y = -4 (the same level as the pond and the moat), then drops over a waterfall
 -- into a deep walkable tunnel under the 4-way stop and flows out of its south end
--- into a deep rocky gorge, where the water stays at y = -20 the rest of the way.
+-- into a deep rocky gorge at y = -20. Past the brick wall the gorge climbs up
+-- through the mountains of Frostbite Pass and Frostbite Hollow in little steps
+-- of up to 4 studs (shallow enough for a canoe), so points from there on are
+-- {x, z, y} with the water's height at that point.
 --
 --   West:   moat -> under Main Street -> behind the Main House's backyard -> the pond
 --   East:   moat -> winding through the middle of the cow pasture -> behind the Modern House -> under
 --           Main Street -> joins the West line just before the pond
 --   Tunnel: the pond -> waterfall -> tunnel under the 4-way stop -> out the south end
---   South:  the gorge from the tunnel -> behind the Log Cabin -> past the gravel
---           clearing -> through Frostbite Hollow to a pool near the lair
+--   South:  the gorge from the tunnel -> behind the Log Cabin -> under the brick
+--           wall -> up through Frostbite Pass -> under the iron fence -> past
+--           the gravel clearing -> through Frostbite Hollow to a pool near the lair
 --   Park:   from the gorge behind the Log Cabin to the creek in the Town Park,
 --           which pours into the gorge over a waterfall
 
 local CreekLines = {}
 
 CreekLines.WATER_Y = -4
-CreekLines.GORGE_WATER_Y = -20 -- the tunnel and everything downstream of it
+CreekLines.GORGE_WATER_Y = -20 -- the tunnel and the gorge down to the brick wall
 
 -- The tunnel runs straight under the crossroads at TUNNEL_CENTRE, along
 -- TUNNEL_DIRECTION, from TUNNEL_FROM to TUNNEL_TO studs along it. The open
@@ -54,9 +58,10 @@ CreekLines.lines = {
 	},
 	South = {
 		along(CreekLines.RAVINE_TO), { 75, 340 }, { 110, 420 }, { 135, 520 }, { 145, 650 }, { 148, 760 },
-		{ 150, 813 }, { 152, 900 }, { 150, 1050 }, { 145, 1200 }, { 140, 1350 }, { 150, 1480 },
-		{ 185, 1570 }, { 205, 1700 }, { 210, 1900 }, { 205, 2100 }, { 195, 2300 }, { 175, 2480 },
-		{ 130, 2620 }, { 85, 2720 },
+		{ 150, 813 }, { 152, 900 }, { 150, 1050 }, { 145, 1200 }, { 140, 1350 }, { 150, 1480, -20 },
+		{ 153, 1640, -12 }, { 149, 1800, 4 }, { 146, 1960, 16 }, { 150, 2040, 20 }, { 185, 2130, 20 },
+		{ 205, 2260, 20 }, { 210, 2460, 28 }, { 205, 2660, 40 }, { 195, 2860, 52 }, { 175, 3040, 64 },
+		{ 130, 3180, 68 }, { 85, 3280, 72 },
 	},
 	Park = {
 		{ 152, 900 }, { 230, 920 }, { 330, 935 }, { 450, 945 }, { 530, 948 },
@@ -71,15 +76,15 @@ CreekLines.waterfalls = {
 	Vector3.new(551, -10, 949),
 }
 
--- The closest point on any creek line to `position` (at the water's height),
--- and how far away it is across the ground.
+-- The closest point on any creek line to `position` (at the water's height,
+-- roughly, where it climbs), and how far away it is across the ground.
 function CreekLines.closest(position: Vector3): (Vector3, number)
 	local best, bestDistance = Vector3.zero, math.huge
 	for name, line in CreekLines.lines do
 		local y = if name == "West" or name == "East" then CreekLines.WATER_Y else CreekLines.GORGE_WATER_Y
 		for i = 1, #line - 1 do
-			local a = Vector3.new(line[i][1], y, line[i][2])
-			local b = Vector3.new(line[i + 1][1], y, line[i + 1][2])
+			local a = Vector3.new(line[i][1], line[i][3] or y, line[i][2])
+			local b = Vector3.new(line[i + 1][1], line[i + 1][3] or y, line[i + 1][2])
 			local ab = b - a
 			local t = math.clamp((position - a):Dot(ab) / ab:Dot(ab), 0, 1)
 			local point = a + ab * t

@@ -71,7 +71,7 @@ local MAIN_STREET_SOUTH = {
 	Vector3.new(-22.9, 0, 246.7),
 	Vector3.new(-28, 0, 500),
 	Vector3.new(0, 0, 900),
-	Vector3.new(0, 0, 1400),
+	Vector3.new(0, 0, 1330),
 }
 local MARKET_WEST_END = Vector3.new(-188, 0, 246.7)
 local PARK_LOT = Vector3.new(462, 0, 452)

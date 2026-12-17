@@ -9,9 +9,9 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
-local FADE_START_Z = 1565 -- the archway, where the fog starts creeping in
-local FULL_Z = 1700 -- full fog from here
-local LAIR_DOOR_Z = 2790 -- none inside the lair
+local FADE_START_Z = 2125 -- the archway, where the fog starts creeping in
+local FULL_Z = 2260 -- full fog from here
+local LAIR_DOOR_Z = 3350 -- none inside the lair
 local HALF_WIDTH = 260
 
 local FOG_RATE = 26 -- fog puffs a second at full strength

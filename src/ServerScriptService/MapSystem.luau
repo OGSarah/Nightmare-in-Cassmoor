@@ -24,7 +24,7 @@ local CreekLines = require(ReplicatedStorage.Modules.CreekLines)
 
 local MapSystem = {}
 
-local WORLD = { x1 = -500, z1 = -1830, x2 = 850, z2 = 3310 }
+local WORLD = { x1 = -500, z1 = -1830, x2 = 850, z2 = 3870 }
 local CHECK_EVERY = 0.4
 local SEE_DISTANCE = 80 -- roads, paths and the creek this close go on your map
 local PIECE_LENGTH = 60 -- long roads and the creek are split into pieces this long
@@ -36,8 +36,8 @@ local STORE_NAME = "MapDiscoveries"
 --   from = a path under Workspace.Cassmoor.Greybox (or Workspace for "RitualSite...")
 --   rect = { x1, z1, x2, z2 }, circle = { x, z, radius },
 --   line = { x1, z1, x2, z2, width }
--- Kinds (colours are in Map.client.luau): forest, darkForest, park, lot, field,
--- clearing, water, island, plaza, tunnel, building.
+-- Kinds (colours are in Map.client.luau): forest, darkForest, mountains, park, lot, field,
+-- clearing, water, island, plaza, tunnel, fence, building.
 type ShapeSpec = { kind: string, from: string?, rect: { number }?, circle: { number }?, line: { number }? }
 type PlaceSpec = {
 	id: string,
@@ -286,20 +286,38 @@ local PLACES: { PlaceSpec } = {
 		},
 	},
 	{
+		id = "frostbite_pass",
+		name = "Frostbite Pass",
+		region = { -250, 1440, 250, 2016 },
+		label = { -150, 1740 },
+		shapes = {
+			{ kind = "mountains", rect = { -250, 1440, 250, 2016 } },
+			-- the brick wall across town in front of it, open where the pass road goes through
+			{ kind = "building", line = { -248, 1435, -69.7, 1435, 4 } },
+			{ kind = "building", line = { -25.7, 1435, 248, 1435, 4 } },
+		},
+	},
+	{
 		id = "frostbite_hollow",
 		name = "Frostbite Hollow",
-		region = { -250, 1456, 250, 2764 },
-		label = { 0, 1640 },
+		region = { -250, 2016, 250, 3324 },
+		label = { 0, 2200 },
 		shapes = {
-			{ kind = "darkForest", rect = { -250, 1560, 250, 2800 } },
-			{ kind = "clearing", circle = { 0, 1508, 52 } },
+			{ kind = "darkForest", rect = { -250, 2120, 250, 3360 } },
+			{ kind = "clearing", circle = { 0, 2068, 52 } },
+			-- the wrought iron fence round the Hollow, from the archway
+			{ kind = "fence", line = { -246, 2087, -15, 2119.5, 2 } },
+			{ kind = "fence", line = { 20, 2124.5, 246, 2156.3, 2 } },
+			{ kind = "fence", line = { -246, 2087, -246, 3856, 2 } },
+			{ kind = "fence", line = { 246, 2156.3, 246, 3856, 2 } },
+			{ kind = "fence", line = { -246, 3856, 246, 3856, 2 } },
 		},
 	},
 	{
 		id = "santas_lair",
 		name = "Santa's Lair",
-		region = { -64, 2764, 64, 2976 },
-		label = { 0, 2990 },
+		region = { -64, 3324, 64, 3536 },
+		label = { 0, 3550 },
 		shapes = { { kind = "building", from = "Evil_Lair.Lair_Interior" } },
 	},
 	{
@@ -364,6 +382,7 @@ local PIECE_SOURCES: { { any } } = {
 	{ "Roads", { "Main_Street", "Main_Street_Segment_02", "Main_Street_Segment_03", "Main_Street_Segment_04", "Main_Street_Segment_05", "Main_Street_Segment_06", "Market_Crossroad", "Ritual_Road_Spur" }, "road" },
 	{ "Roads.East_Roads", { "Asphalt", "Asphalt_Wedge" }, "road" },
 	{ "Roads.Side_Streets", { "Asphalt" }, "road" },
+	{ "Roads.Frostbite_Pass.Asphalt", { "Asphalt" }, "road" },
 	{ "Houses.Main_House.Backyard.Driveway", { "Gravel", "Gravel_Apron" }, "gravel" },
 	{ "Farm.Farm_Lane", { "Lane" }, "gravel" },
 	{ "Cassmoor_Woods.Woods_Trail", { "Path" }, "path" },

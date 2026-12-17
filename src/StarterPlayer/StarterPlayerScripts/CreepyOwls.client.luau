@@ -21,9 +21,9 @@ local MAX_TURN = math.rad(160) -- owls can turn their heads a long way round
 local HOOT_RADIUS = 90
 local FLIGHT_TIME = 6 -- seconds from take-off until it's out of sight
 local HIDE_OFFSET = Vector3.new(0, -400, 0) -- where flown owls wait, out of sight
-local CREEPY_FULL_Z = 2050 -- only creepy trees from here on
+local CREEPY_FULL_Z = 2610 -- only creepy trees from here on
 local FOREST_HALF_WIDTH = 260
-local LAIR_DOOR_Z = 2797
+local LAIR_DOOR_Z = 3357
 
 local HOOTS = {
 	"rbxassetid://9117181540", -- "Owl Hooting Reverberant Several 1 (SFX)", Pro Sound Effects

@@ -18,13 +18,13 @@ local WATCH_DISTANCE = 50 -- dolls this close turn to watch you
 local GLOW_DISTANCE = 16
 local MAX_TURN = math.rad(120) -- how far a head can turn from straight ahead
 local MAX_TILT = math.rad(35)
-local LAIR_Z = 2790 -- the lair door; the lair is further south (+Z)
+local LAIR_Z = 3350 -- the lair door; the lair is further south (+Z)
 local LAIR_HALF_WIDTH = 75
 
 local GIGGLE_ASSET = "rbxassetid://9113784466" -- "Child Giggle 1 (SFX)", Pro Sound Effects
 local MUSIC_BOX_ASSET = "rbxassetid://9117044359" -- "Music Box Wind Up 1 (SFX)", Pro Sound Effects
 local GIGGLE_GAP = { 16, 34 } -- seconds between giggles
-local MUSIC_BOX_POSITION = Vector3.new(-44, 7, 2892) -- the broken toys bench
+local MUSIC_BOX_POSITION = Vector3.new(-44, 103, 3452) -- the broken toys bench
 
 local player = Players.LocalPlayer
 local random = Random.new()

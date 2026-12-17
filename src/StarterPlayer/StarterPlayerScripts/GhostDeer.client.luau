@@ -262,8 +262,11 @@ local function update(deer: Deer, dt: number, now: number, cameraPosition: Vecto
 
 	if (position - deer.groundAt).Magnitude > 2 then
 		deer.groundAt = position
-		local hit = workspace:Raycast(Vector3.new(position.X, 40, position.Z), Vector3.new(0, -52, 0), groundParams)
-		deer.groundY = math.max(if hit then hit.Position.Y else 0, 0.2)
+		-- the Hollow climbs from y 40 at the archway to 96 at the lair
+		local hit = workspace:Raycast(Vector3.new(position.X, 300, position.Z), Vector3.new(0, -320, 0), groundParams)
+		if hit then
+			deer.groundY = hit.Position.Y
+		end
 	end
 
 	setAlpha(deer, alpha)
