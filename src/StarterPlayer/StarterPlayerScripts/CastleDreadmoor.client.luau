@@ -8,7 +8,13 @@
 --   * Around the castle and up the ramp: a howling wind, ravens cawing from the
 --     ravens on the battlements (tagged CastleRaven), and now and then a flash
 --     of lightning and a roll of thunder.
---   * The Magic Wand on its stump by Wraithwood Road (tagged FloatingWand) bobs
+--   * Five wraiths (models tagged CastleWraith) fly round the castle, weaving
+--     in over the courtyard and out past the walls, each on its own route
+--     (attributes Radius, RadiusSwing, Height, HeightSwing, Speed, Weave, Phase)
+--     worked out from the server's clock so everyone sees them in the same
+--     place. Fly close to one and it turns to stare at you and wails. They
+--     can't hurt anyone.
+--   * The Magic Wand on its pedestal in the Creek Spring gazebo (tagged FloatingWand) bobs
 --     and turns slowly. Once someone picks it up (workspace attribute
 --     CastleSpellBroken) the logs swing down to a stop and hang still.
 -- Uses the Audio API (AudioPlayer -> Wire -> AudioEmitter / AudioDeviceOutput).
@@ -195,7 +201,137 @@ RunService.RenderStepped:Connect(function(dt)
 end)
 
 ---------------------------------------------------------------------------
--- The Magic Wand floating over its stump
+-- The wraiths
+---------------------------------------------------------------------------
+
+local WRAITH_SOUNDS = {
+	"rbxassetid://129823359634605", -- "Ghost Wail - Daily Sounds"
+	"rbxassetid://9114568392", -- "Ghastly Screams 20 (SFX)"
+	"rbxassetid://9114170094", -- "Dream Weirdness Constant 6 (SFX)"
+}
+local WRAITH_HEAR = 40 -- they wail when you're this close
+local WRAITH_STARE = 28 -- and turn to stare at you this close
+local WRAITH_WAIL_EVERY = { 7, 12 } -- seconds before the same wraith wails again
+local WRAITH_ANY_WAIL_GAP = 2.5 -- seconds between any two wails
+local WRAITH_ACTIVE = 700 -- only fly them while you're this close to the castle
+
+type Wraith = {
+	model: Model,
+	radius: number,
+	radiusSwing: number,
+	height: number,
+	heightSwing: number,
+	speed: number,
+	weave: number,
+	phase: number,
+	facing: CFrame?,
+	nextWail: number,
+}
+local wraiths: { [Model]: Wraith } = {}
+local lastWail = 0
+
+local function addWraith(model: Instance)
+	if not model:IsA("Model") or wraiths[model] then
+		return
+	end
+	local wraith: Wraith = {
+		model = model,
+		radius = model:GetAttribute("Radius") or 80,
+		radiusSwing = model:GetAttribute("RadiusSwing") or 40,
+		height = model:GetAttribute("Height") or 80,
+		heightSwing = model:GetAttribute("HeightSwing") or 12,
+		speed = model:GetAttribute("Speed") or 0.1,
+		weave = model:GetAttribute("Weave") or 2,
+		phase = model:GetAttribute("Phase") or 0,
+		nextWail = 0,
+	}
+	wraiths[model] = wraith
+end
+
+-- The wail lives on the wraith's Body, made the first time it's needed (with
+-- streaming on, the Body can arrive after the model, or be streamed in afresh).
+local function wailFor(model: Model): AudioPlayer?
+	local body = model:FindFirstChild("Body")
+	if not (body and body:IsA("BasePart")) then
+		return nil
+	end
+	local wail = body:FindFirstChild("Wraith_Wail") :: AudioPlayer?
+	if not wail then
+		local emitter = Instance.new("AudioEmitter")
+		emitter:SetDistanceAttenuation({ [0] = 1, [25] = 0.5, [80] = 0 })
+		emitter.Parent = body
+		local newWail = Instance.new("AudioPlayer")
+		newWail.Name = "Wraith_Wail"
+		newWail.Volume = 0.9
+		newWail.Parent = body
+		connect(newWail, emitter)
+		wail = newWail
+	end
+	return wail
+end
+CollectionService:GetInstanceAddedSignal("CastleWraith"):Connect(addWraith)
+CollectionService:GetInstanceRemovedSignal("CastleWraith"):Connect(function(model)
+	wraiths[model :: Model] = nil
+end)
+for _, model in CollectionService:GetTagged("CastleWraith") do
+	addWraith(model)
+end
+
+-- where a wraith is at time t: round the castle, swinging in and out and up and down
+local function wraithPosition(w: Wraith, t: number): Vector3
+	local angle = w.phase + w.speed * t
+	local radius = w.radius + w.radiusSwing * math.sin(t * math.abs(w.speed) * w.weave + w.phase * 1.7)
+	local y = w.height + w.heightSwing * math.sin(t * 0.35 + w.phase) + 0.6 * math.sin(t * 2.1 + w.phase)
+	return Vector3.new(CENTER.X + radius * math.cos(angle), y, CENTER.Z + radius * math.sin(angle))
+end
+
+RunService.RenderStepped:Connect(function(dt)
+	local me = rootPosition()
+	if not me or Vector3.new(me.X - CENTER.X, 0, me.Z - CENTER.Z).Magnitude > WRAITH_ACTIVE then
+		return
+	end
+	local now = workspace:GetServerTimeNow()
+	local clock = os.clock()
+	local head = me + Vector3.new(0, 1.5, 0)
+	for model, w in wraiths do
+		if not model.Parent then
+			wraiths[model] = nil
+			continue
+		end
+		local position = wraithPosition(w, now)
+		local ahead = wraithPosition(w, now + 0.2)
+		local travel = Vector3.new(ahead.X - position.X, 0, ahead.Z - position.Z)
+		local distance = (head - position).Magnitude
+		local target: CFrame
+		if distance < WRAITH_STARE then
+			-- turn to stare at you
+			target = CFrame.lookAt(position, Vector3.new(head.X, position.Y, head.Z))
+		elseif travel.Magnitude > 0.001 then
+			-- lean into the flight, swaying a little
+			target = CFrame.lookAt(position, position + travel) * CFrame.Angles(math.rad(-14), 0, math.rad(6 * math.sin(now * 1.3 + w.phase)))
+		else
+			target = CFrame.new(position)
+		end
+		-- ease the turning so it doesn't snap round
+		local rotation = if w.facing then w.facing.Rotation:Lerp(target.Rotation, math.min(1, dt * 4)) else target.Rotation
+		w.facing = CFrame.new(position) * rotation
+		model:PivotTo(w.facing :: CFrame)
+
+		local wail = if distance < WRAITH_HEAR and clock > w.nextWail and clock - lastWail > WRAITH_ANY_WAIL_GAP then wailFor(model) else nil
+		if wail then
+			lastWail = clock
+			w.nextWail = clock + random:NextNumber(WRAITH_WAIL_EVERY[1], WRAITH_WAIL_EVERY[2])
+			wail:Stop()
+			wail.Asset = WRAITH_SOUNDS[random:NextInteger(1, #WRAITH_SOUNDS)]
+			wail.PlaybackSpeed = random:NextNumber(0.85, 1.05)
+			wail.TimePosition = 0
+			wail:Play()
+		end
+	end
+end)
+
+---------------------------------------------------------------------------
+-- The Magic Wand floating over its pedestal
 ---------------------------------------------------------------------------
 
 local floating: { [Model]: CFrame } = {}

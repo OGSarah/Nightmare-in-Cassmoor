@@ -15,11 +15,12 @@
 --   * Two gargoyles over the gate take turns breathing fire onto the drawbridge.
 --     Their eyes flare just before. Caught in the fire = back to the bank.
 --   * The moat: fall in and something drags you back out onto the bank.
--- The Magic Wand floats over a stump near the start of Wraithwood Road. Whoever
--- picks it up (it goes in their hand, StoryTools "Magic_Wand") breaks the
--- castle's spell for everyone in the server: the boulders crumble and stop, the
--- logs swing to a stop, the gargoyles go dark, the moat lets you swim, and the
--- drawbridge comes down and stays down. Workspace attribute CastleSpellBroken.
+-- The Magic Wand floats over a pedestal in the gazebo at Creek Spring (a model
+-- tagged FloatingWand). Whoever picks it up (it goes in their hand, StoryTools
+-- "Magic_Wand") breaks the castle's spell for everyone in the server: the
+-- boulders crumble and stop, the logs swing to a stop, the gargoyles go dark
+-- and the moat lets you swim. The drawbridge isn't magic, so it still has to be
+-- cranked down at the winch. Workspace attribute CastleSpellBroken.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -160,7 +161,6 @@ local bridgeDown = false
 local bridgeBusy = false
 local bridgeDownSince = 0
 local setBridge: (down: boolean) -> ()
-local refreshBridgePrompts: () -> ()
 
 local function setUpDrawbridge()
 	local bridge = castle and castle:FindFirstChild("Drawbridge")
@@ -202,8 +202,7 @@ local function setUpDrawbridge()
 		for _, prompt in { winchPrompt, leverPrompt } do
 			if prompt then
 				prompt.ActionText = text
-				-- once the spell is broken the bridge stays down
-				prompt.Enabled = not bridgeBusy and not (spellBroken and bridgeDown)
+				prompt.Enabled = not bridgeBusy
 			end
 		end
 		-- the lever leans one way when it's up and the other when it's down
@@ -218,7 +217,7 @@ local function setUpDrawbridge()
 	end
 
 	setBridge = function(down: boolean)
-		if bridgeBusy or bridgeDown == down or (spellBroken and not down) then
+		if bridgeBusy or bridgeDown == down then
 			return
 		end
 		bridgeBusy = true
@@ -254,7 +253,6 @@ local function setUpDrawbridge()
 		bridgeBusy = false
 		updatePrompts()
 	end
-	refreshBridgePrompts = updatePrompts
 
 	for _, prompt in { winchPrompt, leverPrompt } do
 		if prompt then
@@ -269,7 +267,7 @@ local function setUpDrawbridge()
 	task.spawn(function()
 		while true do
 			task.wait(5)
-			if bridgeDown and not bridgeBusy and not spellBroken and os.clock() - bridgeDownSince > BRIDGE_AUTO_RAISE then
+			if bridgeDown and not bridgeBusy and os.clock() - bridgeDownSince > BRIDGE_AUTO_RAISE then
 				local middle = deck.Position
 				if not anyoneNear(middle, BRIDGE_CLEAR_DISTANCE) and not workspace:GetAttribute("RitualPerforming") then
 					setBridge(false)
@@ -512,18 +510,6 @@ local function stillHazards()
 			eye.Size = Vector3.new(0.5, 0.35, 0.2)
 		end
 	end
-	-- the drawbridge comes down and stays down
-	if refreshBridgePrompts then
-		refreshBridgePrompts()
-	end
-	if setBridge and not bridgeDown then
-		task.spawn(function()
-			while bridgeBusy do
-				task.wait(0.5)
-			end
-			setBridge(true)
-		end)
-	end
 end
 
 local function breakSpell(player: Player?)
@@ -535,16 +521,14 @@ local function breakSpell(player: Player?)
 	stillHazards()
 	Story.Flash(nil, Color3.fromRGB(190, 120, 255), 1.2)
 	local who = if player then player.DisplayName else "Someone"
-	Story.Caption(nil, who .. " found the magic wand! Castle Dreadmoor's spell is broken: the boulders, logs and gargoyles fall still and the drawbridge comes down.", 7, Color3.fromRGB(215, 180, 255))
+	Story.Caption(nil, who .. " found the magic wand! Castle Dreadmoor's spell is broken: the boulders, logs and gargoyles fall still.", 7, Color3.fromRGB(215, 180, 255))
 end
 
 local function setUpWand()
-	local road = workspace.Cassmoor.Greybox:FindFirstChild("Roads")
-	road = road and road:FindFirstChild("Wraithwood_Road")
-	local wand = road and road:FindFirstChild("Magic_Wand")
+	local wand = CollectionService:GetTagged("FloatingWand")[1]
 	local prompt = wand and wand:FindFirstChild("Wand_Prompt", true) :: ProximityPrompt?
 	if not (wand and prompt) then
-		warn("[CastleDreadmoor] the magic wand on Wraithwood Road is missing")
+		warn("[CastleDreadmoor] the magic wand (tagged FloatingWand) is missing")
 		return
 	end
 	local taken = false

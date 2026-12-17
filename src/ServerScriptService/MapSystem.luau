@@ -462,10 +462,16 @@ local PLACES: { PlaceSpec } = {
 		id = "creek_spring",
 		minor = true,
 		name = "Creek Spring",
-		-- the pond the creek runs out of (where the ritual site used to be)
+		-- the pond the creek runs out of (where the ritual site used to be), with
+		-- the gazebo on its island and the footbridge over to it
 		region = { 100, -1335, 215, -1215 },
 		label = { 157, -1345 },
-		shapes = { { kind = "water", circle = { 157, -1277, 52 } } },
+		shapes = {
+			{ kind = "water", circle = { 157, -1277, 52 } },
+			{ kind = "snow", circle = { 157, -1273, 30 } },
+			{ kind = "path", rect = { 86, -1275.5, 143, -1270.5 } },
+			{ kind = "building", circle = { 157, -1273, 12.5 } },
+		},
 	},
 	{
 		id = "castle_dreadmoor",

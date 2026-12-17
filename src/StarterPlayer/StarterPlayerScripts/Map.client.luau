@@ -5,13 +5,15 @@
 --     drag to move it, scroll or use + and - to zoom, and the target button to
 --     follow yourself again. B or X closes it.
 -- Only the places you've been to are drawn, with the roads, paths and creek
--- you've seen on the way. A new place pops up as "Discovered: ...".
+-- you've seen on the way. A new place pops up as "Discovered: ..." with a
+-- little musical sting.
 -- Both maps share one canvas (moved between them), laid out in world studs:
 -- x goes right and z goes down, so north (-z) is up.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
@@ -391,8 +393,26 @@ local function drawPlace(id: string)
 	counter.Text = string.format("Places discovered: %d of %d", foundCount, placeCount)
 end
 
+-- the sting that plays when you discover a place
+local DISCOVERED_SOUND = "rbxassetid://9041915227" -- "Wander Waltz (sting)" (APM), a quirky mystery sting
+local discoveredOutput = Instance.new("AudioDeviceOutput")
+discoveredOutput.Name = "MapOutput"
+discoveredOutput.Parent = SoundService
+local discoveredSound = Instance.new("AudioPlayer")
+discoveredSound.Name = "MapDiscovered"
+discoveredSound.Asset = DISCOVERED_SOUND
+discoveredSound.Volume = 0.6
+discoveredSound.Parent = SoundService
+local discoveredWire = Instance.new("Wire")
+discoveredWire.SourceInstance = discoveredSound
+discoveredWire.TargetInstance = discoveredOutput
+discoveredWire.Parent = discoveredSound
+
 local toastToken = 0
 local function announce(text: string)
+	discoveredSound:Stop()
+	discoveredSound.TimePosition = 0
+	discoveredSound:Play()
 	toastToken += 1
 	local token = toastToken
 	toast.Text = "Discovered: " .. text
