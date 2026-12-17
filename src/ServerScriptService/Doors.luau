@@ -22,6 +22,9 @@
 -- doorway (made here if the door doesn't have one), so it stays put while the
 -- door moves, and works from both sides. The sounds play from that part on the
 -- server, so everyone nearby hears the door.
+--
+-- Doors.SetOpen(door, open) opens or closes one from a script (the North Pole
+-- elves use it to let themselves in).
 
 local CollectionService = game:GetService("CollectionService")
 local TweenService = game:GetService("TweenService")
@@ -30,6 +33,9 @@ local Doors = {}
 
 local TAG = "Door"
 local HEARING_DISTANCE = 60 -- studs; door sounds fade out by this distance
+
+-- each working door's open/close function, for Doors.SetOpen
+local controls: { [Model]: (boolean) -> () } = {}
 
 type SoundSet = {
 	open: string,
@@ -222,12 +228,16 @@ local function setupDoor(door: Instance)
 	end
 	refresh()
 
-	prompt.Triggered:Connect(function()
-		if busy then
+	-- open or close the door; returns once it has finished moving
+	local function setOpen(open: boolean)
+		while busy do
+			task.wait(0.1)
+		end
+		if isOpen == open then
 			return
 		end
 		busy = true
-		isOpen = not isOpen
+		isOpen = open
 		prompt.Enabled = false
 		if isOpen then
 			play(openSound)
@@ -250,7 +260,24 @@ local function setupDoor(door: Instance)
 		refresh()
 		prompt.Enabled = true
 		busy = false
+	end
+	controls[door] = setOpen
+
+	prompt.Triggered:Connect(function()
+		if not busy then
+			setOpen(not isOpen)
+		end
 	end)
+end
+
+-- Opens (open = true) or closes a door from a script, the same as a player
+-- pressing E, and returns once it has finished. Does nothing to a Model that
+-- isn't a working door.
+function Doors.SetOpen(door: Model, open: boolean)
+	local setOpen = controls[door]
+	if setOpen then
+		setOpen(open)
+	end
 end
 
 function Doors.Init()

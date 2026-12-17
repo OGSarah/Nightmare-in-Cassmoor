@@ -10,26 +10,28 @@
 
 ---
 
-Currently WIP
+Currently WIP: the whole story can be played from start to finish in the greybox town, but some of the planned story moments and enemies aren't built yet (see [To Do](#to-do)).
 
 ## Table of Contents
 
 1. [Overview](#overview)
-2. [Story Premise](#story-premise)
-3. [Team](#team)
-4. [Core Gameplay Loop](#core-gameplay-loop)
-5. [Requirements](#requirements)
-6. [Characters](#characters)
-7. [Key Items](#key-items)
-8. [Locations](#locations)
-9. [Open Questions](#open-questions)
-10. [Project Structure](#project-structure)
-11. [Getting Started](#getting-started)
-12. [How to Use Rojo](#how-to-use-rojo)
-13. [Development Workflow](#development-workflow)
-14. [Testing](#testing)
-15. [Roadmap](#roadmap)
-16. [License](#license)
+2. [Current Build](#current-build)
+3. [Story Premise](#story-premise)
+4. [Team](#team)
+5. [Core Gameplay Loop](#core-gameplay-loop)
+6. [Requirements](#requirements)
+7. [Characters](#characters)
+8. [Key Items](#key-items)
+9. [Locations](#locations)
+10. [Open Questions](#open-questions)
+11. [Project Structure](#project-structure)
+12. [Getting Started](#getting-started)
+13. [How to Use Rojo](#how-to-use-rojo)
+14. [Development Workflow](#development-workflow)
+15. [Testing](#testing)
+16. [Roadmap](#roadmap)
+17. [To Do](#to-do)
+18. [License](#license)
 
 ---
 
@@ -47,11 +49,30 @@ Currently WIP
 | Target Audience | All ages; spooky, not gory                  |
 
 
+## Current Build
+
+What you can play right now (December 2026):
+
+- **The whole story, start to finish.** Collect the black book, 5 candles and the lighter around town, perform the ritual at the stone circle to make the Magic Key, paddle the canoe up the creek to the Gate of the Underworld and unlock it, go down the River Acheron into the underworld and take the pillow from the Elysian Fields, then carry it to Santa's Lair and lead Santa and Rudolph back to the ritual site, where they turn good and jolly and Christmas is saved.
+- **Evil Santa and Rudolph** sleep in their lair in Frostbite Hollow. Get too close and they wake up and chase you; on foot they always catch you, so you need a snowmobile to escape. Carry the pillow and they follow you instead.
+- **A big snowy town to explore**, all decorated for Christmas: the Main House (your home, with a dog and a cat), the pizzeria, the school, the police station, five Town Square shops you can walk into and take things from, three side streets of houses, a farm with cows, a bull and chickens, an old farmhouse, the Log Cabin, the Modern House, a pine forest with animals, a campsite and a tree house, the Town Park with a playground and crayfish, and the Public Works garage with snow plows and snowmobiles.
+- **Creepy places**: the ritual site in its moat, Frostbite Pass and the dark, foggy Frostbite Hollow with ghost deer, owls and swaying trees, and Santa's Lair with dolls that watch you when you look away.
+- **The underworld**: the River Styx with Charon's ferry, Cerberus, the Asphodel Meadows and Lethe, the fire river, Tartarus, the Palace of Hades and the Elysian Fields.
+- **The North Pole**, Good Santa's secret village, hidden at the end of a hedge-lined lane and a candy-cane path through the forest, where Mrs. Claus waits for Santa and the three elves come home once the ritual is done.
+- **Things to ride**: a bicycle, snowmobiles, a canoe that goes almost everywhere the creek goes, and Charon's ferry.
+- **A live map** (minimap and full map on **M**) that only shows the places, roads and creek you've found, with a "Discovered" pop-up for each new place.
+- **A main menu** with Play, Settings (a volume slider), Credits and Quit.
+
+Not in the game yet: Logan and Declan as playable characters, the opening scene when the book is found, throwing the lighter, evil spirits, the rest of the evil reindeer, Santa and Rudolph roaming the town, and an ending scene. See [To Do](#to-do).
+
+
 ## Story Premise
 
 On Christmas Eve in the quiet town of Cassmoor, Logan stumbles across a **strange black book**. Opening it awakens something that should have stayed buried: **Evil Santa** and his **Evil Reindeer** rise, and **evil spirits** begin to haunt the town.
 
 The book holds the only way to stop them: a **ritual**. Logan and Declan must gather **candles**, track down a **lighter**, and use a **pillow** as a lure to draw the enemy into the ritual circle. In the final confrontation, they must **throw the lighter** to seal the darkness back into the **underworld** before Christmas morning.
+
+In the game as it is now, the ritual makes a **Magic Key** that opens the **Gate of the Underworld**; deep in the underworld lies the **pillow**, and carrying it leads Santa and Rudolph back to the ritual circle, where they turn good again. Freed by the ritual, Santa's three elves, who had been turned into evil spirits, find their way home to the North Pole. Where the lighter throw fits in is still to be decided.
 
 > ⚠️ *Narrative is in draft. Story beats are subject to change following Product Owner review.*
 
@@ -87,6 +108,7 @@ The book holds the only way to stop them: a **ritual**. Logan and Declan must ga
 5. **Paddle** the canoe up the creek with the key to the **Gate of the Underworld** in the mountains past Frostbite Hollow, and unlock it.
 6. **Descend** the River Acheron into the **underworld** and find the **pillow** in the Elysian Fields.
 7. **Lure** Santa and Rudolph out of their lair with the pillow and lead them back to the ritual site, where they are turned good and jolly again.
+8. **Visit** the North Pole, where Mrs. Claus is waiting and the elves are home again.
 
 
 ## Requirements
@@ -99,25 +121,27 @@ Requirements are prioritised using the **MoSCoW** method: **M**ust have, **S**ho
 | ----- | --------------------------------------------------------------------------- | -------- | ----------- |
 | FR-01 | Main menu (Play, Settings, Credits, Quit)                                   | Must     | 🟡 In Progress |
 | FR-02 | Logan and Declan as playable main characters                                | Must     | 🔲 Backlog  |
-| FR-03 | Opening event: Logan discovers the strange black book                       | Must     | 🔲 Backlog  |
+| FR-03 | Opening event: Logan discovers the strange black book (the book can be picked up, but nothing happens yet) | Must     | 🔲 Backlog  |
 | FR-04 | Collectible candles placed throughout the map                               | Must     | 🧪 In Testing |
 | FR-05 | Findable lighter (small but clearly visible; must not be frustrating to locate) | Must | 🧪 In Testing |
 | FR-06 | Pillow item used to lure the enemy                                          | Must     | ✅ Done |
 | FR-07 | Ritual scene requiring all collected items to complete                      | Must     | ✅ Done |
 | FR-08 | Throwable lighter mechanic used during the ritual                           | Must     | 🔲 Backlog  |
-| FR-09 | Evil Santa enemy with AI behaviour                                          | Must     | 🔲 Backlog  |
-| FR-10 | Evil Reindeer enemies with AI behaviour                                     | Must     | 🔲 Backlog  |
+| FR-09 | Evil Santa enemy with AI behaviour (wakes and chases from the lair, follows the pillow; doesn't roam the town yet) | Must     | 🟡 In Progress |
+| FR-10 | Evil Reindeer enemies with AI behaviour (Rudolph chases with Santa; the rest of the herd isn't in yet) | Must     | 🟡 In Progress |
 | FR-11 | Evil spirit enemies roaming the world                                       | Should   | 🔲 Backlog  |
 | FR-12 | Underworld level / zone                                                     | Should   | ✅ Done |
 | FR-13 | Live map (minimap and full map on **M**) showing where you are, which only shows the places you have visited | Should | 🧪 In Testing |
+| FR-14 | Canoe, snowmobiles and bicycle to get around                               | Could    | 🧪 In Testing |
+| FR-15 | The North Pole: Good Santa's village, with Mrs. Claus and the elves coming home after the ritual | Could    | 🧪 In Testing |
 
 ### Non-Functional Requirements
 
 | ID     | Requirement                                                             | Priority | Status     |
 | ------ | ----------------------------------------------------------------------- | -------- | ---------- |
-| NFR-01 | Christmas theme across environment, lighting, and UI                    | Must     | 🔲 Backlog |
-| NFR-02 | Sound effects for items, enemies, ambience, and ritual                  | Must     | 🔲 Backlog |
-| NFR-03 | Spooky but age-appropriate tone (no gore)                               | Must     | 🔲 Backlog |
+| NFR-01 | Christmas theme across environment, lighting, and UI                    | Must     | 🟡 In Progress |
+| NFR-02 | Sound effects for items, enemies, ambience, and ritual                  | Must     | 🟡 In Progress |
+| NFR-03 | Spooky but age-appropriate tone (no gore)                               | Must     | 🟡 In Progress |
 | NFR-04 | Stable performance on mobile devices (target 30+ FPS)                   | Should   | 🔲 Backlog |
 | NFR-05 | Compliance with Roblox Community Standards and experience guidelines    | Must     | 🔲 Backlog |
 
@@ -136,9 +160,9 @@ Requirements are prioritised using the **MoSCoW** method: **M**ust have, **S**ho
 
 | Character          | Description                                                       |
 | ------------------ | ----------------------------------------------------------------- |
-| **Evil Santa**     | A corrupted version of Santa Claus and the primary antagonist.    |
-| **Evil Reindeer**  | Santa's twisted herd; hunts the players around Cassmoor.         |
-| **Evil Spirits**   | Spectral entities released by the book; haunt the town and underworld. |
+| **Evil Santa**     | A corrupted version of Santa Claus and the primary antagonist. In the game now: a giant Santa asleep on his throne in the lair who wakes in red smoke when you get close, shrinks to fit the tunnel and chases you out, faster than you can run. The pillow lures him, and leading him into the ritual circle turns him good and jolly. |
+| **Evil Reindeer**  | Santa's twisted herd; hunts the players around Cassmoor. In the game now: Rudolph, who wakes, chases and is lured and turned good with Santa. The rest of the herd isn't in yet. |
+| **Evil Spirits**   | Spectral entities released by the book; haunt the town and underworld. Not in the game yet. Santa's three elves were turned into evil spirits too, and come home once the ritual frees them. |
 
 ### Friendly & Ambient
 
@@ -152,17 +176,19 @@ Requirements are prioritised using the **MoSCoW** method: **M**ust have, **S**ho
 | **Chickens**             | Barn chicken coop | Seven hens and a rooster peck, eat, drink, cluck, roost and hop into the nest boxes to lay eggs (with a cackle); the rooster crows. Press **E** at a nest box to collect its eggs, which go in the basket on the bench, and a sign counts them. |
 | **Bull**                 | Cow pasture       | Too heavy to tip. Trying makes it chase you for a few seconds inside the pasture and throw you if it catches you (no damage). |
 | **Crayfish**             | Town Park creek   | Crawl along the creek bed and dart backwards to hide when you move close. Stand still and the curious ones creep up to you: press **E** to catch one and hold it. Click to make it snap its claws, click by the creek to let it go, or drop it with **Backspace**, **B** on a controller or the round **Drop** button on a phone or tablet (a hint at the bottom of the screen shows which). A dropped crayfish sits on the ground until someone picks it up (**E**) or it scurries off. |
-| **Mrs. Claus**           | Santa's House, North Pole | Always kind. She waits at home for Santa to come back: she keeps going back to the front window to look out for his sleigh, and in between warms her hands at the fire, checks the Nice List, knits in the rocking chair by the tree, stirs the cocoa on the stove and rolls out gingerbread, saying something to herself in a speech bubble now and then. Press **E** (Talk) and she stops, turns to you and talks; what she says changes once Christmas is saved. |
+| **Mrs. Claus**           | Santa's House, North Pole | Always kind. She waits at home for Santa to come back: she keeps going back to the front window to look out for his sleigh, and in between warms her hands at the fire, checks the Nice List, knits in the rocking chair by the tree, stirs the cocoa on the stove and rolls out gingerbread, saying something to herself in a speech bubble now and then. Press **E** (Talk) and she stops, turns to you and talks; what she says changes once the elves are home and again once Christmas is saved. |
+| **The elves: Jingle, Twinkle and Pip** | Elves' bedroom, Santa's House | Not there at first: Santa's three elves were turned into evil spirits. Once the ritual is done they appear in a burst of sparkles just inside the village gate, walk up to Santa's House, let themselves in and go to their bedroom. From then on they play checkers together at the little table, rummage in the toy chest, straighten their hats on the hooks and sleep in their own beds (Zzz). Press **E** (Talk) and each one says something of its own. |
 | **Santa's reindeer**     | Reindeer barn, North Pole | Dasher, Dancer, Prancer, Vixen, Comet, Cupid, Donner and Blitzen stand in their named stalls. Rudolph's stall is empty, waiting for him to come home. |
+| **Charon, Cerberus and the shades** | The underworld | Charon rows his ferry across the Styx and you can ride it; Cerberus's three heads watch you and growl, and you can pet him; shades of the dead queue on the shore and drift through the Asphodel Meadows. |
 
 
 ## Key Items
 
 | Item                   | Purpose                                     | Design Notes                                               |
 | ---------------------- | ------------------------------------------- | ---------------------------------------------------------- |
-| 📕 **Black Book**      | Story trigger; contains ritual instructions | All-black cover; strange and ominous appearance            |
+| 📕 **Black Book**      | Story trigger; contains ritual instructions | All-black cover; strange and ominous appearance. On the old writing desk in the Main House. Picking it up doesn't start the story yet |
 | 🕯️ **Candles**         | Required ritual component                   | 5 for now (placeholder): in the pizza oven, on the Modern House workbench, on a hay bale inside the farm barn by the cattle door, on the Log Cabin bookshelf, and on the dock by the canoe on the woods pond |
-| 🔥 **Lighter**         | Lights the ritual; thrown in the finale     | Small, with a flame and glow; in the town square           |
+| 🔥 **Lighter**         | Lights the ritual; thrown in the finale (not built yet) | Small, with a flame and glow; on the bench in the Police Station's holding cell |
 | 🛏️ **Pillow**          | Lure for Santa and Rudolph                  | Plump rose-pink velvet with gold piping, gold buttons and a gold tassel on each corner; on a pedestal in a marble shrine in the Elysian Fields, deep in the underworld. Whoever picks it up carries it in their hands; Santa and Rudolph follow it and can't catch whoever holds it |
 | 🗝️ **Magic Key**       | Opens the Gate of the Underworld            | A giant golden key with a glowing gem, made by the ritual   |
 
@@ -192,7 +218,7 @@ Requirements are prioritised using the **MoSCoW** method: **M**ust have, **S**ho
 | **Side streets** | Three named streets off Main Street, each with a STOP sign and a green street-name sign where it meets Main Street, and a cul-de-sac at the end. Their small houses are only outsides (no doors that open and no rooms), each one different, with a driveway, a mailbox with its house number, a stepping-stone path, a wreath on the door and its own kind of Christmas lights (or none). **Holly Berry Lane** (west, between the Town Square and the school) winds in an S past holly bushes with red berries and old lantern lamp posts: a white clapboard cottage with red shutters and a porch, a yellow gambrel-roofed house with flower boxes, a stone cottage and a brick house with a garage. **Cedar Bend Road** (west, across Main Street from the Log Cabin) makes a big sweeping bend past a split-rail fence and a stand of cedars: a log cabin with a long porch and a green tin roof, a red-roofed A-frame, a blue-grey two-storey saltbox and a dark modern cabin with a garage. **Juniper Court** (east, a little past the police station) is short and curvy, with a decorated, lit tree, presents and a star on an island in the middle of its cul-de-sac: a flat-roofed white house, a sage-green two-storey house with a garage and a peach cottage with a clay-red roof. |
 | **Cassmoor Creek** | A snowy creek with rocky banks that runs out of the ritual site's moat in two branches. The west branch passes under the north end of Main Street on a stone bridge and runs along the far side of the Main House backyard, past the pole barn. The east branch runs through the middle of the cow pasture (with muddy ramps where the cows drink and a little bridge on the farm lane), behind the Modern House (with a footbridge) and under Main Street on another stone bridge. They join and flow into the woods pond. From the pond the creek spills over a waterfall into a deep stone ravine and runs through a giant walkable tunnel under the 4-way stop: lamp-lit walkways on both sides of the water, an arched footbridge across the middle and stairs down from the ground at both ends. The water flows out of the far end of the tunnel into a deep rocky gorge that runs behind the Log Cabin (with a footbridge), where the Town Park creek pours into it over a waterfall. The gorge carries on under an arch in the brick wall, climbs in little steps up through the mountains of Frostbite Pass, passes under the iron fence and through Frostbite Hollow (past a rickety footbridge) and ends in a dark pool at the foot of the mountains beside Santa's Lair, under the Gate of the Underworld. Once the gate is open the creek carries on through it as the River Acheron, down three waterfalls into the underworld's River Styx. A third branch runs east out of the ritual site's moat through the forest into the moat round the North Pole's island. You can swim in it or paddle the canoe from the woods pond along all of it, and you hear it babbling as you walk along it and the waterfalls roaring by the tunnel and the park. |
 | **Ritual Site**  | Stone circle on an island in a dark moat, reached by an old rope bridge. Dead trees, gravestones, mist and purple glowing runes. While the ritual is being performed it turns dark and eerie around the site; the rest of the time it looks like everywhere else. |
-| **North Pole (Santa's Village)** | Good Santa's home, at the end of the road past the ritual site. The road (North Pole Lane) carries on from the north end of Main Street, sweeps right past a NORTH POLE signpost and candy-cane lamp posts to a turnaround, and a winding candy-cane-striped path leads from there through the forest, under a string of tall decorations you have to walk through one after another: a giant candy-cane arch, a giant wreath, a nutcracker gate, a gingerbread arch, a tunnel of stacked presents, a tunnel of chasing lights, a giant ornament arch, a lollipop gate (NICE LIST ONLY) and a snowflake arch, with giant candy canes, present towers, baubles, lit trees, toy soldiers and lollipops along the sides. A dense ring of tall pines (with invisible walls) hides everything inside, so from outside you can't see in. A branch of the creek runs from the ritual site's moat to a wide moat right round the island; an arched candy-cane bridge with garland and lights crosses it to the SANTA'S VILLAGE gate. On the island: a striped North Pole with a glowing golden globe in a peppermint plaza ringed by giant 30-stud candy canes; **Santa's House**, a big red house with a snowy roof, icicles and lights, a candy-cane porch and a chimney with smoke, where Mrs. Claus waits (a great room with a crackling fireplace and five stockings, a Christmas tree, a toy train going round, a sofa, Santa's armchair, a rocking chair, a grandfather clock, a bookshelf and the Nice List; a kitchen with a red-checked floor, a cookstove with cocoa, a baking island with gingerbread and a dining table; Santa and Mrs. Claus's bedroom with a four-poster bed, a vanity, a wardrobe and Santa's spare suit; and the elves' bedroom with three little beds with patchwork quilts, a toy chest, a little table and a WELCOME HOME, ELVES! banner, ready for the three elves once they are spirits no more); the **Elf Workshop**, a long Tudor-style workshop with a clock and two smoking chimneys (rows of shelves packed with toys, five workbenches for wooden toys, teddy bears, dolls, robots and painting, a conveyor belt carrying toys and presents round through the Toy-O-Matic and the Wrap-O-Matic with spinning gears, a toy train running round high overhead, a wrapping station, a mountain of presents and the Letters to Santa cubbies); the red **Reindeer Barn** with sliding doors (press **E**), a cupola with a flying-reindeer weathervane, nine named stalls with stockings, a tack wall of harnesses and sleigh bells, hay bales, carrots, a barrel of sparkling Magic Oats and the Christmas Eve flight plan; and **Santa's sleigh**, red and gold with a velvet seat you can sit in (**E**) and his bulging sack of toys, by a sleigh launch runway with chasing blue lights. Around them stand a giant Christmas tree with chasing lights and a glowing star, a snowman family, a giant snow globe, gingerbread men in a gumdrop garden, lollipop trees and candy-cane lamp posts, and snow falls over the whole island. It feels like a cosy, rosy winter dusk there, so the lights glow. Christmas music plays once you're through the gate, and the trains clack and whistle, the conveyor belt hums, the toy machines clank and ding, the elves' benches ring with hammering, the reindeer snort and jingle and Santa's sleigh bells ring. Santa's House, the Elf Workshop and the Reindeer Barn each show on the map, with their own "Discovered" banner. |
+| **North Pole (Santa's Village)** | Good Santa's secret home, at the end of the road past the ritual site. Nothing tells you where the road goes: there are no signs, and North Pole Lane carries on from the north end of Main Street between tall, snow-capped hedges that hide what's ahead, sweeping right past candy-cane lamp posts to a turnaround. A winding candy-cane-striped path leads from there through the forest, under a string of tall decorations you have to walk through one after another: a giant candy-cane arch, a giant wreath, a nutcracker gate, a gingerbread arch, a tunnel of stacked presents, a tunnel of chasing lights, a giant ornament arch, a lollipop gate (NICE LIST ONLY) and a snowflake arch, with giant candy canes, present towers, baubles, lit trees, toy soldiers and lollipops along the sides. A dense ring of tall pines (with invisible walls) hides everything inside, so from outside you can't see in. A branch of the creek runs from the ritual site's moat to a wide moat right round the island; an arched candy-cane bridge with garland and lights crosses it to the village gate. On the island: a striped North Pole with a glowing golden globe in a peppermint plaza ringed by giant 30-stud candy canes; **Santa's House**, a big red house with a snowy roof, icicles and lights, a candy-cane porch and a chimney with smoke, where Mrs. Claus waits (a great room with a crackling fireplace and five stockings, a Christmas tree, a toy train going round, a sofa, Santa's armchair, a rocking chair, a grandfather clock, a bookshelf and the Nice List; a kitchen with a red-checked floor, a cookstove with cocoa, a baking island with gingerbread and a dining table; Santa and Mrs. Claus's bedroom with a four-poster bed, a vanity, a wardrobe and Santa's spare suit; and the elves' bedroom with three little beds with patchwork quilts, a toy chest, a checkers table with three little chairs and a WELCOME HOME, ELVES! banner, where the three elves live once the ritual has made them spirits no more); the **Elf Workshop**, a long Tudor-style workshop with a clock and two smoking chimneys (rows of shelves packed with toys, five workbenches for wooden toys, teddy bears, dolls, robots and painting, a conveyor belt carrying toys and presents round through the Toy-O-Matic and the Wrap-O-Matic with spinning gears, a toy train running round high overhead, a wrapping station, a mountain of presents and the Letters to Santa cubbies); the red **Reindeer Barn** with sliding doors (press **E**), a cupola with a flying-reindeer weathervane, nine named stalls with stockings, a tack wall of harnesses and sleigh bells, hay bales, carrots, a barrel of sparkling Magic Oats and the Christmas Eve flight plan; and **Santa's sleigh**, red and gold with a velvet seat you can sit in (**E**) and his bulging sack of toys, by a sleigh launch runway with chasing blue lights. Around them stand a giant Christmas tree with chasing lights and a glowing star, a snowman family, a giant snow globe, gingerbread men in a gumdrop garden, lollipop trees and candy-cane lamp posts, and snow falls over the whole island. It feels like a cosy, rosy winter dusk there, so the lights glow. Christmas music plays once you're through the gate, and the trains clack and whistle, the conveyor belt hums, the toy machines clank and ding, the elves' benches ring with hammering, the reindeer snort and jingle and Santa's sleigh bells ring. The North Pole only shows on the map (and pops up its "Discovered" banner) once you're through the gate, and Santa's House, the Elf Workshop and the Reindeer Barn each have their own. |
 | **Underworld**   | A huge cavern under the mountains past Frostbite Hollow, behind the Gate of the Underworld: two great iron-bound doors in the cliff over the creek's last pool, with ghost-fire braziers and a gold lock that only the Magic Key opens. Behind them the River Acheron runs down a sconce-lit tunnel and over three waterfalls (with a walkway beside it) into the cavern. **River Styx:** dark water and mist, with docks and Charon's ferry rowing back and forth (Ride), and shades of the dead queuing on the shore. **Cerberus:** the giant three-headed dog, chained by an arch reading "Abandon all hope, ye who enter here", whose heads watch you and growl (he can be petted, and his bowl says FLUFFY). **Asphodel Meadows:** a grey field of pale asphodel flowers, dead trees and drifting shades, with the pool of Lethe (drink from its font and you forget who you are for a moment). **River Phlegethon:** a river of fire crossed by an arched bronze bridge; falling in throws you back to the bank. **Tartarus:** a deep red-lit pit with hanging chains inside a bronze wall, with a balcony to look down from; falling in throws you back out. **Palace of Hades:** a hall of black columns and braziers, the three judges on their thrones (Minos, Rhadamanthus and Aeacus) and Hades' empty throne. **Elysian Fields:** bright golden daylight, golden trees, flowers, a clear stream with a footbridge, and the pillow's marble shrine, plus a portal back to the pool outside the gate (it lights up once the gate is open). |
 
 ## Open Questions
@@ -228,13 +254,14 @@ NightmareInCassmoor/
 │   │   │   ├── Map.model.json        # What the map can draw and each new place, road and creek piece a player finds
 │   │   │   ├── Shop.model.json       # Opens a library book on the reader's screen
 │   │   │   ├── InventoryChanged.model.json
-│   │   │   └── ThrowLighter.model.json
+│   │   │   ├── Story.model.json      # Story captions, flashes and camera shakes
+│   │   │   └── ThrowLighter.model.json # Not used yet (for the lighter throw)
 │   │   └── Assets/           # Models, sounds, animations (built in Studio), e.g. the Ghost_Deer template
 │   ├── ServerScriptService/
 │   │   ├── GameManager.server.luau   # Server entry point; starts each system
 │   │   ├── CowSystem.luau    # Pasture cows walk, graze, eat hay, drink at the creek, visit the barn stalls, moo and tip; the bull chases
 │   │   ├── Farm.luau         # The barn chickens: pecking, roosting, clucking, crowing, laying eggs and collecting them
-│   │   ├── Doors.luau        # Opens and closes every door tagged Door (press E), swinging or sliding, with a sound
+│   │   ├── Doors.luau        # Opens and closes every door tagged Door (press E), swinging or sliding, with a sound; Doors.SetOpen lets scripts open them
 │   │   ├── Wells.luau        # Winds the well buckets down and up when someone presses Draw Water
 │   │   ├── TownShops.luau    # The Town Square shops: food, drinks and tools you can take (tag ShopItem) and registers, bells, pumps, machines, the punching bags and books (tag ShopAction)
 │   │   ├── Inventory.luau    # Team-shared item pickups and counts
@@ -255,8 +282,8 @@ NightmareInCassmoor/
 │   │   ├── Campsite.luau     # Camp gear you can pick up, sit prompts (log seats and the farmhouse seats), sleeping bags, the fires, the water bucket and the telescope
 │   │   ├── MapSystem.luau    # Works out what the map can draw, tracks where each player has been and saves their discoveries
 │   │   ├── GhostDeerHerd.luau # Moves the six ghost deer shared by all players, one near each player at a time
-│   │   ├── NorthPole.luau    # Mrs. Claus's day in Santa's House (walking, sitting, talking to herself) and her Talk prompt
-│   │   └── EnemyAI/          # Evil Santa, Reindeer, Spirits
+│   │   ├── NorthPole.luau    # Mrs. Claus's day in Santa's House, and the elves coming home after the ritual and living in their room; their Talk prompts
+│   │   └── EnemyAI/          # Empty for now: for the roaming Evil Santa, reindeer and spirits
 │   ├── StarterPlayer/
 │   │   └── StarterPlayerScripts/
 │   │       ├── Crayfish.client.luau              # Crayfish crawling in the park creek (and catching them), and the creek's babbling sound
@@ -280,7 +307,7 @@ NightmareInCassmoor/
 │   │       ├── RitualAtmosphere.client.luau      # Darkens the sky and colours at the ritual site while the ritual is performed, deep in Frostbite Hollow, colours each part of the underworld, and gives the North Pole a rosy dusk
 │   │       ├── Story.client.luau                 # Story captions, flashes, camera shakes and the Lethe forgetting effect
 │   │       ├── Underworld.client.luau            # Cerberus's heads and growls, drifting shades, dark underground water and the cavern drone
-│   │       ├── ThrowController.client.luau
+│   │       ├── ThrowController.client.luau       # Placeholder for throwing the lighter (not built yet)
 │   │       ├── TownShops.client.luau             # The book reader for the library's staff picks
 │   │       ├── TreeSway.client.luau              # Sways the Frostbite Hollow trees in the wind and makes their branches groan
 │   │       └── VehicleDriver.client.luau         # Drives the snowmobile, bicycle or canoe you're riding (the canoe stays on the water)
@@ -321,8 +348,8 @@ Workspace.Cassmoor.Greybox
 ├── Lair_Forest              # Frostbite Hollow: gravel clearing, the iron archway, the Iron_Wall round the Hollow (panels and invisible Collision sheets, with a gap under the bars at the creek), winding dirt path, dead leaves (tag LeafPatch), warning signs, Burmis trees and tangled trunks (tag SwayTree), rotting wood, the creepy owls (tag CreepyOwl, Skittish attribute) and Hollow_Gloom (the storm clouds, the dark mist and the mountain fog, always streamed in) south of town
 ├── Roads.East_Roads         # The road east from the Market Crossroad, the fork, and the roads to Public Works and the Town Park (asphalt marked PlowRoad)
 ├── Roads.Frostbite_Pass     # The mountain road from Main Street through the brick wall to the Frostbite Hollow clearing: Asphalt, Markings, Guardrails and the Pass_Sign
-├── Roads.North_Pole_Lane    # The road on from the north end of Main Street to the turnaround at the start of the candy-cane path (asphalt Lane parts with gravel Lane_Edge, Lane_Joint and double-yellow Lane_Dash)
-├── North_Pole               # Santa's Village: Road_Decorations (signpost, candy-cane lamps), Candy_Cane_Path (Path parts, curbs, Arches, Side_Decorations, invisible Path_Walls), Forest and Forest_Walls (the hiding pine ring and its invisible walls), Bridge, Entrance_Gate, Village_Grounds (plaza, North_Pole_Marker, walks), Santas_House (Shell, Roof, Doors tagged Door, Interior with Great_Room, Kitchen, Claus_Bedroom and Elves_Bedroom; the house Toy_Train_Set's Train is tagged ToyTrain), Mrs_Claus (R15, tagged MrsClaus, driven by NorthPole), Elf_Workshop (Workshop_Doors tagged Door, Interior with Toy_Shelves, Workbenches, the Conveyor_Belt tagged ConveyorBelt with Belt_Toys and gears tagged SpinningGear, the Toy_Train_Track's Train tagged ToyTrain), Reindeer_Barn (Shell, Doors tagged Door, Stalls, Reindeer, Interior), Santas_Sleigh (seats tagged LogSeat, Santas_Bag) and Island_Decorations (Giant_Christmas_Tree, Snowman_Family, Giant_Snow_Globe, Gumdrop_Garden, Lollipop_Trees, Boulevard_Lamps, Sleigh_Runway, Snowfall)
+├── Roads.North_Pole_Lane    # The road on from the north end of Main Street to the turnaround at the start of the candy-cane path (asphalt Lane parts with gravel Lane_Edge, Lane_Joint and double-yellow Lane_Dash) and the Hedges along both sides
+├── North_Pole               # Santa's Village: Road_Decorations (candy-cane lamps), Candy_Cane_Path (Path parts, curbs, Arches, Side_Decorations, invisible Path_Walls), Forest and Forest_Walls (the hiding pine ring and its invisible walls), Bridge, Entrance_Gate, Village_Grounds (plaza, North_Pole_Marker, walks), Santas_House (Shell, Roof, Doors tagged Door, Interior with Great_Room, Kitchen, Claus_Bedroom and Elves_Bedroom; the house Toy_Train_Set's Train is tagged ToyTrain), Mrs_Claus (R15, tagged MrsClaus, driven by NorthPole), Elf_Workshop (Workshop_Doors tagged Door, Interior with Toy_Shelves, Workbenches, the Conveyor_Belt tagged ConveyorBelt with Belt_Toys and gears tagged SpinningGear, the Toy_Train_Track's Train tagged ToyTrain), Reindeer_Barn (Shell, Doors tagged Door, Stalls, Reindeer, Interior), Santas_Sleigh (seats tagged LogSeat, Santas_Bag) and Island_Decorations (Giant_Christmas_Tree, Snowman_Family, Giant_Snow_Globe, Gumdrop_Garden, Lollipop_Trees, Boulevard_Lamps, Sleigh_Runway, Snowfall)
 ├── Roads.Side_Streets       # Holly_Berry_Lane, Cedar_Bend_Road and Juniper_Court: asphalt, cul-de-sac, centre dashes, stop line and the STOP sign with the street-name sign
 ├── Neighborhoods            # The houses on each side street (each a Model with its House, Yard and Christmas_Lights) and the Street things: holly bushes and Lantern_Lamps, the Split_Rail_Fence and Cedar_Stand, and the Center_Island tree
 ├── Public_Works             # Parking lot, facility building with offices and garage, bay doors, snow plows (tag SnowPlow, Bay attribute) and snowmobiles (tag Snowmobile)
@@ -335,6 +362,7 @@ Workspace.Cassmoor.Greybox
 ├── Portals                  # The farm portal (Portal_Farm, in the barn's hayloft), the Frostbite Hollow clearing portal and, for testing only, Portal_Test_MainHouse in the Main House backyard (tag Portal, PortalId and LinksTo attributes, Enabled = false switches one off, always streamed in)
 ├── Creek                    # Cassmoor Creek's structures: the tunnel under the 4-way stop (Creek_Tunnel: ravine walls, walkways, stairs, railings, ribs, lamps, footbridge and waterfalls), the two Main Street bridges, the footbridges and the Park_Waterfall
 └── Pets                     # German Shepherd, orange cat, tabby cat and fluffy white cat (driven by PetSystem)
+ServerStorage.North_Pole_Elves # Jingle, Twinkle and Pip (R15, tagged NorthPoleElf, Bed attribute 1-3), copied into the North Pole by NorthPole once the ritual is done
 Workspace.RitualSite         # Bridge, gate, runes, dead trees, gravestones, mist, wisps, and the Ritual_Altar (altar, book, candle stands, Altar_Prompt)
 Workspace.Underworld         # Underworld_Gate (doors, lock, Prompt_Spot, Canoe_Barrier, Portal_UnderworldGate), Acheron_Tunnel, Styx (docks, Ferry, shades, mist), Cerberus_Gate, Asphodel_Meadows (Lethe), Phlegethon, Tartarus, Palace_of_Hades, Elysian_Fields (Pillow_Shrine with the Pillow, Portal_Elysium) and Portal_Test_Underworld (testing only)
 Workspace.Terrain            # The snow ground under the whole town (top at y 0), Cassmoor Creek, the moat and island around the ritual site, the woods pond, the pine forest floor, the snowy hills at the map edges, the lair mountain, the snow over the east side of town, the park creek, the salt pile, and the snow ground, creek branch, moat and island of the North Pole
@@ -455,7 +483,7 @@ Playtesting is led by the Product Owners, **Logan** and **Declan**.
 - [ ] The dog and cats walk up to you near their homes, can be petted (G for the dog, F for the cats), and go back to their porch when you leave
 - [ ] Cows moo when you come near and can be tipped; the bull chases you and stays inside the pasture
 - [ ] The ritual site looks normal when you walk up to it and only goes dark and eerie while the ritual is being performed (back to normal a few seconds after the key forms); you can cross the bridge and swim in the moat
-- [ ] Black book can be found and triggers the story
+- [ ] Black book can be found (triggering the story isn't built yet)
 - [ ] Every item (book, 5 candles, lighter, pillow) can be picked up with **E**, exactly once, and the HUD list updates for everyone
 - [ ] Lighter can be found without excessive difficulty
 - [ ] Ritual completes only when the book, 5 candles and lighter are collected, and the Magic Key appears and can be taken
@@ -465,8 +493,8 @@ Playtesting is led by the Product Owners, **Logan** and **Declan**.
 - [ ] Falling into the fire river or Tartarus throws you back to safety; drinking from Lethe blurs the screen and comes back
 - [ ] The pillow can be picked up in the Elysian Fields, and the Elysium portal takes you back to the gate pool
 - [ ] Carrying the pillow into the lair makes Santa and Rudolph follow you (and they never catch you); leading them into the stone circle turns them good and jolly
-- [ ] Lighter can be thrown and hits its target
-- [ ] Evil Santa, Reindeer, and spirits behave correctly
+- [ ] *(Not built yet)* Lighter can be thrown and hits its target
+- [ ] Evil Santa and Rudolph behave correctly (spirits and the rest of the reindeer aren't built yet)
 - [ ] Sound effects play at the correct moments
 - [ ] Snow plows leave the garage, drive their routes, honk at you and knock you aside if you stay in the road
 - [ ] Snowmobiles can be ridden (hold **E**), are about three times running speed and go back to the garage when left
@@ -509,10 +537,11 @@ Playtesting is led by the Product Owners, **Logan** and **Declan**.
 - [ ] Swimmers can't get through the brick wall's creek arch or under the iron fence, but the canoe can
 - [ ] The Hollow climbs uphill from the archway to the lair; the fog, sounds, owls, ghost deer and Santa and Rudolph's chase all still work there
 - [ ] No Juniper Court house or tree hangs over the creek gorge
-- [ ] North Pole Lane leads on from the north end of Main Street to the turnaround, and the candy-cane path winds through the forest under every arch to the bridge; you can't get through the pine ring anywhere else, and you can't see the village from outside it
+- [ ] North Pole Lane leads on from the north end of Main Street between tall hedges (which don't block the ritual road spur) to the turnaround, there are no signs saying where it goes, and the map only says North Pole once you're through the village gate; and the candy-cane path winds through the forest under every arch to the bridge; you can't get through the pine ring anywhere else, and you can't see the village from outside it
 - [ ] On the North Pole island the house, workshop and barn doors open with E; the house and workshop trains go round, the workshop conveyor belt carries its toys round and the gears spin; the lights chase, blink and twinkle and snow falls
 - [ ] Mrs. Claus walks between the window, the fire, the Nice List, the rocking chair (she sits in it), the stove and the baking island without getting stuck, talks to herself, and pressing E makes her stop, turn to you and talk; her lines change once Christmas is saved
 - [ ] You can sit in Santa's sleigh and on the house and workshop seats, and the North Pole shows on the map once you've been there, with "Discovered" banners for Santa's House, the Elf Workshop and the Reindeer Barn as you walk into each
+- [ ] After the ritual, the three elves appear in sparkles inside the village gate, walk to Santa's House, open the front door and their bedroom door, go in and close the doors; then they play checkers, visit the toy chest and hat hooks, sleep in their beds and talk when you press E (sleepy while asleep)
 - [ ] Christmas music fades in once you're through the Santa's Village gate and fades out when you leave; near the trains, conveyor belt, toy machines, workbenches, reindeer and sleigh you hear their sounds
 - [ ] No players fall through the map or get stuck
 
@@ -531,12 +560,56 @@ When reporting a bug, include:
 | --------- | --------------------------------------------------------- | ---------- |
 | **M0**    | Pre-production: story, requirements, open questions       | 🟡 Active  |
 | **M1**    | Greybox Cassmoor map + main menu                         | 🟡 Active  |
-| **M2**    | Item system: book, candles, lighter, pillow               | 🟡 Active  |
-| **M3**    | Enemy AI: Evil Santa, Reindeer, spirits                   | 🔲 Planned |
-| **M4**    | Ritual scene + lighter throw mechanic                     | 🟡 Active  |
+| **M2**    | Item system: book, candles, lighter, pillow               | 🧪 In Testing (the book's story trigger is still to do) |
+| **M3**    | Enemy AI: Evil Santa, Reindeer, spirits                   | 🟡 Active (Santa and Rudolph chase from the lair) |
+| **M4**    | Ritual scene + lighter throw mechanic                     | 🟡 Active (ritual done, throw still to do) |
 | **M5**    | Underworld level                                          | ✅ Done    |
-| **M6**    | Sound design, lighting, Christmas polish                  | 🔲 Planned |
+| **M6**    | Sound design, lighting, Christmas polish                  | 🟡 Active  |
 | **M7**    | Playtest, bug fixing, and public release                  | 🔲 Planned |
+
+## To Do
+
+Features and jobs still to build, roughly in order of importance. The [Implementation Plan](IMPLEMENTATION_PLAN.md) has the details for each step.
+
+### Decisions needed from Logan and Declan
+
+- [ ] Single-player with a character choice, or two-player co-op as Logan and Declan?
+- [ ] What is the lighter thrown at, and where does the throw fit in the story now that the ritual makes the Magic Key?
+- [ ] Whose pillow is it?
+- [ ] How many candles should the ritual need? (5 for now)
+- [ ] What happens when an enemy catches you? (Right now the screen fades to black and you respawn at the Main House.)
+- [ ] Final hiding spots for the items, from the paper map.
+
+### Story and gameplay
+
+- [ ] **Logan and Declan** as playable characters, with their outfits and names over their heads (FR-02).
+- [ ] **The opening scene** when the black book is found: lights flicker, a sleigh bell and Evil Santa's laugh, the book's pages on screen as a quest log, and the rest of the game unlocking (FR-03).
+- [ ] **Throwing the lighter**: aim, throw, hit the target, and pick it up again after a miss (FR-08). `ThrowController` and the `ThrowLighter` remote are placeholders.
+- [ ] **Evil Santa and Rudolph roaming Cassmoor**, not just chasing from the lair: patrol, chase, lured, return (FR-09).
+- [ ] **The rest of the evil reindeer** as enemies (FR-10).
+- [ ] **Evil spirits** that float through walls and appear and fade near players (FR-11), including the three elves as spirits before the ritual frees them.
+- [ ] **Checkpoints**: respawn at the last checkpoint you reached instead of the Main House (the checkpoint parts are already placed).
+- [ ] **Santa and Rudolph come home** to the North Pole after Christmas is saved: the sleigh, Rudolph's stall and Mrs. Claus's welcome.
+- [ ] **An ending scene**: Christmas morning, with everything back to normal.
+- [ ] **Lighter tuning**: small but easy enough to spot.
+
+### Sound, look and menu
+
+- [ ] Make the menu's volume setting work: group sounds into Music, Effects and Ambience and apply the `MasterVolume` setting to all of them.
+- [ ] Menu music, footsteps on snow, wind and distant bells, and warning sounds for enemies (sleigh bells, hooves, spirit whispers).
+- [ ] Point the menu camera at a spooky scene, stop your character walking around behind the menu, and check the menu on phones and tablets.
+- [ ] Night-time lighting and colder, darker colours after the book is found.
+- [ ] Swap the greybox buildings for detailed models.
+
+### Before release
+
+- [ ] Remove the test portals between the Main House backyard and the underworld (`Portal_Test_MainHouse` and `Portal_Test_Underworld`).
+- [ ] Find and fix the `rbxassetid://203785492 ... Asset type does not match` error that shows on every playtest.
+- [ ] Test on PC, phone, tablet and console, and keep 30+ FPS on phones (NFR-04).
+- [ ] Check everything against the Roblox Community Standards and fill in the Maturity & Compliance questionnaire (NFR-05).
+- [ ] Game icon and thumbnails.
+- [ ] Set up a Group and invite Logan and Declan as testers (once the age rules allow it).
+- [ ] Friends and family playtest, final sign-off from Logan and Declan, then publish.
 
 ## License
 

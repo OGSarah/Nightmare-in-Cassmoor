@@ -471,7 +471,9 @@ local PLACES: { PlaceSpec } = {
 	{
 		id = "north_pole",
 		name = "North Pole",
-		region = { 240, -1684, 834, -1156 },
+		-- only through the village gate (x 434) to the far side of the moat, so the
+		-- path through the forest doesn't give away where it leads
+		region = { 432, -1610, 760, -1230 },
 		label = { 570, -1600 },
 		shapes = {
 			-- the dense forest round the moat, and the wedge the candy-cane path winds through
