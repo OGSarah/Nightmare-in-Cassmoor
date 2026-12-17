@@ -17,6 +17,11 @@
 --     back and forth on their "Rocker" runners while someone sits in the chair's
 --     Seat, creaking at each end of the swing, and settle when they get up. The
 --     swing follows the server clock, so everyone sees it rock in step.
+--   * Playable music: Models tagged "PlayableMusic" (the farmhouse pump organ)
+--     play their Song attribute when the server writes SongStart (SingingFish
+--     .luau), from the right point if you arrive mid-song. While it plays, the
+--     "White_Key" and "Black_Key" parts dip as if someone is playing and the
+--     "Pedal" parts pump.
 -- Uses the Audio API (AudioPlayer -> Wire -> AudioEmitter).
 
 local CollectionService = game:GetService("CollectionService")
@@ -56,6 +61,12 @@ local CREAKS = { -- "Rocking Chair, Squeaky Creaks" (Pro Sound Effects)
 	"rbxassetid://9118638992",
 	"rbxassetid://9118639502",
 }
+
+local MUSIC_TAG = "PlayableMusic"
+local MUSIC_HEARING = 50
+local MUSIC_ACTIVE = 60
+local KEY_DIP = 0.05 -- studs a key goes down
+local PEDAL_TILT = math.rad(9)
 
 local CHECK_EVERY = 0.5
 
@@ -466,6 +477,113 @@ local function updateRocker(rocker: Rocker, focus: Vector3, dt: number)
 end
 
 ---------------------------------------------------------------------------------
+-- Playable music (the pump organ)
+
+type MusicPart = { part: BasePart, rest: CFrame, kind: string, seed: number }
+type Music = {
+	model: Model,
+	parts: { MusicPart },
+	song: AudioPlayer,
+	playingFrom: number?,
+	posed: boolean,
+}
+local musics: { [Model]: Music } = {}
+
+local function musicState(music: Music): (number, number)
+	local start = music.model:GetAttribute("SongStart") or 0
+	local length = music.model:GetAttribute("SongLength") or 30
+	return workspace:GetServerTimeNow() - start, length
+end
+
+local function startMusic(music: Music)
+	local elapsed, length = musicState(music)
+	local start = music.model:GetAttribute("SongStart") or 0
+	if elapsed >= 0 and elapsed < length and music.playingFrom ~= start then
+		music.playingFrom = start
+		music.song:Stop()
+		music.song.TimePosition = math.max(elapsed, 0)
+		music.song:Play()
+	end
+end
+
+local function addMusic(model: Instance)
+	if not model:IsA("Model") or musics[model] then
+		return
+	end
+	local song = model:GetAttribute("Song")
+	local source = model:FindFirstChild("Keys") or model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart", true)
+	if typeof(song) ~= "string" or not (source and source:IsA("BasePart")) then
+		return
+	end
+	local parts = {}
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") and (part.Name == "White_Key" or part.Name == "Black_Key" or part.Name == "Pedal") then
+			table.insert(parts, { part = part, rest = part.CFrame, kind = part.Name, seed = random:NextNumber(0, 100) })
+		end
+	end
+	local music: Music = {
+		model = model,
+		parts = parts,
+		song = (makeSound(source, song, 0.9, MUSIC_HEARING, false)),
+		playingFrom = nil,
+		posed = false,
+	}
+	musics[model] = music
+	model:GetAttributeChangedSignal("SongStart"):Connect(function()
+		startMusic(music)
+	end)
+	startMusic(music)
+end
+
+local function removeMusic(model: Instance)
+	local music = musics[model :: Model]
+	if music then
+		music.song:Stop()
+		musics[model :: Model] = nil
+	end
+end
+
+-- Keys dip in a busy, uneven pattern (like a tune being played) and the
+-- pedals pump in turn while the song is on.
+local function updateMusic(music: Music, focus: Vector3)
+	local elapsed, length = musicState(music)
+	local playing = elapsed >= 0 and elapsed < length
+	if not playing then
+		if music.posed then
+			music.posed = false
+			local parts, cframes = {}, {}
+			for _, piece in music.parts do
+				table.insert(parts, piece.part)
+				table.insert(cframes, piece.rest)
+			end
+			workspace:BulkMoveTo(parts, cframes, Enum.BulkMoveMode.FireCFrameChanged)
+		end
+		return
+	end
+	if #music.parts == 0 or (music.parts[1].rest.Position - focus).Magnitude > MUSIC_ACTIVE then
+		return
+	end
+	music.posed = true
+	local beat = elapsed * 4 -- quavers at about 120 bpm
+	local parts, cframes = {}, {}
+	for i, piece in music.parts do
+		local cf = piece.rest
+		if piece.kind == "Pedal" then
+			local pump = math.sin(elapsed * 4 + (i % 2) * math.pi) * 0.5 + 0.5
+			cf = piece.rest * CFrame.Angles(-PEDAL_TILT * pump, 0, 0)
+		else
+			local n = math.noise(piece.seed, math.floor(beat) * 0.37)
+			if n > (piece.kind == "Black_Key" and 0.3 or 0.12) then
+				cf = piece.rest - Vector3.new(0, KEY_DIP, 0)
+			end
+		end
+		table.insert(parts, piece.part)
+		table.insert(cframes, cf)
+	end
+	workspace:BulkMoveTo(parts, cframes, Enum.BulkMoveMode.FireCFrameChanged)
+end
+
+---------------------------------------------------------------------------------
 
 for _, part in CollectionService:GetTagged(FIRE_TAG) do
 	addFire(part)
@@ -490,6 +608,12 @@ for _, model in CollectionService:GetTagged(ROCKER_TAG) do
 end
 CollectionService:GetInstanceAddedSignal(ROCKER_TAG):Connect(addRocker)
 CollectionService:GetInstanceRemovedSignal(ROCKER_TAG):Connect(removeRocker)
+
+for _, model in CollectionService:GetTagged(MUSIC_TAG) do
+	addMusic(model)
+end
+CollectionService:GetInstanceAddedSignal(MUSIC_TAG):Connect(addMusic)
+CollectionService:GetInstanceRemovedSignal(MUSIC_TAG):Connect(removeMusic)
 
 local nextCheck = 0
 RunService.Heartbeat:Connect(function(dt)
@@ -518,5 +642,8 @@ RunService.Heartbeat:Connect(function(dt)
 	end
 	for _, rocker in rockers do
 		updateRocker(rocker, focus, dt)
+	end
+	for _, music in musics do
+		updateMusic(music, focus)
 	end
 end)

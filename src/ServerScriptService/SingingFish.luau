@@ -5,12 +5,16 @@
 -- attribute, so every player hears and sees the same song from the same point
 -- (HomeLife.client.luau plays the song and moves the fish). Pressing it again
 -- while it's still singing does nothing.
+--
+-- The farmhouse pump organ works the same way: it's a Model tagged
+-- "PlayableMusic" with a SingPrompt on its keys, and HomeLife plays its Song
+-- (Jingle Bells) and presses its keys.
 
 local CollectionService = game:GetService("CollectionService")
 
 local SingingFish = {}
 
-local TAG = "SingingFish"
+local TAGS = { "SingingFish", "PlayableMusic" }
 local PRESS_DISTANCE = 12 -- how far from the button you can be when you press it
 local DEFAULT_LENGTH = 12.3 -- seconds, if the model has no SongLength attribute
 
@@ -42,10 +46,12 @@ local function addFish(model: Instance)
 end
 
 function SingingFish.Init()
-	for _, model in CollectionService:GetTagged(TAG) do
-		addFish(model)
+	for _, tag in TAGS do
+		for _, model in CollectionService:GetTagged(tag) do
+			addFish(model)
+		end
+		CollectionService:GetInstanceAddedSignal(tag):Connect(addFish)
 	end
-	CollectionService:GetInstanceAddedSignal(TAG):Connect(addFish)
 end
 
 return SingingFish

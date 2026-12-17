@@ -140,6 +140,65 @@ local PLACES: { PlaceSpec } = {
 		label = { 0, 205 },
 		shapes = { { kind = "plaza", from = "Roads.Town_Square_Paving" } },
 	},
+	-- the Town Square shops: three on the north-west corner, two on the south-east
+	{
+		id = "library",
+		minor = true,
+		name = "Library",
+		region = { -94, 258, -46, 312 },
+		label = { -70, 288 },
+		shapes = {
+			{ kind = "plaza", rect = { -192, 260, -46, 268 } }, -- the sidewalk
+			{ kind = "building", rect = { -92, 268, -48, 308 } },
+		},
+	},
+	{
+		id = "hardware_store",
+		minor = true,
+		name = "Hardware Store",
+		region = { -146, 258, -96, 312 },
+		label = { -121, 288 },
+		shapes = {
+			{ kind = "lot", rect = { -192, 314, -46, 366 } }, -- parking behind the three
+			{ kind = "lot", rect = { -46, 331, -38, 349 } },
+			{ kind = "building", rect = { -144, 268, -98, 308 } },
+		},
+	},
+	{
+		id = "dojo",
+		minor = true,
+		name = "Martial Arts Dojo",
+		region = { -194, 258, -148, 312 },
+		label = { -170, 288 },
+		shapes = { { kind = "building", rect = { -190, 268, -150, 308 } } },
+	},
+	{
+		id = "gas_station",
+		minor = true,
+		name = "Gas & Go",
+		region = { 41, 160, 104, 234 },
+		label = { 70, 214 },
+		shapes = {
+			{ kind = "lot", rect = { 38, 200, 102, 234 } }, -- the forecourt
+			{ kind = "lot", rect = { 38, 160, 50, 200 } },
+			{ kind = "building", rect = { 52, 170, 92, 196 } },
+			{ kind = "building", rect = { 44, 204, 96, 228 } }, -- the canopy
+		},
+	},
+	{
+		id = "grocery_store",
+		minor = true,
+		name = "Fresh Market",
+		region = { 104, 168, 200, 234 },
+		label = { 142, 203 },
+		shapes = {
+			{ kind = "lot", rect = { 38, 106, 178, 166 } }, -- parking behind the two
+			{ kind = "lot", rect = { -4, 128, 38, 146 } },
+			{ kind = "plaza", rect = { 106, 226, 178, 234 } },
+			{ kind = "lot", rect = { 181, 192, 197, 224 } }, -- the Christmas tree lot
+			{ kind = "building", rect = { 106, 180, 178, 226 } },
+		},
+	},
 	{
 		id = "creek_tunnel",
 		minor = true,
