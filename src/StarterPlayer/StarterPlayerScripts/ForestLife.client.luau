@@ -25,6 +25,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
+local AudioMix = require(game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("AudioMix"))
 
 local CreekLines = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("CreekLines"))
 
@@ -562,9 +563,7 @@ birds.Asset = BIRDS_SOUND
 birds.Looping = true
 birds.Volume = 0
 birds.Parent = SoundService
-local output = Instance.new("AudioDeviceOutput")
-output.Name = "ForestOutput"
-output.Parent = SoundService
+local output = AudioMix.Output("Ambience")
 local birdsWire = Instance.new("Wire")
 birdsWire.SourceInstance = birds
 birdsWire.TargetInstance = output

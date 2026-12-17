@@ -21,6 +21,7 @@ local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
+local AudioMix = require(game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("AudioMix"))
 
 local CrayfishModel = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("CrayfishModel"))
 local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Crayfish")
@@ -190,9 +191,7 @@ end
 -- Messages and the splash when you grab at one
 ---------------------------------------------------------------------------
 
-local output = Instance.new("AudioDeviceOutput")
-output.Name = "CrayfishOutput"
-output.Parent = SoundService
+local output = AudioMix.Output("Effects")
 
 local splash = Instance.new("AudioPlayer")
 splash.Name = "CrayfishSplash"

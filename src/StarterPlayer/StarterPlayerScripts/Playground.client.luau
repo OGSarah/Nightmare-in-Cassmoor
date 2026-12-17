@@ -23,6 +23,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
+local AudioMix = require(game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("AudioMix"))
 
 local PlaygroundMotion = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("PlaygroundMotion"))
 
@@ -78,9 +79,7 @@ local rides: { [Model]: Ride } = {}
 -- Sound
 ---------------------------------------------------------------------------
 
-local output = Instance.new("AudioDeviceOutput")
-output.Name = "PlaygroundOutput"
-output.Parent = SoundService
+local output = AudioMix.Output("Effects")
 
 local function wire(source: Instance, target: Instance)
 	local w = Instance.new("Wire")

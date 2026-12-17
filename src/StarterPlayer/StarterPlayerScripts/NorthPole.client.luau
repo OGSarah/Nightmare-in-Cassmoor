@@ -27,6 +27,7 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
+local AudioMix = require(game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("AudioMix"))
 
 local ACTIVE_DISTANCE = 220
 
@@ -277,9 +278,7 @@ end
 
 -- Music ----------------------------------------------------------------------
 
-local output = Instance.new("AudioDeviceOutput")
-output.Name = "NorthPoleMusicOutput"
-output.Parent = SoundService
+local output = AudioMix.Output("Music")
 
 local music = Instance.new("AudioPlayer")
 music.Name = "NorthPoleMusic"

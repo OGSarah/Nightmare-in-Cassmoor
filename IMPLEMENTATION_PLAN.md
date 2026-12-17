@@ -186,7 +186,7 @@ Because the game will be public, the map must **not** be based on where anyone o
 - Mix ideas from movies, books and imagination instead. A good test: *someone who knows the team shouldn't be able to recognise any place in the game.*
 - [x] Mark the **Ritual Site** location (e.g. town square, frozen lake, or forest clearing).
 - [x] Add map boundaries (invisible walls) so players can't leave the play area.
-- [x] Place `SpawnLocation`s and **checkpoints**. Only `Spawn_Main_House` (on the porch) is enabled, so every player starts at the Main House. The other spawns are kept but disabled; checkpoints are placed, and respawning at them is added in Step 6.
+- [x] Place `SpawnLocation`s and **checkpoints**. Only `Spawn_Main_House` (on the porch) is enabled, so every player starts at the Main House. The other spawns are kept but disabled; respawning at the checkpoints was added in Step 6.
 
 ### Extras Added During the Greybox
 
@@ -331,17 +331,18 @@ Because the game will be public, the map must **not** be based on where anyone o
 - [x] Build the menu layout in Studio inside the `MainMenu` ScreenGui.
 - [x] Add title text/logo **"Nightmare in Cassmoor"**.
 - [x] Add buttons: **Play**, **Settings** (volume), **Credits**, **Quit**.
-- [ ] Point the camera at a spooky scene behind the menu (e.g. the Main House at night): add a Part named `MenuCameraPoint` under `Workspace.Cassmoor`, facing the scene. The script already uses it if it exists.
+- [x] Point the camera at a spooky scene behind the menu: `Workspace.Cassmoor.MenuCamera.MenuCameraPoint` sits on Wraithwood Road looking at Castle Dreadmoor, and the camera drifts slowly round it. The backdrop is made see-through (0.45) so the scene shows.
 - [x] Hide the menu and return camera control when **Play** is pressed.
 - [x] Credits screen lists Logan, Declan & Sarah with their roles.
-- [ ] Stop the character walking around behind the menu while it is open (best done with the Input Action System in Step 8).
-- [ ] Test the menu on phone and tablet screen sizes.
+- [x] Stop the character walking around behind the menu while it is open: its root is anchored on the client until **Play**, and the touch thumbstick and jump button are hidden until then.
+- [x] Test the menu on phone and tablet screen sizes (checked on an iPhone 17 Pro in the device simulator; the card's gold line now shows on the main page only, so it no longer cuts through the settings).
 
 ### Technical Notes
 
 - The layout is built in Studio: `MainMenu.Card` holds `MainPage` (title, tagline and `ButtonStack` with Play, Settings, Credits and Quit) plus `SettingsPage`, `CreditsPage` and `QuitPage`, each with a `BackButton`.
 - `src/StarterGui/MainMenu/MenuController.client.luau` shows one page at a time, hides the menu and restores the camera on **Play**, and uses `MenuCameraPoint` if it exists.
-- The volume buttons change the readout in steps of 10% and save the value as the player attribute `MasterVolume` (0 to 1). Nothing applies it to audio yet; that happens in Step 11.
+- The Settings page has four volume rows, Master, Music, Sound Effects and Ambience. `MenuController` clones the Studio-built Master row for the other three and lays all four out. Each changes in steps of 10% and saves the player attribute `MasterVolume`, `MusicVolume`, `EffectsVolume` or `AmbienceVolume` (0 to 1), which `AudioMix` applies (Step 11).
+- `MenuCameraPoint` is inside a Model streamed `Persistent` (with streaming on, a far-off part wouldn't reach the client), and the controller calls `RequestStreamAroundAsync` so the castle is there to look at.
 - Roblox doesn't let a game close itself, so **Quit** opens a page explaining how to leave through the Roblox menu.
 - If you rename buttons or pages in Studio, update `MenuController` to match.
 
@@ -510,7 +511,7 @@ Roblox changes these rules often, so check the current pages before inviting any
 - [ ] **Evil Reindeer:** fast, patrol streets, lose interest quickly.
 - [ ] **Evil Santa:** slower, smarter, always roughly tracks the player. Main threat.
 - [ ] **Evil spirits:** float through walls, appear and fade near the player, mostly for scares.
-- [ ] Catch behaviour: screen fades to black, player respawns at last checkpoint (no gore). The checkpoint parts already exist in `Greybox.Checkpoints`; when a player reaches one, set `player.RespawnLocation` to a SpawnLocation there (right now everyone respawns at `Spawn_Main_House`).
+- [x] Catch behaviour: screen fades to black, player respawns at last checkpoint (no gore). **PO decision:** caught players respawn at the last checkpoint and keep their items. `Checkpoints.luau` checks every 0.5 s whether a player is within 14 studs of a `Greybox.Checkpoints` pad, stores its name in the player attribute `Checkpoint` and shows a "Checkpoint reached" notice (`Story.Notice`, quiet for your first one). On `CharacterAdded` it moves the new character onto that pad, facing the pad's front, so `LairGiants`' `LoadCharacter` lands caught players there. There are nine pads: Town Square, Main House, Ritual Approach, Frostbite Pass, Frostbite Hollow (archway), Lair Path (outside the giants' hunting area), North Pole Lane, Creek Spring and Elysian Fields.
 - [ ] Add warning cues: sleigh bells for Santa, hoof stomps for reindeer.
 
 ### Technical Notes
@@ -673,7 +674,7 @@ Locked → Preparing → Lit → Luring → Complete
 - [x] **The cavern, zone by zone:** the River Styx with docks, Charon's ferry rowing across (Ride) and waiting shades; Cerberus at the gate arch (heads track you, growls, can be petted); the Asphodel Meadows with asphodels, dead trees, drifting shades and the Lethe font (Drink: the screen blurs, goes grey and swims, and you forget your name for a moment); the fire river Phlegethon with a bronze bridge; Tartarus, a red-lit pit with chains inside a bronze wall, with a balcony; the Palace of Hades with the three judges and Hades' throne; and the bright Elysian Fields with golden trees, flowers, a stream, a glowing sun, the pillow's shrine and a portal back to the gate pool. Touching the fire or falling into the pit throws you back to safety (parts tagged `UnderworldHazard`).
 - [x] Each zone has its own lighting (`RitualAtmosphere`), the water is dark underground and a drone hangs in the cavern (`Underworld.client`).
 - [x] Story messages, flashes and camera shakes go through the `Story` remote (`Story.luau` / `Story.client.luau`).
-- [ ] **Test portals (temporary):** `Portal_Test_MainHouse` in the Main House backyard and `Portal_Test_Underworld` on the Styx shore link to each other (attribute `TestPortal`). Remove them before publishing.
+- [x] **Test portals (temporary):** `Portal_Test_MainHouse` and `Portal_Test_Underworld` have been removed.
 - [ ] Add an **ending scene** (Christmas morning, everything back to normal).
 
 ### Technical Notes
@@ -714,8 +715,8 @@ Locked → Preparing → Lit → Luring → Complete
 - [ ] Enemy sounds (sleigh bells, hooves, spirit whispers, Evil Santa laugh).
 - [ ] Ritual sounds (candle ignite, rumble, portal).
 - [ ] Menu music and a creepy music-box version of a public-domain carol.
-- [ ] Group sounds into `SoundGroup`s (Music, SFX, Ambience) so the Settings menu can control volume.
-- [ ] Apply the menu's `MasterVolume` player attribute to all audio, including the sounds that already exist: cow moos (`CowMoo`), the bull (`BullSound`), and the dog and cat (`PetSound`).
+- [x] Group sounds into Music, Effects and Ambience so the Settings menu can control volume. `AudioMix.luau` (ReplicatedStorage.Modules, client) builds `SoundService.AudioMix`: an `AudioFader` each for Music, Ambience and Effects into a Master fader and the `AudioDeviceOutput`. Client scripts play through `AudioMix.Output(category)` or `AudioMix.Connect(source, category)` instead of making their own output. `SoundService.DefaultListenerLocation` is `None` and AudioMix puts an `AudioListener` on the camera, wired into Effects, so every 3D `AudioEmitter` follows the Effects volume.
+- [x] Apply the menu's `MasterVolume` player attribute to all audio, including the sounds that already exist: cow moos (`CowMoo`), the bull (`BullSound`), and the dog and cat (`PetSound`). Old `Sound` objects (anywhere in Workspace, SoundService, ReplicatedStorage or the PlayerGui) are put in the `LegacySounds` SoundGroup, whose volume is Master × Effects.
 
 ### Technical Notes
 
@@ -799,7 +800,7 @@ The **icon** is the first thing players see in search results and on the home pa
 - [ ] Use Studio's **Test → Start (2 players)** for multiplayer bugs.
 - [ ] Use the **MicroProfiler** (`Ctrl+F6`) to find frame-rate drops; target 30+ FPS on mobile.
 - [ ] Track bugs in a simple list or GitHub Issues with labels: `bug`, `polish`, `blocker`.
-- [ ] Known issue: the Output shows `rbxassetid://203785492 failed due to: Asset type does not match requested type` on every playtest. Something in the place uses that ID in the wrong kind of field (e.g. an image ID as a sound or mesh). It isn't in the usual texture, image, sky, mesh or sound properties, so check Toolbox models.
+- [ ] Known issue: the Output shows `rbxassetid://203785492 failed due to: Asset type does not match requested type` on every playtest. The ID is an audio clip ("Pop Close Sound"). A scan of every instance's asset properties, `Content` properties, values, attributes and script sources, in Edit and in a running playtest, found nothing using it, so it most likely comes from a Studio plugin or the tester's avatar. Check whether it still shows in the published game.
 - [ ] Hold a **friends & family playtest** and collect feedback.
 
 ### Definition of Done

@@ -25,6 +25,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
+local AudioMix = require(game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("AudioMix"))
 
 local CENTER = Vector3.new(-700, 48, -1560)
 local WALL_INSIDE = 76 -- the courtyard reaches this far from the centre (square)
@@ -97,19 +98,15 @@ local function nearCastle(p: Vector3): boolean
 	return p.X > RAMP_X[1] and p.X < RAMP_X[2] and math.abs(p.Z - CENTER.Z) < RAMP_HALF_WIDTH
 end
 
--- 2D output, for music, wind and thunder
-local output = Instance.new("AudioDeviceOutput")
-output.Name = "CastleOutput"
-output.Parent = SoundService
-
-local function flatSound(name: string, asset: string, looping: boolean): AudioPlayer
+-- 2D sounds (music, wind and thunder) go through the shared mix (AudioMix)
+local function flatSound(name: string, asset: string, looping: boolean, category: AudioMix.Category): AudioPlayer
 	local audio = Instance.new("AudioPlayer")
 	audio.Name = name
 	audio.Asset = asset
 	audio.Looping = looping
 	audio.Volume = 0
 	audio.Parent = SoundService
-	connect(audio, output)
+	connect(audio, AudioMix.Output(category))
 	return audio
 end
 
@@ -364,7 +361,7 @@ end)
 -- Music inside the walls
 ---------------------------------------------------------------------------
 
-local music = flatSound("CastleMusic", "", false)
+local music = flatSound("CastleMusic", "", false, "Music")
 local track = random:NextInteger(1, #PLAYLIST)
 music.Asset = PLAYLIST[track]
 music.Ended:Connect(function()
@@ -376,7 +373,7 @@ music.Ended:Connect(function()
 	end
 end)
 
-local wind = flatSound("CastleWind", SOUNDS.wind, true)
+local wind = flatSound("CastleWind", SOUNDS.wind, true, "Ambience")
 
 local function fadeTowards(audio: AudioPlayer, target: number, full: number, dt: number)
 	local step = full / MUSIC_FADE * dt
@@ -463,7 +460,7 @@ flash.TintColor = Color3.fromRGB(225, 230, 255)
 flash.Enabled = false
 flash.Parent = Lighting
 
-local thunder = flatSound("CastleThunder", "", false)
+local thunder = flatSound("CastleThunder", "", false, "Ambience")
 
 local function strike()
 	flash.Enabled = true

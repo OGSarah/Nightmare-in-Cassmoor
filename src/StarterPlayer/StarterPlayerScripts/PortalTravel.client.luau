@@ -18,6 +18,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
+local AudioMix = require(game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("AudioMix"))
 
 local TAG = "Portal"
 local THICKNESS = 1.8 -- how close to the disc (either side) your middle has to be
@@ -51,9 +52,7 @@ local function connect(source: Instance, target: Instance)
 	wire.Parent = target
 end
 
-local output = Instance.new("AudioDeviceOutput")
-output.Name = "PortalOutput"
-output.Parent = SoundService
+local output = AudioMix.Output("Effects")
 
 local whoosh = Instance.new("AudioPlayer")
 whoosh.Name = "PortalWhoosh"

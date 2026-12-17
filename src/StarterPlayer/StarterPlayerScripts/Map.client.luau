@@ -14,6 +14,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
+local AudioMix = require(game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("AudioMix"))
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
@@ -395,9 +396,7 @@ end
 
 -- the sting that plays when you discover a place
 local DISCOVERED_SOUND = "rbxassetid://9041915227" -- "Wander Waltz (sting)" (APM), a quirky mystery sting
-local discoveredOutput = Instance.new("AudioDeviceOutput")
-discoveredOutput.Name = "MapOutput"
-discoveredOutput.Parent = SoundService
+local discoveredOutput = AudioMix.Output("Effects")
 local discoveredSound = Instance.new("AudioPlayer")
 discoveredSound.Name = "MapDiscovered"
 discoveredSound.Asset = DISCOVERED_SOUND

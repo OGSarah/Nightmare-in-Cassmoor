@@ -4,6 +4,7 @@
 --   ("Flash", color, seconds)          the screen flashes a colour and fades
 --   ("Shake", amount, seconds)         the camera shakes
 --   ("Forget")                         the waters of Lethe: the world blurs and fades
+--   ("Notice", text)                   a small note low on the screen, with a chime
 -- Pass a player to send to just them, or nil for everyone.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -30,6 +31,10 @@ end
 
 function Story.Shake(player: Player?, amount: number, seconds: number?)
 	send(player, "Shake", amount, seconds or 1)
+end
+
+function Story.Notice(player: Player?, text: string)
+	send(player, "Notice", text)
 end
 
 function Story.Forget(player: Player)

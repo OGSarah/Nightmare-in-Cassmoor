@@ -9,15 +9,15 @@
 --     have come here (see SantaVoice), and Rudolph growls.
 -- The owls have their own script (CreepyOwls), and so do the giants' chase
 -- sounds (GiantChase).
--- Uses the Audio API (AudioPlayer -> Wire -> AudioEmitter / AudioDeviceOutput);
--- SoundService.DefaultListenerLocation is Camera, so 3D sounds are heard from
--- the camera.
+-- Uses the Audio API (AudioPlayer -> Wire -> AudioEmitter, or AudioMix for 2D);
+-- 3D sounds are heard by AudioMix's listener on the camera.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
+local AudioMix = require(game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("AudioMix"))
 
 local SantaVoice = require(ReplicatedStorage.Modules.SantaVoice)
 
@@ -63,9 +63,7 @@ local function connect(source: Instance, target: Instance)
 	wire.Parent = target
 end
 
-local output = Instance.new("AudioDeviceOutput")
-output.Name = "CreepySoundsOutput"
-output.Parent = SoundService
+local output = AudioMix.Output("Ambience")
 
 -- A looping 2D sound, faded in and out by setting its volume each frame.
 local function makeLoop(name: string, asset: string): AudioPlayer

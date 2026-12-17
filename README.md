@@ -61,7 +61,8 @@ What you can play right now (December 2026):
 - **The North Pole**, Good Santa's secret village, hidden at the end of a hedge-lined lane and a candy-cane path through the forest, where Mrs. Claus waits for Santa and the three elves come home once the ritual is done.
 - **Things to ride**: a bicycle, snowmobiles, a canoe that goes almost everywhere the creek goes, and Charon's ferry.
 - **A live map** (minimap and full map on **M**) that only shows the places, roads and creek you've found, with a "Discovered" pop-up and a little musical sting for each new place.
-- **A main menu** with Play, Settings (a volume slider), Credits and Quit.
+- **Checkpoints** along the way (Town Square, the Main House, the ritual approach, Frostbite Pass, the Frostbite Hollow archway, the lair path, North Pole Lane, Creek Spring and the Elysian Fields): once you reach one you come back there when Santa and Rudolph catch you, and you keep your items.
+- **A main menu** over a slowly drifting view of Castle Dreadmoor, with Play, Settings (master, music, sound effects and ambience volume), Credits and Quit.
 
 Not in the game yet: Logan and Declan as playable characters, the opening scene when the book is found, throwing the lighter, evil spirits, the rest of the evil reindeer, Santa and Rudolph roaming the town, and an ending scene. See [To Do](#to-do).
 
@@ -228,11 +229,11 @@ Requirements are prioritised using the **MoSCoW** method: **M**ust have, **S**ho
 The following items need a decision from the Product Owners before implementation:
 
 - [ ] **Pillow lure:** Whose pillow is it? *(Original note: "Pillow of (mommy?) to lure him.")* It now lures Santa and Rudolph to the ritual site, where they are turned good.
-- [ ] **Lighter throw target:** What exactly is the lighter thrown at (Evil Santa, the ritual circle, the book)?
+- [x] **Lighter throw target:** The lighter is thrown at the ritual's candles to light them.
 - [ ] **Candle count:** How many candles are needed to complete the ritual? *(Set to 5 for now in `ItemConfig`.)*
 - [x] **Underworld timing:** Players visit it after the ritual, to find the pillow.
-- [ ] **Multiplayer:** Single-player with character switching, or two-player co-op?
-- [ ] **Fail state:** What happens if an enemy catches the player?
+- [x] **Multiplayer:** A 1- or 2-player game. Playing alone you pick Logan or Declan; with two players, you choose between yourselves who is who.
+- [x] **Fail state:** You respawn at the last checkpoint you reached and keep your items.
 
 ## Project Structure
 
@@ -245,6 +246,7 @@ NightmareInCassmoor/
 ├── src/
 │   ├── ReplicatedStorage/
 │   │   ├── Modules/          # Shared modules
+│   │   │   ├── AudioMix.luau         # The Music, Ambience and Effects volume faders every sound plays through, set from the menu
 │   │   │   ├── CrayfishModel.luau    # The shape of a crayfish, shared by the creek crayfish and the one you hold
 │   │   │   ├── CreekLines.luau       # Where Cassmoor Creek runs (its centre lines, the tunnel and the waterfalls)
 │   │   │   ├── ItemConfig.luau       # Every collectible item: name, icon, how many are needed
@@ -271,7 +273,8 @@ NightmareInCassmoor/
 │   │   ├── LureSystem.luau   # The trail of whoever carries the pillow, for Santa and Rudolph to follow
 │   │   ├── CastleDreadmoor.luau # Castle Dreadmoor's drawbridge (winch and lever), and its hazards: rolling boulders and swinging logs on Boulder Run, the fire-breathing gargoyles and the moat; and the magic wand at Creek Spring that stops them all
 │   │   ├── Underworld.luau   # The Gate of the Underworld and its key, Charon's ferry, the fire river and pit, Lethe, Cerberus and the pillow
-│   │   ├── Story.luau        # Sends story captions, flashes and camera shakes to players' screens
+│   │   ├── Story.luau        # Sends story captions, flashes, camera shakes and small notices to players' screens
+│   │   ├── Checkpoints.luau  # Remembers the last checkpoint each player reached and puts them there when they respawn
 │   │   ├── StoryTools.luau   # Gives, finds and takes the Magic Key and pillow tools
 │   │   ├── PetSystem.luau    # House pets (dog and cats) greet players, follow them indoors (but not into the street) and can be petted
 │   │   ├── LairDoor.luau     # Opens and closes the heavy double door into Santa and Rudolph's lair (hold E), and locks it open while they hunt
@@ -309,7 +312,7 @@ NightmareInCassmoor/
 │   │       ├── Playground.client.luau            # Moves the swings, seesaw, rockers and merry-go-round, and slides you down the slide
 │   │       ├── PortalTravel.client.luau          # Walk through a portal to come out of the one it links to
 │   │       ├── RitualAtmosphere.client.luau      # Darkens the sky and colours at the ritual site while the ritual is performed, gives Castle Dreadmoor a stormy gloom, deep in Frostbite Hollow, colours each part of the underworld, and gives the North Pole a rosy dusk
-│   │       ├── Story.client.luau                 # Story captions, flashes, camera shakes and the Lethe forgetting effect
+│   │       ├── Story.client.luau                 # Story captions, flashes, camera shakes, notices ("Checkpoint reached") and the Lethe forgetting effect
 │   │       ├── Underworld.client.luau            # Cerberus's heads and growls, drifting shades, dark underground water and the cavern drone
 │   │       ├── ThrowController.client.luau       # Placeholder for throwing the lighter (not built yet)
 │   │       ├── TownShops.client.luau             # The book reader for the library's staff picks
@@ -344,7 +347,7 @@ Workspace.Cassmoor.Greybox
 ├── Castle_Dreadmoor         # Curtain_Walls, Towers, Gatehouse (with its drum towers), Keep, Drawbridge (Deck with welded beams and RopeConstraint chains, turned round its hinge by CastleDreadmoor), Gate_Dressing (Drawbridge_Winch and Drawbridge_Lever prompts, gate doors, green-fire torches), Hazards (Boulder_Arch with Boulder_Spawn, two Gantries with Pendulum models tagged CastlePendulum, Gargoyle_1 and _2 tagged CastleGargoyle with Fire_Breath emitters) Decor (ravens tagged CastleRaven, banners, braziers, skull spikes) and Wraiths (five Wraith models tagged CastleWraith, each with its route in attributes; template in ServerStorage.Castle_Wraith_Template)
 ├── Boundaries               # Invisible walls around the play area (pushed out east for the Public Works facility and the park, west round the pine forest and Castle Dreadmoor, and north-east round the North Pole)
 ├── Spawns                   # Only Spawn_Main_House is enabled, so everyone starts on the porch
-├── Checkpoints              # Placed; respawn-at-checkpoint logic comes with Enemy AI
+├── Checkpoints              # Checkpoint pads (Checkpoint_<Place>; the pad's front faces the way you face when you respawn), read by Checkpoints
 ├── CowPasture               # Field, Pasture_Fence with its gates, Round_Bales, cows and the bull (driven by CowSystem)
 ├── Farm                     # Maple Hollow Farm: Farm_Lane (gravel), the Barn (Shell, Doors, Stalls with Cow_Spot parts, Loft, Hay, lights and the Chicken_Coop with Chickens tagged Chicken, Nests, Roost, Feeder, Waterer and the Egg_Bench), the Silo, the Hay_Wagon and the Farmhouse on its hill (Shell with the Wing_ bathroom wing, Interior.Bathroom, Christmas_Decorations, Porch and Back_Porch with rockers tagged RockingChair, seats tagged LogSeat with a SeatLabel, the Well tagged Well)
 ├── Items                    # Collectible book, candles, lighter and pillow (tagged Pickup)
@@ -365,13 +368,15 @@ Workspace.Cassmoor.Greybox
 ├── Town_Square_Shops        # Grounds (sidewalks, parking lots, driveways, lot lights) and the Library, Hardware_Store, Dojo, Gas_Station and Grocery_Store, each with its Shell, Doors (tagged Door), Interior and Christmas_Decorations; things to take are Models tagged ShopItem (ItemName, Use, ActionText, a Handle part) and things to use are parts tagged ShopAction (Action, ActionText, ObjectText, Message and so on); the Farm's Pump_Organ is tagged PlayableMusic (Song, SongLength)
 ├── Pine_Forest              # The forest behind the Main House: Trees, Floor (sticks, pine cones, moss, fallen logs with Log_Seats tagged LogSeat, rocks), Animals (tag ForestAnimal), the Campsite (Campfire tagged Campfire, Tent with Sleeping_Bags tagged SleepingBag, Sitting_Logs, gear tagged CampItem) the Tree_House_Trail (Path parts) and the Tree_House (Ladder, Ladder_Top_Zone tagged LadderTop with a HangAt attribute, Telescope tagged Telescope with ViewFrom and Target attributes); AreaMin, AreaMax and HouseSide attributes
 ├── Evil_Lair                # Door, torches, tunnel and the lair inside the mountain (Santa and Rudolph are tagged LairGiant and always streamed in, props, creepy dolls tagged CreepyDoll)
-├── Portals                  # The farm portal (Portal_Farm, in the barn's hayloft), the Frostbite Hollow clearing portal and, for testing only, Portal_Test_MainHouse in the Main House backyard (tag Portal, PortalId and LinksTo attributes, Enabled = false switches one off, always streamed in)
+├── Portals                  # The farm portal (Portal_Farm, in the barn's hayloft) and the Frostbite Hollow clearing portal (tag Portal, PortalId and LinksTo attributes, Enabled = false switches one off, always streamed in)
 ├── Creek                    # Cassmoor Creek's structures: the tunnel under the 4-way stop (Creek_Tunnel: ravine walls, walkways, stairs, railings, ribs, lamps, footbridge and waterfalls), the two Main Street bridges, the footbridges and the Park_Waterfall
 └── Pets                     # German Shepherd, orange cat, tabby cat and fluffy white cat (driven by PetSystem)
 ServerStorage.North_Pole_Elves # Jingle, Twinkle and Pip (R15, tagged NorthPoleElf, Bed attribute 1-3), copied into the North Pole by NorthPole once the ritual is done
 Workspace.RitualSite         # Runes, dead trees, gravestones, mist, wisps, and the Ritual_Altar (altar, book, candle stands, Altar_Prompt), in the courtyard of Castle Dreadmoor
-Workspace.Underworld         # Underworld_Gate (doors, lock, Prompt_Spot, Canoe_Barrier, Portal_UnderworldGate), Acheron_Tunnel, Styx (docks, Ferry, shades, mist), Cerberus_Gate, Asphodel_Meadows (Lethe), Phlegethon, Tartarus, Palace_of_Hades, Elysian_Fields (Pillow_Shrine with the Pillow, Portal_Elysium) and Portal_Test_Underworld (testing only)
+Workspace.Underworld         # Underworld_Gate (doors, lock, Prompt_Spot, Canoe_Barrier, Portal_UnderworldGate), Acheron_Tunnel, Styx (docks, Ferry, shades, mist), Cerberus_Gate, Asphodel_Meadows (Lethe), Phlegethon, Tartarus, Palace_of_Hades, Elysian_Fields (Pillow_Shrine with the Pillow, Portal_Elysium)
 Workspace.Terrain            # The snow ground under the whole town (top at y 0), Cassmoor Creek, Creek Spring, the hill, moat, courtyard and Boulder Run of Castle Dreadmoor and the snow ground west of town round it, the woods pond, the pine forest floor, the snowy hills at the map edges, the lair mountain, the snow over the east side of town, the park creek, the salt pile, and the snow ground, creek branch, moat and island of the North Pole
+Workspace.Cassmoor.MenuCamera # MenuCameraPoint, where the camera sits behind the menu (on Wraithwood Road, looking at Castle Dreadmoor; streamed Persistent)
+SoundService                 # DefaultListenerLocation is None: AudioMix puts the listener on the camera so 3D sounds follow the Effects volume
 StarterGui.MainMenu          # Menu layout: Card with Main, Settings, Credits and Quit pages
 ```
 
@@ -484,8 +489,10 @@ Playtesting is led by the Product Owners, **Logan** and **Declan**.
 
 ### Test Checklist (per build)
 
-- [ ] Main menu loads and all buttons work (Play, Settings, Credits, Quit, and Back on each page)
-- [ ] Players start on the Main House porch, and respawn there
+- [ ] Main menu loads and all buttons work (Play, Settings, Credits, Quit, and Back on each page); behind it the camera drifts slowly in front of Castle Dreadmoor and your character doesn't move
+- [ ] The four volume rows (master, music, sound effects, ambience) go up and down in tens; music at 0% is silent, and sound effects and ambience follow their own rows
+- [ ] On a phone the menu fits on screen and the thumbstick and jump button only appear after Play
+- [ ] Players start on the Main House porch; walking onto a checkpoint shows "Checkpoint reached" (not for the first one), and being caught brings you back to the last checkpoint you reached, facing on, with your items
 - [ ] The dog and cats walk up to you near their homes, can be petted (G for the dog, F for the cats), and go back to their porch when you leave
 - [ ] Cows moo when you come near and can be tipped; the bull chases you and stays inside the pasture
 - [ ] Wraithwood Road turns west off the north end of Main Street (the opposite way from North Pole Lane) with its signpost, and winds to the foot of Boulder Run; the map draws it as you go
@@ -589,11 +596,11 @@ Features and jobs still to build, roughly in order of importance. The [Implement
 
 ### Decisions needed from Logan and Declan
 
-- [ ] Single-player with a character choice, or two-player co-op as Logan and Declan?
-- [ ] What is the lighter thrown at, and where does the throw fit in the story now that the ritual makes the Magic Key?
+- [x] Single-player with a character choice, or two-player co-op as Logan and Declan? **A 1- or 2-player game: alone you pick either boy, and two players choose between themselves.**
+- [x] What is the lighter thrown at, and where does the throw fit in the story now that the ritual makes the Magic Key? **At the ritual's candles, to light them.**
 - [ ] Whose pillow is it?
 - [ ] How many candles should the ritual need? (5 for now)
-- [ ] What happens when an enemy catches you? (Right now the screen fades to black and you respawn at the Main House.)
+- [x] What happens when an enemy catches you? **You respawn at the last checkpoint you reached and keep your items.**
 - [ ] Final hiding spots for the items, from the paper map.
 
 ### Story and gameplay
@@ -604,7 +611,7 @@ Features and jobs still to build, roughly in order of importance. The [Implement
 - [ ] **Evil Santa and Rudolph roaming Cassmoor**, not just chasing from the lair: patrol, chase, lured, return (FR-09).
 - [ ] **The rest of the evil reindeer** as enemies (FR-10).
 - [ ] **Evil spirits** that float through walls and appear and fade near players (FR-11), including the three elves as spirits before the ritual frees them.
-- [ ] **Checkpoints**: respawn at the last checkpoint you reached instead of the Main House (the checkpoint parts are already placed).
+- [x] **Checkpoints**: respawn at the last checkpoint you reached instead of the Main House.
 - [ ] **Santa and Rudolph come home** to the North Pole after Christmas is saved: the sleigh, Rudolph's stall and Mrs. Claus's welcome.
 - [ ] **An ending scene**: Christmas morning, with everything back to normal.
 - [ ] **Castle Dreadmoor's keep**: its door is only for show; it could open onto a hall, stairs up to the battlements, or where the book's secrets are kept.
@@ -612,16 +619,16 @@ Features and jobs still to build, roughly in order of importance. The [Implement
 
 ### Sound, look and menu
 
-- [ ] Make the menu's volume setting work: group sounds into Music, Effects and Ambience and apply the `MasterVolume` setting to all of them.
+- [x] Make the menu's volume setting work: group sounds into Music, Effects and Ambience and apply the `MasterVolume` setting to all of them.
 - [ ] Menu music, footsteps on snow, wind and distant bells, and warning sounds for enemies (sleigh bells, hooves, spirit whispers).
-- [ ] Point the menu camera at a spooky scene, stop your character walking around behind the menu, and check the menu on phones and tablets.
+- [x] Point the menu camera at a spooky scene, stop your character walking around behind the menu, and check the menu on phones and tablets.
 - [ ] Night-time lighting and colder, darker colours after the book is found.
 - [ ] Swap the greybox buildings for detailed models.
 
 ### Before release
 
-- [ ] Remove the test portals between the Main House backyard and the underworld (`Portal_Test_MainHouse` and `Portal_Test_Underworld`).
-- [ ] Find and fix the `rbxassetid://203785492 ... Asset type does not match` error that shows on every playtest.
+- [x] Remove the test portals between the Main House backyard and the underworld (`Portal_Test_MainHouse` and `Portal_Test_Underworld`).
+- [ ] Find and fix the `rbxassetid://203785492 ... Asset type does not match` error that shows on every playtest. That id is an audio clip ("Pop Close Sound") and nothing in the place or the repo uses it, so it most likely comes from a Studio plugin or the tester's avatar. Check that it doesn't show in the published game.
 - [ ] Test on PC, phone, tablet and console, and keep 30+ FPS on phones (NFR-04).
 - [ ] Check everything against the Roblox Community Standards and fill in the Maturity & Compliance questionnaire (NFR-05).
 - [ ] Game icon and thumbnails.

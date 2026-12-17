@@ -13,6 +13,7 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
+local AudioMix = require(game:GetService("ReplicatedStorage"):WaitForChild("Modules"):WaitForChild("AudioMix"))
 
 local player = Players.LocalPlayer
 local terrain = workspace.Terrain
@@ -179,9 +180,7 @@ local normalWaterColor = terrain.WaterColor
 local normalWaterTransparency = terrain.WaterTransparency
 local underground = false
 
-local output = Instance.new("AudioDeviceOutput")
-output.Name = "UnderworldOutput"
-output.Parent = SoundService
+local output = AudioMix.Output("Ambience")
 local drone = Instance.new("AudioPlayer")
 drone.Name = "UnderworldDrone"
 drone.Asset = DRONE

@@ -5,12 +5,15 @@
 --   ("Shake", amount, seconds)         the camera shakes
 --   ("Forget")                         the waters of Lethe: everything blurs, goes
 --                                      grey and swims, then slowly comes back
+--   ("Notice", text)                   a small note low on the screen with a soft
+--                                      chime, e.g. "Checkpoint reached"
 
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local AudioMix = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("AudioMix"))
 
 local player = Players.LocalPlayer
 local remote = ReplicatedStorage.Remotes:WaitForChild("Story")
@@ -55,6 +58,47 @@ local function showCaption(text: string, seconds: number, color: Color3)
 	task.delay(seconds, function()
 		if captionToken == token then
 			TweenService:Create(caption, TweenInfo.new(1), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+		end
+	end)
+end
+
+-- Notices: a small line of text near the bottom, with a chime
+local NOTICE_CHIME = "rbxassetid://138277374585498" -- "pickup"
+local notice = Instance.new("TextLabel")
+notice.Name = "Notice"
+notice.AnchorPoint = Vector2.new(0.5, 1)
+notice.Position = UDim2.fromScale(0.5, 0.84)
+notice.Size = UDim2.fromScale(0.5, 0.045)
+notice.BackgroundTransparency = 1
+notice.Font = Enum.Font.Fondamento
+notice.TextScaled = true
+notice.TextColor3 = Color3.fromRGB(240, 228, 196)
+notice.TextStrokeColor3 = Color3.new(0, 0, 0)
+notice.TextTransparency = 1
+notice.TextStrokeTransparency = 1
+notice.Parent = gui
+local noticeLimit = Instance.new("UITextSizeConstraint")
+noticeLimit.MaxTextSize = 28
+noticeLimit.Parent = notice
+local chime = Instance.new("AudioPlayer")
+chime.Name = "NoticeChime"
+chime.Asset = NOTICE_CHIME
+chime.Volume = 0.5
+chime.Parent = game:GetService("SoundService")
+AudioMix.Connect(chime, "Effects")
+
+local noticeToken = 0
+local function showNotice(text: string)
+	noticeToken += 1
+	local token = noticeToken
+	notice.Text = text
+	TweenService:Create(notice, TweenInfo.new(0.3), { TextTransparency = 0, TextStrokeTransparency = 0.4 }):Play()
+	chime:Stop()
+	chime.TimePosition = 0
+	chime:Play()
+	task.delay(2.5, function()
+		if noticeToken == token then
+			TweenService:Create(notice, TweenInfo.new(0.8), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
 		end
 	end)
 end
@@ -121,6 +165,8 @@ remote.OnClientEvent:Connect(function(kind: string, a: any, b: any, c: any)
 	elseif kind == "Shake" then
 		shakeAmount = tonumber(a) or 0.4
 		shakeUntil = os.clock() + (tonumber(b) or 1)
+	elseif kind == "Notice" and typeof(a) == "string" then
+		showNotice(a)
 	elseif kind == "Forget" then
 		task.spawn(forget)
 	end
