@@ -28,6 +28,7 @@ local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 local TweenService = game:GetService("TweenService")
 
+local CharacterSelect = require(ServerScriptService.CharacterSelect)
 local Story = require(ServerScriptService.Story)
 local StoryTools = require(ServerScriptService.StoryTools)
 
@@ -520,7 +521,7 @@ local function breakSpell(player: Player?)
 	workspace:SetAttribute("CastleSpellBroken", true)
 	stillHazards()
 	Story.Flash(nil, Color3.fromRGB(190, 120, 255), 1.2)
-	local who = if player then player.DisplayName else "Someone"
+	local who = if player then CharacterSelect.NameOf(player) else "Someone"
 	Story.Caption(nil, who .. " found the magic wand! Castle Dreadmoor's spell is broken: the boulders, logs and gargoyles fall still.", 7, Color3.fromRGB(215, 180, 255))
 end
 

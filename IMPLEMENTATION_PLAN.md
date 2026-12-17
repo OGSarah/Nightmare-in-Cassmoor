@@ -359,11 +359,13 @@ Because the game will be public, the map must **not** be based on where anyone o
 
 ### Tasks
 
-- [ ] **PO decision:** single-player with character choice, or two-player co-op? *(See README Open Questions.)*
-- [ ] **PO activity:** describe or draw each character's outfit (colours, hat, jacket).
-- [ ] Build each character as a `StarterCharacter` or apply outfits with `HumanoidDescription`.
-- [ ] Add a character select screen after **Play** (if single-player).
-- [ ] Show the character's name above their head.
+- [x] **PO decision:** a 1- or 2-player game. Playing alone you pick Logan or Declan; with two players, you choose between yourselves who is who. The place's server size is set to 2 (Open Cloud `serverSize`, also under Game Settings → Places).
+- [x] **PO activity:** describe each character's outfit. Declan: blue glasses, a hoodie, sweat pants and sneakers, and shorter than Logan. Logan's look is a placeholder until he says what he wears.
+- [x] Apply outfits with `HumanoidDescription` (`CharacterLooks.luau`): Logan in Hooded Jacket - Gray (layered), Blue Plaid Shirt and Black Jeans with Sneakers (classic), Brown Charmer Hair; Declan in Zip Hoodie - Teal and Gray Sweatpants with Sneakers (layered), Light Blue Glasses, Pal Hair and a navy torso for a tee, at `HeightScale` 0.88 and width/depth 0.92.
+- [x] Add a character select screen after **Play**: How Many Players? (1 / 2), a waiting page with the friend invite for 2 players, and Choose Your Character with a card for each boy.
+- [x] Show the character's name above their head (`Humanoid.DisplayName`).
+- [ ] Test two players picking at once with Studio's Test → Clients and Servers (2 players).
+- [ ] Swap Logan's placeholder look for his real one when he describes it.
 
 ### Technical Notes
 
@@ -375,6 +377,12 @@ local function applyOutfit(player, characterName)
 	player:LoadCharacterWithHumanoidDescription(description)
 end
 ```
+
+- **`CharacterSelect.luau`** (server) keeps who has which boy. The menu talks to it through `Remotes.ChooseCharacter`: `("Hello")` asks for the picks, `("Pick", name)` asks for a boy, and the server answers `("Picks", picks)`, `("Taken", name, byName)` or `("Chosen", name)`. Picks are handled one at a time, so two clicks on the same boy give him to the first. The pick is stored in the player attribute `Character`; it's freed when the player leaves.
+- Choosing reloads the character with `Player:LoadCharacterWithHumanoidDescriptionAsync`. `CharacterSelect.Respawn(player)` does the same and is what `LairGiants` calls after a catch; any other respawn is dressed on `CharacterAdded` with `Humanoid:ApplyDescriptionResetAsync` (checked with `CharacterLooks.IsWearing`). `StarterPlayer.LoadCharacterAppearance` is off, so nobody spawns in their own avatar. `CharacterSelect.NameOf(player)` gives the boy's name for captions (the magic wand caption uses it, and Lethe's "you remember now" line uses the `Character` attribute).
+- **The menu pages** (`MenuController`) are built in code from the Studio ones: `QuitPage` is the page template and the Play button the button template. 2 Players calls `SocialService:CanSendGameInviteAsync` / `PromptGameInvite`; when the friend joins, the waiting page moves on to choosing. A taken card greys out with "Taken by" and the other player's name.
+- Each card's portrait is built on the client with `Players:CreateHumanoidModelFromDescriptionAsync` and shown in a `WorldModel` inside a `ViewportFrame`. A model built on the server and copied over doesn't show its layered clothing. Both portraits use the same camera, so Declan looks shorter.
+- Outfits use catalog items, which any game can put on a character. Items by other creators can be taken off sale or moderated; if a piece goes missing, swap its id in `CharacterLooks`.
 
 ### Definition of Done
 

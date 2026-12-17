@@ -112,18 +112,372 @@ local function letGo()
 	end
 end
 
--- Play -----------------------------------------------------------------------
+-- Play: how many players, and who you are ------------------------------------
+-- Nightmare in Cassmoor is for 1 or 2 players. Play asks how many:
+--   1 Player  -> Choose your character, Logan or Declan.
+--   2 Players -> invite a friend and wait for them; once they're here, both of
+--                you choose. A boy the other player has taken greys out with
+--                their name on it.
+-- Someone joining a game that's already going skips straight to choosing.
+-- These pages are built here from the Studio-built ones (QuitPage and the Play
+-- button are the templates), so they match the rest of the menu.
+-- The server (CharacterSelect) decides who gets whom; the game starts once it
+-- says you're in and your new character has spawned.
 
-buttons:WaitForChild("PlayButton").Activated:Connect(function()
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SocialService = game:GetService("SocialService")
+
+local CharacterLooks = require(ReplicatedStorage:WaitForChild("Modules"):WaitForChild("CharacterLooks"))
+local chooseRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("ChooseCharacter")
+
+local GOLD = Color3.fromRGB(190, 153, 91)
+local CREAM = Color3.fromRGB(242, 232, 213)
+local MUTED = Color3.fromRGB(190, 198, 207)
+local BUTTON_BACK = Color3.fromRGB(39, 34, 42)
+
+local pageTemplate = pages.Quit
+local buttonTemplate = buttons:WaitForChild("PlayButton")
+
+-- A new empty page with a title, a message line and a Back button.
+local function newPage(name: string, title: string, message: string): (Frame, TextLabel)
+	local page = pageTemplate:Clone()
+	page.Name = name .. "Page"
+	page.Visible = false
+	for _, child in page:GetChildren() do
+		if child:IsA("GuiObject") and not (child.Name == "PageTitle" or child.Name == "BackButton" or child.Name == "QuitMessage") then
+			child:Destroy()
+		end
+	end
+	local titleLabel = page:WaitForChild("PageTitle") :: TextLabel
+	titleLabel.Text = title
+	titleLabel.Position = UDim2.fromScale(0.05, 0.07)
+	local messageLabel = page:WaitForChild("QuitMessage") :: TextLabel
+	messageLabel.Name = "Message"
+	messageLabel.Text = message
+	messageLabel.Position = UDim2.fromScale(0.08, 0.22)
+	messageLabel.Size = UDim2.fromScale(0.84, 0.13)
+	local back = page:WaitForChild("BackButton") :: TextButton
+	back.Text = "BACK"
+	back.Position = UDim2.new(0.225, 0, 0.86, 0)
+	back.Size = UDim2.new(0.55, 0, 0, 40)
+	page.Parent = card
+	pages[name] = page
+	return page, messageLabel
+end
+
+local function newButton(page: Frame, text: string, y: number): TextButton
+	local button = buttonTemplate:Clone()
+	button.Name = text:gsub("%W", "") .. "Button"
+	button.Text = text
+	button.LayoutOrder = 0
+	button.AnchorPoint = Vector2.new(0.5, 0)
+	button.Position = UDim2.new(0.5, 0, y, 0)
+	button.Size = UDim2.new(0.76, 0, 0, 45)
+	button.Parent = page
+	return button
+end
+
+-- How many players?
+local playersPage = newPage("Players", "HOW MANY PLAYERS?", "Play alone as Logan or Declan, or bring a friend and be both.")
+local onePlayerButton = newButton(playersPage, "1 PLAYER", 0.42)
+local twoPlayersButton = newButton(playersPage, "2 PLAYERS", 0.58)
+
+-- Waiting for the friend
+local waitingPage, waitingMessage =
+	newPage("Waiting", "2 PLAYERS", "Waiting for your friend to join...")
+local inviteButton = newButton(waitingPage, "INVITE A FRIEND", 0.42)
+local startAloneButton = newButton(waitingPage, "START WITHOUT THEM", 0.58)
+
+-- Choose your character
+local characterPage, characterMessage = newPage("Character", "CHOOSE YOUR CHARACTER", "")
+local characterTitle = characterPage:WaitForChild("PageTitle") :: TextLabel
+characterTitle.TextWrapped = false -- one line, so it stays above the cards
+characterTitle.Size = UDim2.fromScale(0.9, 0.1)
+characterMessage.Position = UDim2.fromScale(0.06, 0.765)
+characterMessage.Size = UDim2.fromScale(0.88, 0.075)
+local messageSize = Instance.new("UITextSizeConstraint")
+messageSize.MaxTextSize = 18
+messageSize.Parent = characterMessage
+
+type CardUI = { button: TextButton, stroke: UIStroke, taken: TextLabel, name: string }
+local cardsUI: { [string]: CardUI } = {}
+
+-- Each portrait is a model of the boy built here on the client (layered
+-- clothing doesn't show on a model built on the server and copied over).
+local function showPreview(viewport: ViewportFrame, name: string)
+	local ok, model = pcall(function()
+		return Players:CreateHumanoidModelFromDescriptionAsync(CharacterLooks.Describe(name), Enum.HumanoidRigType.R15)
+	end)
+	if not ok then
+		warn("[MenuController] couldn't build the " .. name .. " portrait: " .. tostring(model))
+		return
+	end
+	local world = Instance.new("WorldModel") -- layered clothing only shows in a WorldModel
+	world.Parent = viewport
+	model:PivotTo(CFrame.new())
+	model.Parent = world
+	local viewCamera = Instance.new("Camera")
+	viewCamera.FieldOfView = 40
+	-- The same camera for both boys, so Declan shows up shorter than Logan.
+	viewCamera.CFrame = CFrame.lookAt(Vector3.new(0, -0.1, -8.6), Vector3.new(0, -0.1, 0))
+	viewCamera.Parent = viewport
+	viewport.CurrentCamera = viewCamera
+end
+
+for index, name in CharacterLooks.Order do
+	local look = CharacterLooks.Looks[name]
+	local button = Instance.new("TextButton")
+	button.Name = name .. "Card"
+	button.Text = ""
+	button.AutoButtonColor = true
+	button.BackgroundColor3 = BUTTON_BACK
+	button.Position = UDim2.fromScale(if index == 1 then 0.06 else 0.53, 0.2)
+	button.Size = UDim2.fromScale(0.41, 0.55)
+	button.Parent = characterPage
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 10)
+	corner.Parent = button
+	local stroke = Instance.new("UIStroke")
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke.Color = Color3.fromRGB(145, 53, 56)
+	stroke.Thickness = 1.5
+	stroke.Parent = button
+
+	local viewport = Instance.new("ViewportFrame")
+	viewport.Name = "Portrait"
+	viewport.BackgroundTransparency = 1
+	viewport.Position = UDim2.fromScale(0.05, 0.03)
+	viewport.Size = UDim2.fromScale(0.9, 0.62)
+	viewport.Ambient = Color3.fromRGB(170, 170, 185)
+	viewport.LightColor = Color3.fromRGB(255, 240, 220)
+	viewport.LightDirection = Vector3.new(-0.4, -1, 0.6)
+	viewport.Parent = button
+	task.spawn(showPreview, viewport, name)
+
+	local nameLabel = Instance.new("TextLabel")
+	nameLabel.Name = "CharacterName"
+	nameLabel.BackgroundTransparency = 1
+	nameLabel.FontFace = Font.new("rbxasset://fonts/families/Balthazar.json")
+	nameLabel.Text = string.upper(name)
+	nameLabel.TextColor3 = CREAM
+	nameLabel.TextScaled = true
+	nameLabel.Position = UDim2.fromScale(0.05, 0.65)
+	nameLabel.Size = UDim2.fromScale(0.9, 0.13)
+	nameLabel.Parent = button
+
+	local blurb = Instance.new("TextLabel")
+	blurb.Name = "Blurb"
+	blurb.BackgroundTransparency = 1
+	blurb.FontFace = Font.new("rbxasset://fonts/families/GothamSSm.json")
+	blurb.Text = look.Blurb
+	blurb.TextColor3 = MUTED
+	blurb.TextScaled = true
+	blurb.TextWrapped = true
+	blurb.Position = UDim2.fromScale(0.07, 0.79)
+	blurb.Size = UDim2.fromScale(0.86, 0.17)
+	blurb.Parent = button
+	local blurbSize = Instance.new("UITextSizeConstraint")
+	blurbSize.MaxTextSize = 14
+	blurbSize.Parent = blurb
+
+	local taken = Instance.new("TextLabel")
+	taken.Name = "Taken"
+	taken.Visible = false
+	taken.BackgroundColor3 = Color3.new(0, 0, 0)
+	taken.BackgroundTransparency = 0.3
+	taken.FontFace = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Medium)
+	taken.TextColor3 = CREAM
+	taken.TextScaled = true
+	taken.Size = UDim2.fromScale(1, 1)
+	taken.ZIndex = 5
+	taken.Parent = button
+	local takenCorner = corner:Clone()
+	takenCorner.Parent = taken
+	local takenPadding = Instance.new("UIPadding")
+	takenPadding.PaddingLeft = UDim.new(0.12, 0)
+	takenPadding.PaddingRight = UDim.new(0.12, 0)
+	takenPadding.PaddingTop = UDim.new(0.38, 0)
+	takenPadding.PaddingBottom = UDim.new(0.38, 0)
+	takenPadding.Parent = taken
+
+	cardsUI[name] = { button = button, stroke = stroke, taken = taken, name = name }
+end
+
+-- Choosing --------------------------------------------------------------------
+
+type Pick = { UserId: number, Name: string }
+local currentPicks: { [string]: Pick } = {}
+local twoPlayers = false
+local waitingForServer = false
+local started = false
+
+local function othersHere(): boolean
+	return #Players:GetPlayers() > 1
+end
+
+local function holderOf(name: string): Pick?
+	local holder = currentPicks[name]
+	if holder and holder.UserId ~= player.UserId then
+		return holder
+	end
+	return nil
+end
+
+local function defaultCharacterMessage(): string
+	if othersHere() or twoPlayers then
+		return "Decide between you who is Logan and who is Declan."
+	end
+	return "Who will you be?"
+end
+
+local function refreshCards()
+	for name, ui in cardsUI do
+		local holder = holderOf(name)
+		ui.taken.Visible = holder ~= nil
+		ui.taken.Text = if holder then "TAKEN BY " .. string.upper(holder.Name) else ""
+		ui.button.AutoButtonColor = holder == nil
+		ui.stroke.Color = if holder then Color3.fromRGB(70, 70, 78) else Color3.fromRGB(145, 53, 56)
+	end
+end
+
+local function openCharacterPage()
+	refreshCards()
+	if not waitingForServer then
+		characterMessage.Text = defaultCharacterMessage()
+	end
+	showPage("Character")
+end
+
+local function startGame()
+	if started then
+		return
+	end
+	started = true
 	menu.Enabled = false
 	letGo()
 	camera.CameraType = Enum.CameraType.Custom
+	if player.Character then
+		local humanoid = player.Character:FindFirstChildOfClass("Humanoid")
+		if humanoid then
+			camera.CameraSubject = humanoid
+		end
+	end
 
 	-- The HUD starts hidden (see HUD/init.meta.json) and appears once the game starts.
 	local hud = menu.Parent:FindFirstChild("HUD")
 	if hud then
 		hud.Enabled = true
 	end
+end
+
+for name, ui in cardsUI do
+	ui.button.Activated:Connect(function()
+		if waitingForServer or started then
+			return
+		end
+		local holder = holderOf(name)
+		if holder then
+			characterMessage.Text = holder.Name .. " is already " .. name .. ". You can be the other one!"
+			return
+		end
+		waitingForServer = true
+		characterMessage.Text = "Getting " .. name .. " ready..."
+		chooseRemote:FireServer("Pick", name)
+	end)
+end
+
+chooseRemote.OnClientEvent:Connect(function(kind: string, a: any, b: any)
+	if kind == "Picks" then
+		currentPicks = a
+		refreshCards()
+	elseif kind == "Taken" then
+		waitingForServer = false
+		characterMessage.Text = tostring(b) .. " just picked " .. tostring(a) .. ". You can be the other one!"
+		refreshCards()
+	elseif kind == "Chosen" then
+		-- The server reloads your character dressed as the boy you chose; start
+		-- once the new one is here (or after a few seconds, whatever happens).
+		local arrived = false
+		local connection = player.CharacterAdded:Connect(function()
+			arrived = true
+		end)
+		local waitedSince = os.clock()
+		while not arrived and os.clock() - waitedSince < 8 do
+			task.wait(0.1)
+		end
+		connection:Disconnect()
+		task.wait(0.3)
+		startGame()
+	end
+end)
+chooseRemote:FireServer("Hello")
+
+local function invite()
+	local ok, canInvite = pcall(function()
+		return SocialService:CanSendGameInviteAsync(player)
+	end)
+	if ok and canInvite then
+		pcall(function()
+			SocialService:PromptGameInvite(player)
+		end)
+		waitingMessage.Text = "Waiting for your friend to join...\nOnce they're here you'll both choose who to be."
+	else
+		waitingMessage.Text = "Invites can't be sent from here. Ask your friend to join your game from your profile, or start without them and they can join later."
+	end
+end
+
+buttons:WaitForChild("PlayButton").Activated:Connect(function()
+	if othersHere() then
+		twoPlayers = true
+		openCharacterPage()
+	else
+		showPage("Players")
+	end
+end)
+onePlayerButton.Activated:Connect(function()
+	twoPlayers = false
+	openCharacterPage()
+end)
+twoPlayersButton.Activated:Connect(function()
+	twoPlayers = true
+	if othersHere() then
+		openCharacterPage()
+		return
+	end
+	waitingMessage.Text = "Waiting for your friend to join..."
+	showPage("Waiting")
+	invite()
+end)
+inviteButton.Activated:Connect(invite)
+startAloneButton.Activated:Connect(openCharacterPage)
+
+-- When the friend arrives, both of you go on to choosing.
+Players.PlayerAdded:Connect(function()
+	if pages.Waiting.Visible then
+		openCharacterPage()
+	elseif pages.Character.Visible and not waitingForServer then
+		characterMessage.Text = defaultCharacterMessage()
+	end
+end)
+Players.PlayerRemoving:Connect(function()
+	task.defer(function()
+		if pages.Character.Visible and not waitingForServer then
+			characterMessage.Text = defaultCharacterMessage()
+		end
+	end)
+end)
+
+playersPage.BackButton.Activated:Connect(function()
+	showPage("Main")
+end)
+waitingPage.BackButton.Activated:Connect(function()
+	showPage("Players")
+end)
+characterPage.BackButton.Activated:Connect(function()
+	if waitingForServer then
+		return
+	end
+	showPage("Main")
 end)
 
 -- Volume ---------------------------------------------------------------------

@@ -40,6 +40,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 
+local CharacterSelect = require(ServerScriptService.CharacterSelect)
 local LairDoor = require(ServerScriptService.LairDoor)
 local LureSystem = require(ServerScriptService.LureSystem)
 local RitualSystem = require(ServerScriptService.RitualSystem)
@@ -596,7 +597,7 @@ local function catchPlayer(giant: Giant, player: Player)
 	end
 	task.delay(RESPAWN_DELAY, function()
 		if player.Parent then
-			player:LoadCharacter()
+			CharacterSelect.Respawn(player)
 			task.wait(0.5)
 			player:SetAttribute("CaughtBy", nil)
 		end

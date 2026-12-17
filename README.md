@@ -53,6 +53,7 @@ Currently WIP: the whole story can be played from start to finish in the greybox
 
 What you can play right now (December 2026):
 
+- **Play as Logan or Declan**, alone or with a friend. Play asks how many players: alone you pick either boy; with two, you invite your friend and choose between you who is who (a boy that's taken greys out with the other player's name). Logan wears a grey hooded jacket, a plaid shirt and black jeans; Declan, the shorter one, wears blue glasses, a teal hoodie, grey sweat pants and sneakers. Your boy's name shows over your head, and you stay him when you respawn. A server holds at most 2 players.
 - **The whole story, start to finish.** Collect the black book, 5 candles and the lighter around town, perform the ritual at the stone circle to make the Magic Key, paddle the canoe up the creek to the Gate of the Underworld and unlock it, go down the River Acheron into the underworld and take the pillow from the Elysian Fields, then carry it to Santa's Lair and lead Santa and Rudolph back to the ritual site, where they turn good and jolly and Christmas is saved.
 - **Evil Santa and Rudolph** sleep in their lair in Frostbite Hollow. Get too close and they wake up and chase you; on foot they always catch you, so you need a snowmobile to escape. Carry the pillow and they follow you instead.
 - **A big snowy town to explore**, all decorated for Christmas: the Main House (your home, with a dog and a cat), the pizzeria, the school, the police station, five Town Square shops you can walk into and take things from, three side streets of houses, a farm with cows, a bull and chickens, an old farmhouse, the Log Cabin, the Modern House, a pine forest with animals, a campsite and a tree house, the Town Park with a playground and crayfish, and the Public Works garage with snow plows and snowmobiles.
@@ -64,7 +65,7 @@ What you can play right now (December 2026):
 - **Checkpoints** along the way (Town Square, the Main House, the ritual approach, Frostbite Pass, the Frostbite Hollow archway, the lair path, North Pole Lane, Creek Spring and the Elysian Fields): once you reach one you come back there when Santa and Rudolph catch you, and you keep your items.
 - **A main menu** over a slowly drifting view of Castle Dreadmoor, with Play, Settings (master, music, sound effects and ambience volume), Credits and Quit.
 
-Not in the game yet: Logan and Declan as playable characters, the opening scene when the book is found, throwing the lighter, evil spirits, the rest of the evil reindeer, Santa and Rudolph roaming the town, and an ending scene. See [To Do](#to-do).
+Not in the game yet: the opening scene when the book is found, throwing the lighter, evil spirits, the rest of the evil reindeer, Santa and Rudolph roaming the town, and an ending scene. See [To Do](#to-do).
 
 
 ## Story Premise
@@ -154,8 +155,10 @@ Requirements are prioritised using the **MoSCoW** method: **M**ust have, **S**ho
 
 | Character  | Description                                                                 |
 | ---------- | --------------------------------------------------------------------------- |
-| **Logan**  | Main character. Finds the strange black book that sets the story in motion. |
-| **Declan** | Main character. Logan's partner in stopping the nightmare.                  |
+| **Logan**  | Main character. Finds the strange black book that sets the story in motion. Grey hooded jacket, blue plaid shirt, black jeans and sneakers, brown hair. |
+| **Declan** | Main character. Logan's partner in stopping the nightmare. Shorter than Logan; blue glasses, teal zip hoodie over a navy tee, grey sweat pants and sneakers. |
+
+Their outfits are catalog items listed in `CharacterLooks.luau`; swap an item's id there to change what they wear.
 
 ### Antagonists
 
@@ -247,6 +250,7 @@ NightmareInCassmoor/
 │   ├── ReplicatedStorage/
 │   │   ├── Modules/          # Shared modules
 │   │   │   ├── AudioMix.luau         # The Music, Ambience and Effects volume faders every sound plays through, set from the menu
+│   │   │   ├── CharacterLooks.luau   # What Logan and Declan wear and how tall they are (HumanoidDescription settings) and the words on their menu cards
 │   │   │   ├── CrayfishModel.luau    # The shape of a crayfish, shared by the creek crayfish and the one you hold
 │   │   │   ├── CreekLines.luau       # Where Cassmoor Creek runs (its centre lines, the tunnel and the waterfalls)
 │   │   │   ├── ItemConfig.luau       # Every collectible item: name, icon, how many are needed
@@ -254,6 +258,7 @@ NightmareInCassmoor/
 │   │   │   └── SantaVoice.luau       # Giant Santa's spoken lines (text-to-speech that follows his head)
 │   │   ├── Remotes/          # RemoteEvents, one .model.json file each
 │   │   │   ├── Camp.model.json       # Campsite messages, waking up and the telescope
+│   │   │   ├── ChooseCharacter.model.json # Choosing Logan or Declan in the menu, and who has taken whom
 │   │   │   ├── Crayfish.model.json   # Catching and letting go of a crayfish
 │   │   │   ├── Map.model.json        # What the map can draw and each new place, road and creek piece a player finds
 │   │   │   ├── Shop.model.json       # Opens a library book on the reader's screen
@@ -274,6 +279,7 @@ NightmareInCassmoor/
 │   │   ├── CastleDreadmoor.luau # Castle Dreadmoor's drawbridge (winch and lever), and its hazards: rolling boulders and swinging logs on Boulder Run, the fire-breathing gargoyles and the moat; and the magic wand at Creek Spring that stops them all
 │   │   ├── Underworld.luau   # The Gate of the Underworld and its key, Charon's ferry, the fire river and pit, Lethe, Cerberus and the pillow
 │   │   ├── Story.luau        # Sends story captions, flashes, camera shakes and small notices to players' screens
+│   │   ├── CharacterSelect.luau # Who plays Logan and who plays Declan: hands out the boys, dresses and names your character, and keeps the look when you respawn
 │   │   ├── Checkpoints.luau  # Remembers the last checkpoint each player reached and puts them there when they respawn
 │   │   ├── StoryTools.luau   # Gives, finds and takes the Magic Key and pillow tools
 │   │   ├── PetSystem.luau    # House pets (dog and cats) greet players, follow them indoors (but not into the street) and can be petted
@@ -321,7 +327,7 @@ NightmareInCassmoor/
 │   ├── StarterGui/
 │   │   ├── MainMenu/         # ScreenGui; layout built in Studio
 │   │   │   ├── init.meta.json            # Makes the folder a ScreenGui and sets its properties
-│   │   │   └── MenuController.client.luau
+│   │   │   └── MenuController.client.luau # The title screen: pages, menu camera, volume, and choosing 1 or 2 players and Logan or Declan
 │   │   └── HUD/              # ScreenGui; layout built in Studio
 │   │       └── init.meta.json
 │   └── Workspace/            # Map areas (built in Studio)
@@ -489,6 +495,9 @@ Playtesting is led by the Product Owners, **Logan** and **Declan**.
 
 ### Test Checklist (per build)
 
+- [ ] Play asks how many players; 1 Player goes to Choose Your Character, 2 Players opens the friend invite and a waiting page (Start Without Them goes on to choosing), and someone joining a game already going goes straight to choosing
+- [ ] Both character cards show the boy in his outfit, Declan shorter; picking one starts the game as that boy, with his name over his head, and he keeps his look, height and name after being caught or falling off the map
+- [ ] With two players (Studio: Test → Clients and Servers, 2 players), each picks a different boy, the other's card greys out with "Taken by" and their name, clicking the same boy at the same moment gives him to only one of you, the other player gets a notice saying who you're playing, and when a player leaves their boy is free again
 - [ ] Main menu loads and all buttons work (Play, Settings, Credits, Quit, and Back on each page); behind it the camera drifts slowly in front of Castle Dreadmoor and your character doesn't move
 - [ ] The four volume rows (master, music, sound effects, ambience) go up and down in tens; music at 0% is silent, and sound effects and ambience follow their own rows
 - [ ] On a phone the menu fits on screen and the thumbstick and jump button only appear after Play
@@ -605,7 +614,7 @@ Features and jobs still to build, roughly in order of importance. The [Implement
 
 ### Story and gameplay
 
-- [ ] **Logan and Declan** as playable characters, with their outfits and names over their heads (FR-02).
+- [x] **Logan and Declan** as playable characters, with their outfits and names over their heads (FR-02). A 1- or 2-player game (servers hold 2).
 - [ ] **The opening scene** when the black book is found: lights flicker, a sleigh bell and Evil Santa's laugh, the book's pages on screen as a quest log, and the rest of the game unlocking (FR-03).
 - [ ] **Throwing the lighter**: aim, throw, hit the target, and pick it up again after a miss (FR-08). `ThrowController` and the `ThrowLighter` remote are placeholders.
 - [ ] **Evil Santa and Rudolph roaming Cassmoor**, not just chasing from the lair: patrol, chase, lured, return (FR-09).
