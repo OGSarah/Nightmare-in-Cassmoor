@@ -488,17 +488,28 @@ Roblox changes these rules often, so check the current pages before inviting any
 
 ### Tasks
 
-- [ ] **PO activity:** write the words inside the book (ritual instructions, warning message).
+- [ ] **PO activity:** write the words inside the book (ritual instructions, warning message). A first draft is in `QuestLog.client.luau` for Logan and Declan to rewrite.
 - [ ] Model the book: **all black**, with subtle glowing symbols.
-- [ ] Place it in the Main House.
-- [ ] On pickup, play a short **cutscene**: lights flicker, snow turns red/dark, a distant sleigh bell rings, Evil Santa's laugh.
-- [ ] Show the book's pages as a UI panel the player can reopen (acts as the **quest log**).
-- [ ] Unlock the rest of the game (enemies spawn, other items become collectable).
+- [x] Place it in the Main House.
+- [x] On pickup, play a short **opening scene**: lights flicker, a distant sleigh bell rings, thunder and Evil Santa's laugh with a red flash, then night falls.
+- [x] Show the book's pages as a UI panel the player can reopen (acts as the **quest log**).
+- [x] Unlock the rest of the game: candles and the lighter can only be collected after the book, and Santa and Rudolph only wake after it (the roaming enemies in Step 6 will wait for it too).
 
 ### Technical Notes
 
-- Use `TweenService` to move the camera between preset `CFrame` points for the cutscene.
-- Use a `BoolValue` or attribute `workspace:SetAttribute("NightmareStarted", true)` so other systems know the story has begun.
+- **`OpeningScene.luau`** listens to `Inventory.OnCollected`. The first time the `BlackBook` is collected it sets `workspace:SetAttribute("NightmareStarted", true)`, sends `Story.Nightmare(nil, finderName)` to everyone and, 13 seconds later, `Story.OpenBook(finder)`. The other player gets a notice instead.
+- **The scene** (`Story.client`, kind `Nightmare`) runs about 13 seconds without moving the camera, so it can't break anything:
+  - a `ColorCorrectionEffect` flickers darker for 3 s, then fades back;
+  - the APM "Midnight Horror - Sting" plays;
+  - sleigh bells, then thunder;
+  - Evil Santa's laugh (an `AudioTextToSpeech` in his lair voice: VoiceId 1, pitch -9, speed 0.8, with an echo), generated in the background when the game starts;
+  - a red flash, camera shakes and four captions.
+- **Locked items:** `ItemConfig` marks the Candle and Lighter `NeedsBook`, and `Inventory` refuses them with a notice until `NightmareStarted`. `LairGiants.checkForIntruders` does nothing until then.
+- **Night:** `RitualAtmosphere` fades its base look from the place's afternoon to a night palette over 10 s once `NightmareStarted` is set. Night means ClockTime 21.6, blue ambient, thicker blue atmosphere and slightly desaturated colours. Every zone (castle, Hollow, underworld, North Pole, ritual) blends from that night instead of the day.
+- **Quest log** (`QuestLog.client.luau`): its own ScreenGui, shown once `NightmareStarted` is set and the HUD is on.
+  - The **Book** button sits under the HUD's item list. B, D-pad up or the button toggle the book through the Input Action System; while it's open, a high-priority sinking context closes it with gamepad B or the X.
+  - The right page lists 7 steps: candles and lighter (inventory), reach the castle (noticed on the client within 230 studs of it), `RitualDone`, `UnderworldOpen`, the pillow (inventory), `ChristmasSaved` and `SantaHome` (set by the homecoming, still to be built).
+  - A step counts as done if any later step is. A red dot on the button marks a step reached since the book was last opened.
 
 ### Definition of Done
 

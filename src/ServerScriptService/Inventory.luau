@@ -12,6 +12,7 @@ local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ItemConfig = require(ReplicatedStorage.Modules.ItemConfig)
+local Story = require(script.Parent.Story)
 local InventoryChanged = ReplicatedStorage.Remotes.InventoryChanged
 
 local PICKUP_SOUND_ID = "rbxassetid://138277374585498" -- "pickup"
@@ -139,6 +140,11 @@ local function setupPickup(item: Instance)
 	prompt.Triggered:Connect(function(player)
 		-- Only once, and only by a living player (the prompt already checks distance).
 		if collected or not item.Parent or not isAlive(player) then
+			return
+		end
+		-- Candles and the lighter mean nothing until someone has found the black book.
+		if config.NeedsBook and not workspace:GetAttribute("NightmareStarted") then
+			Story.Notice(player, "It's just an ordinary " .. string.lower(config.DisplayName) .. "... for now.")
 			return
 		end
 		collected = true

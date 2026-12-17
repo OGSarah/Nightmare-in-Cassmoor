@@ -1042,6 +1042,10 @@ end
 
 -- Wake both giants when a player comes close to either of them at home.
 local function checkForIntruders(now: number)
+	-- They sleep through everything until the black book has been found.
+	if not workspace:GetAttribute("NightmareStarted") then
+		return
+	end
 	for _, giant in giants do
 		if giant.state == "Home" and now - giant.homeSince > REWAKE_DELAY then
 			for _, player in Players:GetPlayers() do

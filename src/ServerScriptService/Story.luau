@@ -5,6 +5,10 @@
 --   ("Shake", amount, seconds)         the camera shakes
 --   ("Forget")                         the waters of Lethe: the world blurs and fades
 --   ("Notice", text)                   a small note low on the screen, with a chime
+--   ("Nightmare", finderName)          the opening scene when the black book is found:
+--                                      flickering, a sting, sleigh bells, Evil Santa's
+--                                      laugh, a red flash and the captions
+--   ("OpenBook")                       opens the black book (the quest log)
 -- Pass a player to send to just them, or nil for everyone.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -39,6 +43,14 @@ end
 
 function Story.Forget(player: Player)
 	send(player, "Forget")
+end
+
+function Story.Nightmare(player: Player?, finderName: string)
+	send(player, "Nightmare", finderName)
+end
+
+function Story.OpenBook(player: Player)
+	send(player, "OpenBook")
 end
 
 return Story

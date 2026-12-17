@@ -14,6 +14,10 @@
 --     golden daylight in the Elysian Fields.
 --   * The North Pole (Santa's Village): not creepy at all, a cosy pink-and-gold
 --     winter dusk so the Christmas lights glow, from the edge of its forest in.
+--   * Night: once the black book has been found (workspace attribute
+--     NightmareStarted), the whole town fades over about ten seconds from the
+--     afternoon to a cold, dark blue night, and every place above is blended
+--     from that night instead of from the day.
 -- Moving between places blends smoothly from one look to the next.
 
 local Lighting = game:GetService("Lighting")
@@ -305,10 +309,40 @@ local function apply(look: Palette)
 	colorCorrection.TintColor = look.Tint
 end
 
+-- Night after the black book is found: cold and dark blue, but light enough to
+-- find your way, with the Christmas lights glowing.
+local NIGHT_FADE_SECONDS = 10
+local day: Palette = base
+local night: Palette = {
+	ClockTime = 21.6,
+	Brightness = 1.3,
+	Ambient = rgb(52, 58, 84),
+	OutdoorAmbient = rgb(92, 102, 140),
+	ExposureCompensation = 0.15,
+	AtmosphereDensity = 0.36,
+	AtmosphereColor = rgb(58, 68, 98),
+	AtmosphereDecay = rgb(26, 32, 58),
+	AtmosphereHaze = 1.2,
+	Saturation = -0.15,
+	Contrast = 0.08,
+	Tint = rgb(215, 222, 255),
+}
+local nightAmount = if workspace:GetAttribute("NightmareStarted") then 1 else 0
+if nightAmount > 0 then
+	base = blend(day, forward(night), nightAmount)
+end
+
 local current: Palette = table.clone(base)
 local settled = true
 
 RunService.RenderStepped:Connect(function(dt)
+	local wantNight = if workspace:GetAttribute("NightmareStarted") then 1 else 0
+	if nightAmount ~= wantNight then
+		local step = dt / NIGHT_FADE_SECONDS
+		nightAmount = if wantNight > nightAmount then math.min(nightAmount + step, wantNight) else math.max(nightAmount - step, wantNight)
+		base = blend(day, forward(night), nightAmount)
+	end
+
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 

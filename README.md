@@ -54,6 +54,7 @@ Currently WIP: the whole story can be played from start to finish in the greybox
 What you can play right now (December 2026):
 
 - **Play as Logan or Declan**, alone or with a friend. Play asks how many players: alone you pick either boy; with two, you invite your friend and choose between you who is who (a boy that's taken greys out with the other player's name). Logan wears a grey hooded jacket, a plaid shirt and black jeans; Declan, the shorter one, wears blue glasses, a teal hoodie, grey sweat pants and sneakers. Your boy's name shows over your head, and you stay him when you respawn. A server holds at most 2 players.
+- **The opening scene.** Finding the strange black book in the Main House starts the nightmare for everyone: the screen flickers dark, sleigh bells ring far away, thunder cracks, Evil Santa laughs "Christmas is MINE!" with a red flash, and night falls over Cassmoor. Then the book opens. It's the quest log (the **Book** button or **B**), with its warning on one page and what must be done on the other, ticked off as you go. Until the book is found the candles and the lighter are "just ordinary" and Santa and Rudolph sleep through anything.
 - **The whole story, start to finish.** Collect the black book, 5 candles and the lighter around town, perform the ritual at the stone circle to make the Magic Key, paddle the canoe up the creek to the Gate of the Underworld and unlock it, go down the River Acheron into the underworld and take the pillow from the Elysian Fields, then carry it to Santa's Lair and lead Santa and Rudolph back to the ritual site, where they turn good and jolly and Christmas is saved.
 - **Evil Santa and Rudolph** sleep in their lair in Frostbite Hollow. Get too close and they wake up and chase you; on foot they always catch you, so you need a snowmobile to escape. Carry the pillow and they follow you instead.
 - **A big snowy town to explore**, all decorated for Christmas: the Main House (your home, with a dog and a cat), the pizzeria, the school, the police station, five Town Square shops you can walk into and take things from, three side streets of houses, a farm with cows, a bull and chickens, an old farmhouse, the Log Cabin, the Modern House, a pine forest with animals, a campsite and a tree house, the Town Park with a playground and crayfish, and the Public Works garage with snow plows and snowmobiles.
@@ -65,7 +66,7 @@ What you can play right now (December 2026):
 - **Checkpoints** along the way (Town Square, the Main House, the ritual approach, Frostbite Pass, the Frostbite Hollow archway, the lair path, North Pole Lane, Creek Spring and the Elysian Fields): once you reach one you come back there when Santa and Rudolph catch you, and you keep your items.
 - **A main menu** over a slowly drifting view of Castle Dreadmoor, with Play, Settings (master, music, sound effects and ambience volume), Credits and Quit.
 
-Not in the game yet: the opening scene when the book is found, throwing the lighter, evil spirits, the rest of the evil reindeer, Santa and Rudolph roaming the town, and an ending scene. See [To Do](#to-do).
+Not in the game yet: throwing the lighter, evil spirits, the rest of the evil reindeer, Santa and Rudolph roaming the town, and an ending scene. See [To Do](#to-do).
 
 
 ## Story Premise
@@ -123,7 +124,7 @@ Requirements are prioritised using the **MoSCoW** method: **M**ust have, **S**ho
 | ----- | --------------------------------------------------------------------------- | -------- | ----------- |
 | FR-01 | Main menu (Play, Settings, Credits, Quit)                                   | Must     | 🟡 In Progress |
 | FR-02 | Logan and Declan as playable main characters                                | Must     | 🔲 Backlog  |
-| FR-03 | Opening event: Logan discovers the strange black book (the book can be picked up, but nothing happens yet) | Must     | 🔲 Backlog  |
+| FR-03 | Opening event: Logan discovers the strange black book, which starts the nightmare (opening scene, night, quest log) | Must     | ✅ Done     |
 | FR-04 | Collectible candles placed throughout the map                               | Must     | 🧪 In Testing |
 | FR-05 | Findable lighter (small but clearly visible; must not be frustrating to locate) | Must | 🧪 In Testing |
 | FR-06 | Pillow item used to lure the enemy                                          | Must     | ✅ Done |
@@ -273,7 +274,8 @@ NightmareInCassmoor/
 │   │   ├── Doors.luau        # Opens and closes every door tagged Door (press E), swinging or sliding, with a sound; Doors.SetOpen lets scripts open them
 │   │   ├── Wells.luau        # Winds the well buckets down and up when someone presses Draw Water
 │   │   ├── TownShops.luau    # The Town Square shops: food, drinks and tools you can take (tag ShopItem) and registers, bells, pumps, machines, the punching bags and books (tag ShopAction)
-│   │   ├── Inventory.luau    # Team-shared item pickups and counts
+│   │   ├── Inventory.luau    # Team-shared item pickups and counts (candles and the lighter wait for the black book)
+│   │   ├── OpeningScene.luau # When the black book is found: starts the nightmare (NightmareStarted), plays the opening scene for everyone and opens the book
 │   │   ├── RitualSystem.luau # The ritual at the altar, and the Magic Key it makes
 │   │   ├── LureSystem.luau   # The trail of whoever carries the pillow, for Santa and Rudolph to follow
 │   │   ├── CastleDreadmoor.luau # Castle Dreadmoor's drawbridge (winch and lever), and its hazards: rolling boulders and swinging logs on Boulder Run, the fire-breathing gargoyles and the moat; and the magic wand at Creek Spring that stops them all
@@ -317,8 +319,9 @@ NightmareInCassmoor/
 │   │       ├── NorthPole.client.luau             # The North Pole's toy trains, the workshop conveyor belt and its spinning gears, its Christmas music and its sound effects
 │   │       ├── Playground.client.luau            # Moves the swings, seesaw, rockers and merry-go-round, and slides you down the slide
 │   │       ├── PortalTravel.client.luau          # Walk through a portal to come out of the one it links to
-│   │       ├── RitualAtmosphere.client.luau      # Darkens the sky and colours at the ritual site while the ritual is performed, gives Castle Dreadmoor a stormy gloom, deep in Frostbite Hollow, colours each part of the underworld, and gives the North Pole a rosy dusk
-│   │       ├── Story.client.luau                 # Story captions, flashes, camera shakes, notices ("Checkpoint reached") and the Lethe forgetting effect
+│   │       ├── QuestLog.client.luau              # The black book on screen (Book button, B): its warning and what must be done, ticked off as you go
+│   │       ├── RitualAtmosphere.client.luau      # Turns the town to night once the black book is found, darkens the sky and colours at the ritual site while the ritual is performed, gives Castle Dreadmoor a stormy gloom, deep in Frostbite Hollow, colours each part of the underworld, and gives the North Pole a rosy dusk
+│   │       ├── Story.client.luau                 # The opening scene, story captions, flashes, camera shakes, notices ("Checkpoint reached") and the Lethe forgetting effect
 │   │       ├── Underworld.client.luau            # Cerberus's heads and growls, drifting shades, dark underground water and the cavern drone
 │   │       ├── ThrowController.client.luau       # Placeholder for throwing the lighter (not built yet)
 │   │       ├── TownShops.client.luau             # The book reader for the library's staff picks
@@ -514,7 +517,10 @@ Playtesting is led by the Product Owners, **Logan** and **Declan**.
 - [ ] The magic wand floats and bobs over its pedestal in the gazebo; holding E puts it in your hand, everyone sees the caption, no more boulders roll, the logs settle and hang still, the gargoyles stop breathing fire and the moat doesn't throw you out, but the drawbridge stays up until someone cranks the winch
 - [ ] The ritual still works in the castle courtyard: it only goes dark and purple while the ritual is being performed (back to normal a few seconds after the key forms), and Santa and Rudolph follow the pillow over the drawbridge and through the gate into the stone circle
 - [ ] The map shows Castle Dreadmoor, the Ritual Site inside it and Creek Spring where the old site was, and the map reaches far enough west for the castle; you can't walk off the new west edge
-- [ ] Black book can be found (triggering the story isn't built yet)
+- [ ] Before the black book is found, candles and the lighter say "It's just an ordinary candle... for now." and can't be taken, and Santa and Rudolph don't wake in the lair
+- [ ] Picking up the black book plays the opening scene once for everyone (flicker, sting, sleigh bells, thunder, Evil Santa's laugh, red flash, captions), night falls over about ten seconds, and the book then opens for the finder while the other player gets a notice
+- [ ] The Book button appears under the item list once the book is found; it, **B** or D-pad up opens and closes the book (B on a gamepad or the X closes it); done steps are ticked, the next is in bold, later ones stay hidden, and a red dot shows when a new step has been reached
+- [ ] At night the town is dark blue but you can still find your way, the Christmas lights glow, and the castle, Frostbite Hollow, the underworld and the North Pole still get their own looks
 - [ ] Every item (book, 5 candles, lighter, pillow) can be picked up with **E**, exactly once, and the HUD list updates for everyone
 - [ ] Lighter can be found without excessive difficulty
 - [ ] Ritual completes only when the book, 5 candles and lighter are collected, and the Magic Key appears and can be taken
@@ -615,7 +621,7 @@ Features and jobs still to build, roughly in order of importance. The [Implement
 ### Story and gameplay
 
 - [x] **Logan and Declan** as playable characters, with their outfits and names over their heads (FR-02). A 1- or 2-player game (servers hold 2).
-- [ ] **The opening scene** when the black book is found: lights flicker, a sleigh bell and Evil Santa's laugh, the book's pages on screen as a quest log, and the rest of the game unlocking (FR-03).
+- [x] **The opening scene** when the black book is found: lights flicker, a sleigh bell and Evil Santa's laugh, the book's pages on screen as a quest log, and the rest of the game unlocking (FR-03).
 - [ ] **Throwing the lighter**: aim, throw, hit the target, and pick it up again after a miss (FR-08). `ThrowController` and the `ThrowLighter` remote are placeholders.
 - [ ] **Evil Santa and Rudolph roaming Cassmoor**, not just chasing from the lair: patrol, chase, lured, return (FR-09).
 - [ ] **The rest of the evil reindeer** as enemies (FR-10).
@@ -631,7 +637,7 @@ Features and jobs still to build, roughly in order of importance. The [Implement
 - [x] Make the menu's volume setting work: group sounds into Music, Effects and Ambience and apply the `MasterVolume` setting to all of them.
 - [ ] Menu music, footsteps on snow, wind and distant bells, and warning sounds for enemies (sleigh bells, hooves, spirit whispers).
 - [x] Point the menu camera at a spooky scene, stop your character walking around behind the menu, and check the menu on phones and tablets.
-- [ ] Night-time lighting and colder, darker colours after the book is found.
+- [x] Night-time lighting and colder, darker colours after the book is found.
 - [ ] Swap the greybox buildings for detailed models.
 
 ### Before release
