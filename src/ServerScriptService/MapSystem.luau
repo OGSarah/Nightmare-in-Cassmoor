@@ -100,7 +100,7 @@ local PLACES: { PlaceSpec } = {
 		id = "farmhouse",
 		minor = true,
 		name = "Farmhouse",
-		region = { 727, -712, 803, -630 },
+		region = { 718, -712, 803, -630 },
 		label = { 765, -716 },
 		shapes = {
 			{ kind = "building", from = "Farm.Farmhouse.Shell" },
