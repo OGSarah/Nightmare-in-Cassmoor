@@ -24,7 +24,8 @@
 -- server, so everyone nearby hears the door.
 --
 -- Doors.SetOpen(door, open) opens or closes one from a script (the North Pole
--- elves use it to let themselves in).
+-- elves use it to let themselves in, and the sheepdog at the DOOOM house), and
+-- Doors.IsOpen(door) says whether one is open.
 
 local CollectionService = game:GetService("CollectionService")
 local TweenService = game:GetService("TweenService")
@@ -34,8 +35,9 @@ local Doors = {}
 local TAG = "Door"
 local HEARING_DISTANCE = 60 -- studs; door sounds fade out by this distance
 
--- each working door's open/close function, for Doors.SetOpen
+-- each working door's open/close function, for Doors.SetOpen, and whether it's open
 local controls: { [Model]: (boolean) -> () } = {}
+local openNow: { [Model]: () -> boolean } = {}
 
 type SoundSet = {
 	open: string,
@@ -262,6 +264,9 @@ local function setupDoor(door: Instance)
 		busy = false
 	end
 	controls[door] = setOpen
+	openNow[door] = function()
+		return isOpen
+	end
 
 	prompt.Triggered:Connect(function()
 		if not busy then
@@ -278,6 +283,12 @@ function Doors.SetOpen(door: Model, open: boolean)
 	if setOpen then
 		setOpen(open)
 	end
+end
+
+-- Whether a working door is open (or opening); nil for a Model that isn't one.
+function Doors.IsOpen(door: Model): boolean?
+	local isOpen = openNow[door]
+	return if isOpen then isOpen() else nil
 end
 
 function Doors.Init()
