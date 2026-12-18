@@ -605,7 +605,7 @@ local function watchForPlayers(plow: Plow, now: number)
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-		if root and root:IsA("BasePart") and humanoid and humanoid.Health > 0 then
+		if root and root:IsA("BasePart") and humanoid and humanoid.Health > 0 and not player:GetAttribute("OnSleigh") then
 			local offset = rootCFrame:PointToObjectSpace(root.Position)
 			if math.abs(offset.X) < HIT_HALF_WIDTH and offset.Z > HIT_FRONT and offset.Z < HIT_BACK and offset.Y > -4 and offset.Y < 10 then
 				knockAside(plow, player, root, offset.X)
@@ -618,6 +618,22 @@ local function watchForPlayers(plow: Plow, now: number)
 			end
 		end
 	end
+end
+
+-- Keeps behind the Christmas lights sleigh (SleighRide.luau) when it's ahead in
+-- the same lane, at its pace, instead of driving through the horses.
+local function behindSleigh(plow: Plow, speed: number): number
+	for _, sleigh in CollectionService:GetTagged("SleighRide") do
+		local root = sleigh:IsA("Model") and sleigh.PrimaryPart
+		if root and sleigh:GetAttribute("State") == "Touring" then
+			local offset = plow.root.CFrame:PointToObjectSpace(root.Position)
+			if math.abs(offset.X) < 5 and offset.Z < 0 and offset.Z > -45 and math.abs(offset.Y) < 12 then
+				local sleighSpeed = sleigh:GetAttribute("Speed") or 0
+				return if offset.Z > -28 then 0 else math.min(speed, sleighSpeed)
+			end
+		end
+	end
+	return speed
 end
 
 local function drive(plow: Plow, dt: number, now: number)
@@ -635,6 +651,8 @@ local function drive(plow: Plow, dt: number, now: number)
 			plow.facing = facing.Unit
 		end
 	end
+
+	speed = behindSleigh(plow, speed)
 
 	plow.distance += speed * dt
 	plow.position = pointAt(plow, plow.distance)

@@ -17,6 +17,7 @@
 -- The default R15 animations are played from here (the description's Animate
 -- LocalScript can't run on an NPC).
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local PathfindingService = game:GetService("PathfindingService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -285,8 +286,38 @@ local function think(state: State)
 		return
 	end
 
-	-- riding: wait out of sight, and be back beside them when they get off
+	-- on the Christmas lights sleigh ride (SleighRide.luau): sit beside them, and
+	-- get off with them
 	local seat = leaderHumanoid.SeatPart
+	local sleigh = seat and seat:FindFirstAncestorWhichIsA("Model")
+	if sleigh and CollectionService:HasTag(sleigh, "SleighRide") then
+		if not state.humanoid.SeatPart then
+			for _, name in { "Passenger_Seat_1", "Passenger_Seat_2" } do
+				local other = sleigh:FindFirstChild(name, true)
+				if other and other:IsA("Seat") and not other.Occupant then
+					stop(state)
+					state.model.Parent = folder
+					state.hidden = false
+					standAt(state, other.CFrame)
+					other:Sit(state.humanoid)
+					break
+				end
+			end
+		end
+		return
+	end
+	local mySeat = state.humanoid.SeatPart
+	if mySeat and mySeat:FindFirstAncestorWhichIsA("Model") and CollectionService:HasTag(mySeat:FindFirstAncestorWhichIsA("Model") :: Model, "SleighRide") then
+		local weld = mySeat:FindFirstChild("SeatWeld")
+		if weld then
+			weld:Destroy()
+		end
+		state.humanoid.Sit = false
+		popUp(state)
+		return
+	end
+
+	-- riding: wait out of sight, and be back beside them when they get off
 	local riding = seat ~= nil and seat:IsA("VehicleSeat")
 	if riding ~= state.hidden then
 		state.hidden = riding

@@ -355,6 +355,26 @@ if isMorning then
 	base = morning
 end
 
+-- The Christmas lights sleigh ride (SleighRide.luau): night falls for whoever's
+-- riding (player attribute OnSleigh), clear and dark so the lights stand out,
+-- whatever the time of day, and lifts again when they get off.
+local TOUR_FADE_SECONDS = 4
+local tourNight: Palette = {
+	ClockTime = 22,
+	Brightness = 1.1,
+	Ambient = rgb(44, 50, 78),
+	OutdoorAmbient = rgb(78, 88, 128),
+	ExposureCompensation = 0.25,
+	AtmosphereDensity = 0.3,
+	AtmosphereColor = rgb(50, 60, 92),
+	AtmosphereDecay = rgb(22, 28, 54),
+	AtmosphereHaze = 0.8,
+	Saturation = 0.05,
+	Contrast = 0.1,
+	Tint = rgb(225, 230, 255),
+}
+local tourAmount = if player:GetAttribute("OnSleigh") then 1 else 0
+
 local current: Palette = table.clone(base)
 local settled = true
 local snap = false
@@ -375,7 +395,13 @@ RunService.RenderStepped:Connect(function(dt)
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 
-	local target = base
+	local wantTour = if player:GetAttribute("OnSleigh") then 1 else 0
+	if tourAmount ~= wantTour then
+		local step = dt / TOUR_FADE_SECONDS
+		tourAmount = if wantTour > tourAmount then math.min(tourAmount + step, wantTour) else math.max(tourAmount - step, wantTour)
+	end
+
+	local target = if tourAmount > 0 then blend(base, forward(tourNight), tourAmount) else base
 	if root then
 		local bestZone, bestStrength = nil, 0
 		for _, zone in ZONES do
@@ -385,7 +411,7 @@ RunService.RenderStepped:Connect(function(dt)
 			end
 		end
 		if bestZone then
-			target = blend(base, forward(bestZone.palette), bestStrength)
+			target = blend(target, forward(bestZone.palette), bestStrength)
 		end
 	end
 

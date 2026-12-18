@@ -1531,7 +1531,14 @@ function LairGiants.Init()
 		local now = os.clock()
 		if now >= nextIntruderCheck then
 			nextIntruderCheck = now + 0.25
-			if not saved then
+			if workspace:GetAttribute("SleighTour") then
+				-- nobody is chased while the Christmas lights sleigh ride is out (SleighRide.luau)
+				for _, giant in giants do
+					if giant.state == "Patrolling" or giant.state == "Chasing" then
+						task.spawn(vanishHome, giant)
+					end
+				end
+			elseif not saved then
 				checkForIntruders(now)
 				checkPatrol(now)
 			end

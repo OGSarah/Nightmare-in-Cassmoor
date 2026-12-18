@@ -640,10 +640,24 @@ function ElfGhosts.Init()
 		end
 
 		local heartbeat
+		local hidden = false
 		heartbeat = RunService.Heartbeat:Connect(function(dt)
 			if workspace:GetAttribute("RitualDone") then
 				heartbeat:Disconnect()
 				freeAll()
+				return
+			end
+			-- they keep out of sight while the Christmas lights sleigh ride is out (SleighRide.luau)
+			local touring = workspace:GetAttribute("SleighTour") == true
+			if touring ~= hidden then
+				hidden = touring
+				for _, ghost in ghosts do
+					burst(ghost.position + Vector3.new(0, ghost.feet, 0), false)
+					ghost.target = nil
+					ghost.model.Parent = if touring then nil else folder
+				end
+			end
+			if hidden then
 				return
 			end
 			dt = math.min(dt, 0.1)

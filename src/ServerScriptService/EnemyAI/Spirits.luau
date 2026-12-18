@@ -341,13 +341,23 @@ function Spirits.Init()
 			spawnSpirits()
 		end
 
+		local hidden = false
 		RunService.Heartbeat:Connect(function(dt)
 			dt = math.min(dt, 0.1)
 			local now = os.clock()
 			if #spirits > 0 then
+				local touring = workspace:GetAttribute("SleighTour") == true
 				if workspace:GetAttribute("ChristmasSaved") then
 					banishSpirits()
-				else
+				elseif touring ~= hidden then
+					-- they keep out of sight while the Christmas lights sleigh ride is out (SleighRide.luau)
+					hidden = touring
+					for _, spirit in spirits do
+						sparkles(spirit.position, Color3.fromRGB(190, 220, 255))
+						spirit.target = nil
+						spirit.model.Parent = if touring then nil else folder
+					end
+				elseif not hidden then
 					for _, spirit in spirits do
 						stepSpirit(spirit, now, dt)
 					end

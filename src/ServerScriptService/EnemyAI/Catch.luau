@@ -58,6 +58,7 @@ function Catch.CanCatch(player: Player): boolean
 		and not Catch.JustRespawned(player)
 		and not Catch.OnSnowmobile(player)
 		and not StoryTools.Has(player, "Pillow")
+		and not player:GetAttribute("OnSleigh")
 end
 
 -- Catches the player (byName is shown on their screen: "<byName> caught you!").
