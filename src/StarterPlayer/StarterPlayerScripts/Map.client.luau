@@ -60,6 +60,7 @@ local STYLE: { [string]: { Color3 | number } } = {
 	gorge = { Color3.fromRGB(58, 110, 176), 0, 5 },
 	road = { Color3.fromRGB(78, 82, 92), 0, 6 },
 	gravel = { Color3.fromRGB(160, 150, 135), 0, 6 },
+	trail = { Color3.fromRGB(232, 124, 44), 0.1, 5 }, -- snowmobile trails, under the roads they cross
 	path = { Color3.fromRGB(150, 116, 84), 0, 6 },
 	tunnel = { Color3.fromRGB(96, 96, 106), 0.35, 7 },
 	fence = { Color3.fromRGB(40, 40, 46), 0, 8 },
@@ -72,7 +73,7 @@ type Shape = { k: string, x: number, z: number, w: number, h: number, r: number,
 type Place = { id: string, name: string, region: { number }, maxY: number?, lx: number, lz: number, minor: boolean?, shapes: { Shape } }
 type Piece = Shape & { id: string }
 
-local world = { x1 = -1200, z1 = -1830, x2 = 850, z2 = 5210 }
+local world = { x1 = -1550, z1 = -1830, x2 = 1150, z2 = 5210 }
 local placesById: { [string]: Place } = {}
 local piecesById: { [string]: Piece } = {}
 local foundPlaces: { [string]: boolean } = {}

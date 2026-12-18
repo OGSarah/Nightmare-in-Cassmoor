@@ -2,7 +2,7 @@
 -- fills in as they explore.
 --   * A place (the Main House, the Log Cabin, the Town Park...) only goes on
 --     your map once you've actually been there: walked into its area.
---   * Roads, paths and the creek go on piece by piece as you pass within sight
+--   * Roads, paths, snowmobile trails and the creek go on piece by piece as you pass within sight
 --     of them (SEE_DISTANCE).
 -- The server works out what to draw from the map itself (the client can't: with
 -- streaming it only has the parts near the player), sends it to each client
@@ -21,10 +21,11 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CreekLines = require(ReplicatedStorage.Modules.CreekLines)
+local SnowmobileTrails = require(script.Parent.SnowmobileTrails)
 
 local MapSystem = {}
 
-local WORLD = { x1 = -1200, z1 = -1830, x2 = 850, z2 = 5210 }
+local WORLD = { x1 = -1550, z1 = -1830, x2 = 1150, z2 = 5210 }
 local CHECK_EVERY = 0.4
 local SEE_DISTANCE = 80 -- roads, paths and the creek this close go on your map
 local PIECE_LENGTH = 60 -- long roads and the creek are split into pieces this long
@@ -528,6 +529,22 @@ local PLACES: { PlaceSpec } = {
 		},
 	},
 	{
+		id = "snowmobile_trailhead",
+		minor = true,
+		name = "Snowmobile Trailhead",
+		region = { 640, -125, 700, -70 },
+		label = { 668, -78 },
+		shapes = { { kind = "building", from = "Snowmobile_Trails.Signs.Trailhead_Kiosk" } },
+	},
+	{
+		id = "summit_overlook",
+		minor = true,
+		name = "Summit Overlook",
+		region = { 660, 1000, 720, 1060 },
+		label = { 690, 1022 },
+		shapes = {},
+	},
+	{
 		id = "town_park",
 		name = "Town Park",
 		region = { 408, 415, 825, 952 },
@@ -684,6 +701,8 @@ local PIECE_SOURCES: { { any } } = {
 	{ "West_Hills.Yards", { "Gravel" }, "gravel" },
 }
 local CREEK_WIDTH = 14
+local TRAIL_WIDTH = 9
+local TRAIL_STEP = 4 -- trail points (8 studs apart) per straight strip on the map
 local GORGE_WIDTH = 18
 
 type Shape = { k: string, x: number, z: number, w: number, h: number, r: number, round: boolean? }
@@ -888,6 +907,21 @@ local function buildMap()
 				local ax, az = math.cos(math.rad(along)) * length / 2, math.sin(math.rad(along)) * length / 2
 				addStrip(source[3], x - ax, z - az, x + ax, z + az, width)
 			end
+		end
+	end
+
+	for _, trail in SnowmobileTrails.trails do
+		local points = trail.points
+		local i = 1
+		while i < #points do
+			local j = math.min(i + TRAIL_STEP, #points)
+			local a, b = points[i], points[j]
+			addStrip("trail", a[1], a[3], b[1], b[3], TRAIL_WIDTH)
+			i = j
+		end
+		if trail.closed then
+			local a, b = points[#points], points[1]
+			addStrip("trail", a[1], a[3], b[1], b[3], TRAIL_WIDTH)
 		end
 	end
 
