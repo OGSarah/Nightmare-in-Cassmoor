@@ -394,12 +394,25 @@ local PLACES: { PlaceSpec } = {
 		id = "frostbite_pass",
 		name = "Frostbite Pass",
 		region = { -250, 1440, 250, 2016 },
-		label = { -150, 1740 },
+		label = { 40, 1560 },
 		shapes = {
 			{ kind = "mountains", rect = { -250, 1440, 250, 2016 } },
 			-- the brick wall across town in front of it, open where the pass road goes through
 			{ kind = "building", line = { -248, 1435, -69.7, 1435, 4 } },
 			{ kind = "building", line = { -25.7, 1435, 248, 1435, 4 } },
+		},
+	},
+	{
+		id = "frostbite_cabin",
+		minor = true,
+		name = "Cabin in the Pines",
+		region = { -190, 1688, -90, 1835 },
+		label = { -140, 1690 },
+		shapes = {
+			{ kind = "forest", circle = { -140, 1748, 92 } },
+			{ kind = "clearing", rect = { -186, 1694, -94, 1806 } },
+			{ kind = "path", line = { -134, 1792, -122, 1834, 8 } },
+			{ kind = "building", from = "Frostbite_Cabin.Cabin" },
 		},
 	},
 	{
