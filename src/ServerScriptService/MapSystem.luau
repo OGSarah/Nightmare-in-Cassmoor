@@ -82,7 +82,7 @@ local PLACES: { PlaceSpec } = {
 	{
 		id = "fox_hollow_road",
 		name = "Fox Hollow Road",
-		region = { -1100, -190, -640, 830 },
+		region = { -1160, -190, -640, 830 },
 		label = { -870, 300 },
 		shapes = {
 			{ kind = "building", from = "West_Hills.Homes.Home_Singlewide" },
@@ -94,7 +94,7 @@ local PLACES: { PlaceSpec } = {
 	{
 		id = "fox_hollow_farm",
 		name = "Fox Hollow Farm",
-		region = { -820, 70, -690, 170 },
+		region = { -820, -5, -690, 170 },
 		label = { -760, 170 },
 		minor = true,
 		shapes = {
@@ -141,7 +141,7 @@ local PLACES: { PlaceSpec } = {
 	{
 		id = "sugarbush_lane",
 		name = "Sugarbush Lane",
-		region = { -1060, -350, -880, -170 },
+		region = { -1110, -350, -790, -170 },
 		label = { -955, -330 },
 		minor = true,
 		shapes = {
@@ -154,7 +154,7 @@ local PLACES: { PlaceSpec } = {
 	{
 		id = "birch_court",
 		name = "Birch Court",
-		region = { -1055, 495, -880, 685 },
+		region = { -1110, 440, -880, 705 },
 		label = { -960, 690 },
 		minor = true,
 		shapes = {
@@ -167,7 +167,7 @@ local PLACES: { PlaceSpec } = {
 	{
 		id = "tamarack_court",
 		name = "Tamarack Court",
-		region = { -920, 840, -700, 1000 },
+		region = { -935, 755, -660, 1020 },
 		label = { -805, 1005 },
 		minor = true,
 		shapes = {
