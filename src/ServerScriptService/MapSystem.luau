@@ -24,7 +24,7 @@ local CreekLines = require(ReplicatedStorage.Modules.CreekLines)
 
 local MapSystem = {}
 
-local WORLD = { x1 = -1050, z1 = -1830, x2 = 850, z2 = 5210 }
+local WORLD = { x1 = -1200, z1 = -1830, x2 = 850, z2 = 5210 }
 local CHECK_EVERY = 0.4
 local SEE_DISTANCE = 80 -- roads, paths and the creek this close go on your map
 local PIECE_LENGTH = 60 -- long roads and the creek are split into pieces this long
@@ -77,6 +77,13 @@ local PLACES: { PlaceSpec } = {
 			{ kind = "lot", from = "Houses.NY_Pizzeria.Patio" },
 			{ kind = "building", from = "Houses.NY_Pizzeria.Shell" },
 		},
+	},
+	{
+		id = "hemlock_road",
+		name = "Hemlock Road",
+		region = { -680, -580, -480, 1095 },
+		label = { -665, 250 },
+		shapes = {},
 	},
 	{
 		id = "cow_pasture",
@@ -572,6 +579,7 @@ local PIECE_SOURCES: { { any } } = {
 	{ "Roads.North_Pole_Lane", { "Lane" }, "road" },
 	{ "North_Pole.Candy_Cane_Path", { "Path" }, "path" },
 	{ "North_Pole.Village_Grounds", { "Boulevard", "Workshop_Walk", "Barn_Walk" }, "path" },
+	{ "Roads.Hemlock_Road.Surface", { "Asphalt" }, "road" },
 }
 local CREEK_WIDTH = 14
 local GORGE_WIDTH = 18

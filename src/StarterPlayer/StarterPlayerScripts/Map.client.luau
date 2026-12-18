@@ -1,9 +1,11 @@
 -- Map: a live map of Cassmoor that fills in as you explore (see MapSystem).
 --   * A minimap in the top-right corner, north up, with you as a red arrow in
---     the middle and the name of the place you're in underneath.
+--     the middle, N/E/S/W round its edge and the name of the place you're in
+--     underneath.
 --   * Press M (View/Select on a gamepad, or tap the minimap) for the full map:
 --     drag to move it, scroll or use + and - to zoom, and the target button to
---     follow yourself again. B or X closes it.
+--     follow yourself again. B or X closes it. A compass rose sits in its
+--     bottom-right corner.
 -- Only the places you've been to are drawn, with the roads, paths and creek
 -- you've seen on the way. A new place pops up as "Discovered: ...".
 -- Both maps share one canvas (moved between them), laid out in world studs:
@@ -70,7 +72,7 @@ type Shape = { k: string, x: number, z: number, w: number, h: number, r: number,
 type Place = { id: string, name: string, region: { number }, maxY: number?, lx: number, lz: number, minor: boolean?, shapes: { Shape } }
 type Piece = Shape & { id: string }
 
-local world = { x1 = -1050, z1 = -1830, x2 = 850, z2 = 5210 }
+local world = { x1 = -1200, z1 = -1830, x2 = 850, z2 = 5210 }
 local placesById: { [string]: Place } = {}
 local piecesById: { [string]: Piece } = {}
 local foundPlaces: { [string]: boolean } = {}
@@ -160,12 +162,15 @@ corner(minimap, UDim.new(0, 10))
 stroke(minimap, CARD_STROKE, 2)
 minimap.Parent = gui
 
-local north = label(minimap, "North", "N", BOLD, 14, CREAM)
-north.AnchorPoint = Vector2.new(0.5, 0)
-north.Position = UDim2.new(0.5, 0, 0, 3)
-north.Size = UDim2.fromOffset(20, 16)
-north.TextStrokeTransparency = 0.3
-north.ZIndex = 50
+-- the four compass points round the minimap's edge (north is always up)
+for _, point in { { "N", 0.5, 0, Color3.fromRGB(235, 92, 84) }, { "E", 1, 0.5, CREAM }, { "S", 0.5, 1, CREAM }, { "W", 0, 0.5, CREAM } } do
+	local letter = label(minimap, "Compass_" .. point[1], point[1], BOLD, if point[1] == "N" then 14 else 12, point[4])
+	letter.AnchorPoint = Vector2.new(point[2], point[3])
+	letter.Position = UDim2.new(point[2], (0.5 - point[2]) * 8, point[3], (0.5 - point[3]) * 6)
+	letter.Size = UDim2.fromOffset(16, 16)
+	letter.TextStrokeTransparency = 0.3
+	letter.ZIndex = 50
+end
 
 local minimapButton = Instance.new("TextButton")
 minimapButton.Name = "OpenMap"
@@ -234,6 +239,81 @@ local closeButton = button(full, "Close", "X", UDim2.new(1, -14, 0, 12))
 local zoomInButton = button(full, "ZoomIn", "+", UDim2.new(1, -14, 0, 70))
 local zoomOutButton = button(full, "ZoomOut", "-", UDim2.new(1, -14, 0, 118))
 local followButton = button(full, "Follow", "◎", UDim2.new(1, -14, 0, 166))
+
+-- A compass rose in the corner of the full map: a red needle pointing north,
+-- a ring of ticks and N, E, S and W round it.
+local COMPASS_SIZE = 96
+local compass = Instance.new("Frame")
+compass.Name = "Compass"
+compass.AnchorPoint = Vector2.new(1, 1)
+compass.Position = UDim2.new(1, -12, 1, -12)
+compass.Size = UDim2.fromOffset(COMPASS_SIZE, COMPASS_SIZE)
+compass.BackgroundColor3 = CARD
+compass.BackgroundTransparency = 0.15
+compass.ZIndex = 70
+corner(compass, UDim.new(0.5, 0))
+stroke(compass, CARD_STROKE, 2)
+compass.Parent = view
+
+local face = Instance.new("Frame")
+face.Name = "Face"
+face.AnchorPoint = Vector2.new(0.5, 0.5)
+face.Position = UDim2.fromScale(0.5, 0.5)
+face.Size = UDim2.fromScale(0.62, 0.62)
+face.BackgroundTransparency = 1
+face.ZIndex = 71
+corner(face, UDim.new(0.5, 0))
+stroke(face, Color3.fromRGB(96, 104, 120), 1)
+face.Parent = compass
+
+-- ticks every 45 degrees, long ones on the four main points
+for i = 0, 7 do
+	local main = i % 2 == 0
+	local tick = Instance.new("Frame")
+	tick.Name = "Tick"
+	tick.AnchorPoint = Vector2.new(0.5, 0.5)
+	local angle = math.rad(i * 45)
+	local radius = COMPASS_SIZE * 0.31
+	tick.Position = UDim2.new(0.5, math.sin(angle) * radius, 0.5, -math.cos(angle) * radius)
+	tick.Size = UDim2.fromOffset(2, if main then 9 else 5)
+	tick.Rotation = i * 45
+	tick.BackgroundColor3 = if main then CREAM else Color3.fromRGB(130, 138, 150)
+	tick.BorderSizePixel = 0
+	tick.ZIndex = 72
+	tick.Parent = compass
+end
+
+for _, point in { { "N", 0, Color3.fromRGB(235, 92, 84) }, { "E", 90, CREAM }, { "S", 180, CREAM }, { "W", 270, CREAM } } do
+	local angle = math.rad(point[2])
+	local radius = COMPASS_SIZE * 0.42
+	local letter = label(compass, "Point_" .. point[1], point[1], BOLD, if point[1] == "N" then 15 else 12, point[3])
+	letter.AnchorPoint = Vector2.new(0.5, 0.5)
+	letter.Position = UDim2.new(0.5, math.sin(angle) * radius, 0.5, -math.cos(angle) * radius)
+	letter.Size = UDim2.fromOffset(16, 16)
+	letter.ZIndex = 73
+end
+
+-- the needle: red to the north, cream to the south, with a pin in the middle
+local needleNorth = label(compass, "Needle_North", "▲", BOLD, 26, Color3.fromRGB(214, 48, 48))
+needleNorth.AnchorPoint = Vector2.new(0.5, 1)
+needleNorth.Position = UDim2.new(0.5, 0, 0.5, 2)
+needleNorth.Size = UDim2.fromOffset(16, 26)
+needleNorth.ZIndex = 74
+local needleSouth = label(compass, "Needle_South", "▼", BOLD, 26, CREAM)
+needleSouth.AnchorPoint = Vector2.new(0.5, 0)
+needleSouth.Position = UDim2.new(0.5, 0, 0.5, -2)
+needleSouth.Size = UDim2.fromOffset(16, 26)
+needleSouth.ZIndex = 74
+local pin = Instance.new("Frame")
+pin.Name = "Pin"
+pin.AnchorPoint = Vector2.new(0.5, 0.5)
+pin.Position = UDim2.fromScale(0.5, 0.5)
+pin.Size = UDim2.fromOffset(7, 7)
+pin.BackgroundColor3 = Color3.fromRGB(60, 64, 76)
+pin.ZIndex = 75
+corner(pin, UDim.new(0.5, 0))
+stroke(pin, CREAM, 1)
+pin.Parent = compass
 
 local toast = label(gui, "Discovered", "", TITLE_FONT, 30, CREAM)
 toast.AnchorPoint = Vector2.new(0.5, 0)
