@@ -18,8 +18,8 @@
 --   * The toy trains clack round their track and blow their whistle now and
 --     then; the conveyor belt hums, the toy machines clank and ding, the
 --     elves' workbenches hammer, the reindeer snort and Santa's sleigh
---     jingles. Each sound comes from where it is, so you hear it as you get
---     near.
+--     jingles (once he's flown home in it). Each sound comes from where it
+--     is, so you hear it as you get near.
 -- (The fireplace in Santa's House crackles through its FireCrackle tag, in HomeLife.)
 -- Uses the Audio API (AudioPlayer -> Wire -> AudioEmitter / AudioDeviceOutput).
 
@@ -434,8 +434,12 @@ task.spawn(function()
 	addAmbient("Reindeer_Snort", reindeer, SOUNDS.snorts, 0.45, 45, NumberRange.new(3, 8), NumberRange.new(1.3, 1.6))
 	addAmbient("Reindeer_Bells", reindeer, { SOUNDS.sleighBells }, 0.2, 45, NumberRange.new(9, 18), NumberRange.new(1, 1.15))
 
-	local sleigh = village:WaitForChild("Santas_Sleigh")
-	if sleigh:IsA("Model") then
+	-- Santa's sleigh is away until he flies home in it at the end
+	while not workspace:GetAttribute("SantaHome") do
+		workspace:GetAttributeChangedSignal("SantaHome"):Wait()
+	end
+	local sleigh = village:WaitForChild("Santas_Sleigh", math.huge)
+	if sleigh and sleigh:IsA("Model") then
 		addAmbient("Sleigh_Bells", { sleigh:GetPivot().Position }, { SOUNDS.sleighBells }, 0.45, 70, NumberRange.new(8, 16))
 	end
 end)

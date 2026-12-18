@@ -4,8 +4,9 @@
 --   1. Santa and Rudolph, good and jolly again, stay dancing in the stone circle
 --      for LINGER seconds, then spin up into the sky in a whirl of sparkles
 --      (LairGiants.Depart).
---   2. Santa arrives home at the North Pole (NorthPole.SantaComesHome): Mrs.
---      Claus welcomes him on the porch, Rudolph appears in his stall, Santa sits
+--   2. Santa flies home to the North Pole in his sleigh, Rudolph pulling it
+--      (NorthPole.SantaComesHome): Mrs. Claus welcomes him on the porch,
+--      Rudolph appears in his stall, Santa sits
 --      in his armchair by the fire, and SantaHome is set.
 --   3. Talking to Santa there starts Christmas morning for everyone
 --      (ChristmasMorning): the screen fades to white and everyone wakes up by
@@ -24,7 +25,7 @@ local Story = require(ServerScriptService.Story)
 local Homecoming = {}
 
 local LINGER = 20 -- seconds the jolly giants stay at the stone circle
-local FLIGHT = 7 -- seconds between them leaving and Santa landing at the North Pole
+local FLIGHT = 7 -- seconds between them leaving and Santa's sleigh appearing over the North Pole
 local WHITE_IN = 2.6 -- seconds until the screen is white (matches Story.client)
 local GOLD = Color3.fromRGB(255, 225, 120)
 

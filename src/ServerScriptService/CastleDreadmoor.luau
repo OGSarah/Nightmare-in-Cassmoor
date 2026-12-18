@@ -23,6 +23,11 @@
 -- boulders crumble and stop, the logs swing to a stop, the gargoyles go dark
 -- and the alligators fall asleep, so the moat lets you swim. The drawbridge isn't magic, so it still has to be
 -- cranked down at the winch. Workspace attribute CastleSpellBroken.
+--   * The keep: its door (Keep.Keep_Door, tagged Door, run by Doors) opens
+--     onto the hall where the book's secrets are kept. Parts tagged
+--     "KeepSecret" there (the great black book on the lectern, the tapestry
+--     and four glass display cases) get a "Read" prompt; reading one shows its
+--     Text attribute to you, under its Label, with a whisper and a page turn.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -72,6 +77,11 @@ local SLAM = "rbxassetid://9114129501" -- "Door Bang Rattle 7 (SFX)"
 local FIRE = "rbxassetid://9114429860" -- "Fire Burst 9 (SFX)"
 local THUD = "rbxassetid://9125879362"
 local SPELL = "rbxassetid://9119466852" -- "Spirit Pass Bys Fast Overlapping Whooshes 2 (SFX)"
+local PAGE = "rbxassetid://9118835414" -- a page turning
+local WHISPER = "rbxassetid://9125440141" -- a ghostly whisper
+
+local SECRET_TAG = "KeepSecret"
+local SECRET_COLOR = Color3.fromRGB(205, 170, 255)
 
 local castle: Model?
 local lastHazard: { [Player]: number } = {}
@@ -571,6 +581,42 @@ end
 
 ---------------------------------------------------------------------------
 
+---------------------------------------------------------------------------
+-- The keep: where the book's secrets are kept
+---------------------------------------------------------------------------
+
+local function setUpSecret(part: Instance)
+	if not part:IsA("BasePart") or part:FindFirstChild("Read_Prompt") then
+		return
+	end
+	local label = part:GetAttribute("Label") or "Secret"
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "Read_Prompt"
+	prompt.ActionText = "Read"
+	prompt.ObjectText = label
+	prompt.KeyboardKeyCode = Enum.KeyCode.E
+	prompt.HoldDuration = 0
+	prompt.MaxActivationDistance = 8
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = part
+	prompt.Triggered:Connect(function(player)
+		local text = part:GetAttribute("Text")
+		if typeof(text) ~= "string" then
+			return
+		end
+		playSound(part, PAGE, 0.8, 1, 30)
+		playSound(part, WHISPER, 0.35, 0.8, 30)
+		Story.Caption(player, label .. "\n" .. text, 7, SECRET_COLOR)
+	end)
+end
+
+local function setUpSecrets()
+	for _, part in CollectionService:GetTagged(SECRET_TAG) do
+		setUpSecret(part)
+	end
+	CollectionService:GetInstanceAddedSignal(SECRET_TAG):Connect(setUpSecret)
+end
+
 function CastleDreadmoor.Init()
 	castle = workspace:WaitForChild("Cassmoor"):WaitForChild("Greybox"):WaitForChild("Castle_Dreadmoor", 30) :: Model?
 	if not castle then
@@ -585,6 +631,7 @@ function CastleDreadmoor.Init()
 	setUpPendulums()
 	setUpGargoyles()
 	setUpWand()
+	setUpSecrets()
 	MoatGators.Init()
 	if workspace:GetAttribute("CastleSpellBroken") then
 		breakSpell(nil)

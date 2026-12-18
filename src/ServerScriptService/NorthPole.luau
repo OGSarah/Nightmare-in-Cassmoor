@@ -15,12 +15,17 @@
 --
 -- Santa comes home (NorthPole.SantaComesHome, called by Homecoming once the
 -- giants have left the stone circle): Good Santa (ServerStorage.
--- Good_Santa_Template, an R15 rig built in Studio from Mrs. Claus's) appears
--- with sleigh bells and sparkles just inside the gate and walks up to the
--- house. Mrs. Claus stops what she's doing and hurries out onto the porch to
--- meet him, they talk, Rudolph appears in his empty stall in the Reindeer Barn
--- (a copy of Blitzen with a glowing red nose, and the "Gone missing" sign on
--- his stall says "Welcome home"), and SantaHome is set. Then
+-- Good_Santa_Template, an R15 rig built in Studio from Mrs. Claus's) flies
+-- home in his sleigh. Santas_Sleigh is away (in ServerStorage) until then. It
+-- swoops in from the east over the village with sleigh bells ringing and a
+-- trail of sparkles, Rudolph in front with his nose glowing, turns over the
+-- snow north of the house and lands in its place at the end of the runway.
+-- Santa climbs out and walks up to the house. Mrs. Claus hears the bells,
+-- stops what she's doing and hurries out onto the porch to meet him, they
+-- talk, Rudolph trots off in a puff of sparkles and appears in his empty stall
+-- in the Reindeer Barn (a copy of Blitzen with a glowing red nose, and the
+-- "Gone missing" sign on his stall says "Welcome home"), and SantaHome is set.
+-- (If the sleigh is missing, Santa appears at the gate and walks in.) Then
 -- Santa goes in and sits in his armchair by the fire, and Mrs. Claus carries on
 -- with her day. Press E (Talk) near Santa: the first time, he thanks you and
 -- sends you home to bed, and Homecoming starts Christmas morning.
@@ -42,6 +47,7 @@
 local CollectionService = game:GetService("CollectionService")
 local PathfindingService = game:GetService("PathfindingService")
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local CharacterSelect = require(script.Parent.CharacterSelect)
@@ -934,20 +940,18 @@ local function jingle(position: Vector3)
 	task.delay(12, part.Destroy, part)
 end
 
--- Rudolph appears in his stall in the Reindeer Barn: a copy of Blitzen with a
--- glowing red nose.
-local function rudolphHome()
+local function reindeerHerd(): (Instance?, Model?)
 	local northPole = house() and (house() :: Instance).Parent
 	local barn = northPole and northPole:FindFirstChild("Reindeer_Barn")
 	local herd = barn and barn:FindFirstChild("Reindeer")
 	local blitzen = herd and herd:FindFirstChild("Blitzen")
-	if not (herd and blitzen and blitzen:IsA("Model")) or herd:FindFirstChild("Rudolph") then
-		return
-	end
+	return herd, if blitzen and blitzen:IsA("Model") then blitzen else nil
+end
+
+-- A copy of Blitzen with Rudolph's glowing red nose (not parented).
+local function makeRudolph(blitzen: Model): Model
 	local rudolph = blitzen:Clone()
 	rudolph.Name = "Rudolph"
-	local pivot = blitzen:GetPivot()
-	rudolph:PivotTo(pivot + Vector3.new(RUDOLPH_STALL_X - pivot.Position.X, 0, 0))
 	local nose = rudolph:FindFirstChild("Nose")
 	if nose and nose:IsA("BasePart") then
 		nose.Color = Color3.fromRGB(255, 30, 30)
@@ -959,9 +963,339 @@ local function rudolphHome()
 		glow.Brightness = 2.5
 		glow.Parent = nose
 	end
+	return rudolph
+end
+
+---------------------------------------------------------------------------
+-- Santa's sleigh
+---------------------------------------------------------------------------
+
+local SLEIGH_FLIGHT = 16 -- seconds from appearing in the sky to stopping in its place
+local SLEIGH_FORWARD = Vector3.xAxis -- the sleigh faces east, down the runway
+-- The flight, as offsets from where the sleigh rests (x east, y up, z south):
+-- in high from the east over the village, a turn over the snow north of the
+-- house, clear of the barn, and down onto its spot.
+local SLEIGH_PATH = {
+	Vector3.new(380, 170, 90),
+	Vector3.new(210, 100, 50),
+	Vector3.new(80, 50, 32),
+	Vector3.new(12, 30, 30),
+	Vector3.new(-22, 19, 15),
+	Vector3.new(-20, 6, -1),
+	Vector3.new(-9, 0.5, 0),
+	Vector3.new(0, 0, 0),
+}
+local SAMPLES = 400
+local SLEIGH_STEP_OUT = Vector3.new(628, 2, -1341) -- beside the sleigh, on the house side
+local GOLD_SPARKLES = ColorSequence.new(Color3.fromRGB(255, 225, 120), Color3.fromRGB(255, 250, 220))
+
+type SavedPart = { part: BasePart, cframe: CFrame, anchored: boolean, collide: boolean, touch: boolean, massless: boolean }
+
+local sleigh: Model? = nil
+local sleighHome: Instance? = nil
+local sleighRest: CFrame? = nil
+local harnessedRudolph: Model? = nil
+
+-- Santa's away, so his sleigh is too: it waits in ServerStorage until he flies home.
+local function stowSleigh()
+	local h = house()
+	local model = h and h.Parent and h.Parent:FindFirstChild("Santas_Sleigh")
+	if not (model and model:IsA("Model")) then
+		return
+	end
+	sleigh = model
+	sleighHome = model.Parent
+	sleighRest = model:GetPivot()
+	model.Parent = ServerStorage
+end
+
+local function catmullRom(p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, t: number): Vector3
+	local t2, t3 = t * t, t * t * t
+	return 0.5 * ((2 * p1) + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (3 * p1 - p0 - 3 * p2 + p3) * t3)
+end
+
+-- Points along the flight, spaced evenly by distance, in world space.
+local function flightPoints(rest: Vector3): { Vector3 }
+	local raw = {}
+	local n = #SLEIGH_PATH
+	for i = 1, n - 1 do
+		local p0 = SLEIGH_PATH[math.max(i - 1, 1)]
+		local p1, p2 = SLEIGH_PATH[i], SLEIGH_PATH[i + 1]
+		local p3 = SLEIGH_PATH[math.min(i + 2, n)]
+		for step = 0, 39 do
+			table.insert(raw, rest + catmullRom(p0, p1, p2, p3, step / 40))
+		end
+	end
+	table.insert(raw, rest + SLEIGH_PATH[n])
+	local lengths = { 0 }
+	for i = 2, #raw do
+		lengths[i] = lengths[i - 1] + (raw[i] - raw[i - 1]).Magnitude
+	end
+	local total = lengths[#raw]
+	local points = {}
+	local j = 1
+	for k = 0, SAMPLES do
+		local want = total * k / SAMPLES
+		while j < #raw - 1 and lengths[j + 1] < want do
+			j += 1
+		end
+		local span = lengths[j + 1] - lengths[j]
+		local alpha = if span > 0 then (want - lengths[j]) / span else 0
+		table.insert(points, raw[j]:Lerp(raw[j + 1], math.clamp(alpha, 0, 1)))
+	end
+	return points
+end
+
+-- The sleigh's base frame (looking where it's going) at sample `k`, banking into turns.
+local function flightFrame(points: { Vector3 }, k: number): CFrame
+	local i = math.clamp(math.floor(k), 1, #points)
+	local nextIndex = math.min(i + 3, #points)
+	local prevIndex = math.max(i - 3, 1)
+	local position = points[i]:Lerp(points[math.min(i + 1, #points)], k - math.floor(k))
+	local ahead = points[nextIndex] - points[prevIndex]
+	local direction = Vector3.new(ahead.X, ahead.Y * 0.5, ahead.Z)
+	if direction.Magnitude < 1e-3 or i >= #points - 4 then
+		direction = SLEIGH_FORWARD
+	end
+	-- bank: how fast the heading is turning
+	local later = points[math.min(i + 12, #points)] - points[i]
+	local roll = 0
+	if later.Magnitude > 1 and ahead.Magnitude > 1e-3 then
+		local a = math.atan2(ahead.X, ahead.Z)
+		local b = math.atan2(later.X, later.Z)
+		local turn = (b - a + math.pi) % (2 * math.pi) - math.pi
+		roll = math.clamp(turn * 0.8, -0.35, 0.35)
+	end
+	return CFrame.lookAt(position, position + direction.Unit) * CFrame.Angles(0, 0, roll)
+end
+
+local function trail(parent: BasePart): (ParticleEmitter, AudioPlayer)
+	local sparkles = Instance.new("ParticleEmitter")
+	sparkles.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	sparkles.Color = GOLD_SPARKLES
+	sparkles.LightEmission = 1
+	sparkles.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(1, 0) })
+	sparkles.Lifetime = NumberRange.new(1.2, 2.2)
+	sparkles.Speed = NumberRange.new(0.5, 2)
+	sparkles.SpreadAngle = Vector2.new(180, 180)
+	sparkles.Rate = 70
+	sparkles.Parent = parent
+
+	local emitter = Instance.new("AudioEmitter")
+	emitter:SetDistanceAttenuation({ [0] = 1, [80] = 0.5, [300] = 0 })
+	emitter.Parent = parent
+	local bells = Instance.new("AudioPlayer")
+	bells.Asset = SLEIGH_BELLS
+	bells.Volume = 1.3
+	bells.Looping = true
+	bells.Parent = parent
+	local wire = Instance.new("Wire")
+	wire.SourceInstance = bells
+	wire.TargetInstance = emitter
+	wire.Parent = bells
+	bells:Play()
+	return sparkles, bells
+end
+
+-- Flies the sleigh home with Santa in it and Rudolph in front. `onOverhead` runs
+-- when it's about halfway. Yields until it has stopped in its place; returns
+-- false (doing nothing) if the sleigh isn't there.
+local function flySleighHome(npc: Npc, onOverhead: () -> ()): boolean
+	local model, home, rest = sleigh, sleighHome, sleighRest
+	if not (model and home and rest) then
+		return false
+	end
+	local restFrame = CFrame.lookAt(rest.Position, rest.Position + SLEIGH_FORWARD)
+	local sleighOffset = restFrame:ToObjectSpace(rest)
+
+	-- how every part sits at rest, to put it back exactly afterwards
+	local saved: { SavedPart } = {}
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			table.insert(saved, {
+				part = part,
+				cframe = part.CFrame,
+				anchored = part.Anchored,
+				collide = part.CanCollide,
+				touch = part.CanTouch,
+				massless = part.Massless,
+			})
+		end
+	end
+	local prompts = {}
+	for _, prompt in model:GetDescendants() do
+		if prompt:IsA("ProximityPrompt") and prompt.Enabled then
+			prompt.Enabled = false
+			table.insert(prompts, prompt)
+		end
+	end
+
+	-- the root everything is welded to, so only it has to move
+	local root = Instance.new("Part")
+	root.Name = "Sleigh_Root"
+	root.Size = Vector3.new(1, 1, 1)
+	root.Transparency = 1
+	root.Anchored = true
+	root.CanCollide = false
+	root.CanQuery = false
+	root.CanTouch = false
+	root.CFrame = restFrame
+	root.Parent = model
+
+	-- Rudolph in harness, in front of the sleigh, nose glowing
+	local _, blitzen = reindeerHerd()
+	local _, size = model:GetBoundingBox()
+	if blitzen then
+		local rudolph = makeRudolph(blitzen)
+		rudolph.Name = "Rudolph_Harnessed"
+		local pivot = rudolph:GetPivot()
+		local nose = rudolph:FindFirstChild("Nose")
+		local toNose = if nose and nose:IsA("BasePart") then (nose.Position - pivot.Position) * Vector3.new(1, 0, 1) else Vector3.zero
+		local noseLocal = if toNose.Magnitude > 0.1 then pivot:VectorToObjectSpace(toNose).Unit else Vector3.new(0, 0, -1)
+		local facing = CFrame.lookAt(Vector3.zero, noseLocal):Inverse()
+		rudolph:PivotTo(CFrame.lookAt(rest.Position, rest.Position + SLEIGH_FORWARD) * facing)
+		local box, deerSize = rudolph:GetBoundingBox()
+		local length = math.max(deerSize.X, deerSize.Z)
+		local sleighBottom = rest.Position.Y - size.Y / 2
+		local wantCenter = rest.Position + SLEIGH_FORWARD * (size.X / 2 + 1 + length / 2)
+		local shift = Vector3.new(wantCenter.X - box.Position.X, sleighBottom + deerSize.Y / 2 - box.Position.Y, wantCenter.Z - box.Position.Z)
+		rudolph:PivotTo(rudolph:GetPivot() + shift)
+		rudolph.Parent = model
+		harnessedRudolph = rudolph
+	end
+
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") and part ~= root then
+			local weld = Instance.new("WeldConstraint")
+			weld.Name = "Flight_Weld"
+			weld.Part0 = root
+			weld.Part1 = part
+			weld.Parent = part
+			part.Anchored = false
+			part.CanCollide = false
+			part.CanTouch = false
+			part.Massless = true
+		end
+	end
+
+	-- into the world and off to the start of the flight in the same step, so
+	-- nobody sees it at rest (welds only carry parts along in the Workspace)
+	local points = flightPoints(restFrame.Position)
+	model.Parent = home
+	root.CFrame = flightFrame(points, 1)
+
+	-- Santa in the driver's seat
+	local seats = {}
+	for _, seat in model:GetDescendants() do
+		if seat:IsA("Seat") then
+			table.insert(seats, seat)
+		end
+	end
+	table.sort(seats, function(a, b)
+		return a.Position.Z < b.Position.Z
+	end)
+	local seat = seats[1]
+	if seat then
+		npc.model:PivotTo(seat.CFrame * CFrame.new(0, 2.5, 0))
+		seat:Sit(npc.humanoid)
+		if npc.tracks.sit then
+			npc.tracks.sit:Play(0)
+		end
+	end
+
+	local sparkles, bells = trail(root)
+	local started = os.clock()
+	local overhead = false
+	while true do
+		local t = math.min((os.clock() - started) / SLEIGH_FLIGHT, 1)
+		local eased = 1 - (1 - t) * (1 - t) -- quick in the sky, slowing to a stop
+		root.CFrame = flightFrame(points, 1 + eased * SAMPLES)
+		if not overhead and t > 0.45 then
+			overhead = true
+			task.spawn(onOverhead)
+		end
+		if t >= 1 then
+			break
+		end
+		RunService.Heartbeat:Wait()
+	end
+	root.CFrame = restFrame
+	sparkles.Rate = 0
+
+	-- Santa climbs out
+	task.wait(0.8)
+	if npc.tracks.sit then
+		npc.tracks.sit:Stop(0.2)
+	end
+	npc.humanoid.Sit = false
+	if seat then
+		local weld = seat:FindFirstChild("SeatWeld")
+		if weld then
+			weld:Destroy()
+		end
+	end
+	local height = npc.humanoid.HipHeight + npc.root.Size.Y / 2
+	npc.model:PivotTo(CFrame.lookAt(SLEIGH_STEP_OUT + Vector3.new(0, height - 2 + 0.4, 0), SANTA_MEET + Vector3.new(0, height - 2, 0)))
+	sparkle(SLEIGH_STEP_OUT)
+
+	-- the sleigh is home: back to how it was built
+	for _, item in saved do
+		local weld = item.part:FindFirstChild("Flight_Weld")
+		if weld then
+			weld:Destroy()
+		end
+		item.part.Anchored = item.anchored
+		item.part.CFrame = item.cframe
+		item.part.CanCollide = item.collide
+		item.part.CanTouch = item.touch
+		item.part.Massless = item.massless
+	end
+	if harnessedRudolph then
+		for _, part in harnessedRudolph:GetDescendants() do
+			if part:IsA("BasePart") then
+				local weld = part:FindFirstChild("Flight_Weld")
+				if weld then
+					weld:Destroy()
+				end
+				part.Anchored = true
+				part.CanCollide = true
+				part.CanTouch = true
+				part.Massless = false
+			end
+		end
+	end
+	if not model.PrimaryPart then
+		model.WorldPivot = rest
+	end
+	for _, prompt in prompts do
+		prompt.Enabled = true
+	end
+	task.delay(4, function()
+		bells:Stop()
+		root:Destroy()
+	end)
+	return true
+end
+
+-- Rudolph appears in his stall in the Reindeer Barn: a copy of Blitzen with a
+-- glowing red nose. If he pulled the sleigh home, he leaves it in a puff of sparkles.
+local function rudolphHome()
+	local herd, blitzen = reindeerHerd()
+	if harnessedRudolph then
+		sparkle(harnessedRudolph:GetPivot().Position - Vector3.new(0, 3, 0))
+		harnessedRudolph:Destroy()
+		harnessedRudolph = nil
+	end
+	if not (herd and blitzen) or herd:FindFirstChild("Rudolph") then
+		return
+	end
+	local rudolph = makeRudolph(blitzen)
+	local pivot = blitzen:GetPivot()
+	rudolph:PivotTo(pivot + Vector3.new(RUDOLPH_STALL_X - pivot.Position.X, 0, 0))
 	rudolph.Parent = herd
 	sparkle(rudolph:GetPivot().Position - Vector3.new(0, 3, 0))
 	-- the "Gone missing... Come home soon, Rudolph!" sign on his stall
+	local barn = herd.Parent
 	local interior = barn and barn:FindFirstChild("Interior")
 	local sign = interior and interior:FindFirstChild("Rudolph_Sign")
 	local label = sign and sign:FindFirstChildWhichIsA("TextLabel", true)
@@ -1029,14 +1363,17 @@ function NorthPole.SantaComesHome(onFirstTalk: (Player) -> ())
 		return
 	end
 
-	-- he appears just inside the gate, with a jingle of sleigh bells
+	-- he flies home in his sleigh (or, if it's missing, appears just inside the
+	-- gate with a jingle of sleigh bells)
+	local bySleigh = sleigh ~= nil and sleighRest ~= nil
 	local model = template:Clone()
 	model.Name = "Santa"
 	local humanoid = model:FindFirstChildOfClass("Humanoid") :: Humanoid
 	local root = model:FindFirstChild("HumanoidRootPart") :: BasePart
 	local head = model:FindFirstChild("Head") :: BasePart
 	local height = humanoid.HipHeight + root.Size.Y / 2
-	model:PivotTo(CFrame.lookAt(GATE_INSIDE + Vector3.new(0, height - 2 + 0.4, 0), SANTA_MEET + Vector3.new(0, height - 2, 0)))
+	local start = if bySleigh then (sleighRest :: CFrame).Position + SLEIGH_PATH[1] else GATE_INSIDE
+	model:PivotTo(CFrame.lookAt(start + Vector3.new(0, height - 2 + 0.4, 0), SANTA_MEET + Vector3.new(0, height - 2, 0)))
 	for _, part in model:GetDescendants() do
 		if part:IsA("BasePart") then
 			part.Anchored = false
@@ -1044,8 +1381,10 @@ function NorthPole.SantaComesHome(onFirstTalk: (Player) -> ())
 	end
 	humanoid.DisplayName = "Santa"
 	humanoid.WalkSpeed = SANTA_WALK_SPEED
-	sparkle(GATE_INSIDE)
-	jingle(GATE_INSIDE)
+	if not bySleigh then
+		sparkle(GATE_INSIDE)
+		jingle(GATE_INSIDE)
+	end
 	model.Parent = folder
 	pcall(function()
 		root:SetNetworkOwner(nil)
@@ -1092,22 +1431,33 @@ function NorthPole.SantaComesHome(onFirstTalk: (Player) -> ())
 	Players.PlayerRemoving:Connect(function(player)
 		npc.talkIndex[player] = nil
 	end)
-	task.wait(0.6)
-	say(npc, "Ho ho ho! Home at last!", 4)
 
 	-- Mrs. Claus hears the bells and hurries out to meet him
 	local claus = mrsClaus
 	local clausReady = claus == nil
-	if claus then
-		task.spawn(function()
-			stopRoutine(claus)
-			say(claus, "Sleigh bells...? Could it be...? SANTA!", 4)
-			throughFrontDoor(claus, PORCH)
-			walkTo(claus, CLAUS_MEET)
-			face(claus, SANTA_MEET - CLAUS_MEET)
-			clausReady = true
-		end)
+	local function clausComesOut()
+		if not claus then
+			return
+		end
+		stopRoutine(claus)
+		say(claus, "Sleigh bells...? Could it be...? SANTA!", 4)
+		throughFrontDoor(claus, PORCH)
+		walkTo(claus, CLAUS_MEET)
+		face(claus, SANTA_MEET - CLAUS_MEET)
+		clausReady = true
 	end
+	if not (bySleigh and flySleighHome(npc, clausComesOut)) then
+		if bySleigh then
+			model:PivotTo(CFrame.lookAt(GATE_INSIDE + Vector3.new(0, height - 2 + 0.4, 0), SANTA_MEET + Vector3.new(0, height - 2, 0)))
+		end
+		task.spawn(clausComesOut)
+	end
+	if npc.tracks.idle then
+		npc.tracks.idle:Play()
+	end
+	task.wait(0.6)
+	say(npc, "Ho ho ho! Home at last!", 4)
+	task.wait(1)
 	walkTo(npc, SANTA_MEET)
 	face(npc, CLAUS_MEET - SANTA_MEET)
 	local waited = os.clock()
@@ -1165,6 +1515,9 @@ function NorthPole.Init()
 		setUp(model)
 	end
 	CollectionService:GetInstanceAddedSignal("MrsClaus"):Connect(setUp)
+	if not workspace:GetAttribute("SantaHome") then
+		stowSleigh()
+	end
 
 	Players.PlayerRemoving:Connect(function(player)
 		for _, elf in elves do
