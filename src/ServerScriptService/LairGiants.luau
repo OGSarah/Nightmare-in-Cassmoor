@@ -26,12 +26,13 @@
 -- to the ritual site. Once they stand in the stone circle the magic of the
 -- ritual turns them good and jolly ("Saved", see redeem): their red eyes,
 -- fangs and spikes go, gold sparkles fall, and they stay at the ritual site,
--- bouncing happily, for good. If the carrier loses the Pillow (leaves the game)
+-- bouncing happily, until Homecoming sends them home (Depart: they spin up into
+-- the sky in sparkles and are gone). If the carrier loses the Pillow (leaves the game)
 -- they go back to hunting, and vanish home if they're out past the forest.
 --
 -- The model's GiantState attribute (Home, Waking, Chasing, Returning, Lured,
--- Saved) and its LastCatch attribute drive the sounds and voice lines in
--- GiantChase.client.luau.
+-- Patrolling, Saved, Leaving, Gone) and its LastCatch attribute drive the
+-- sounds and voice lines in GiantChase.client.luau.
 -- While hunting, every part is welded to one anchored Root part and only the Root
 -- and the leg joints move, so very little has to be sent to clients.
 
@@ -40,6 +41,7 @@ local PathfindingService = game:GetService("PathfindingService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
+local ServerStorage = game:GetService("ServerStorage")
 
 local Catch = require(ServerScriptService.EnemyAI.Catch)
 local Patrols = require(ServerScriptService.EnemyAI.Patrols)
@@ -73,6 +75,8 @@ local CATCH_DISTANCE = 6
 local CATCH_PAUSE = 3 -- seconds a giant stops (and laughs) after catching someone
 
 -- Prowling the town at night (see the town patrol below)
+local DEPART_TIME = 6.5 -- seconds the jolly giants take to rise out of sight when they go home
+local DEPART_HEIGHT = 120 -- how high they rise before they're gone
 local FIRST_PATROL_DELAY = 75 -- seconds after the black book is found before the first prowl
 local PATROL_TIME = 150 -- seconds they prowl the streets before vanishing home
 local PATROL_REST = 90 -- seconds at home between prowls
@@ -938,8 +942,8 @@ end
 
 -- Brings a giant that isn't at the site there by magic (hunting size, on its spot).
 local function pullToSite(giant: Giant)
-	if giant.state == "Home" then
-		becomeHunter(giant)
+	if not giant.root then
+		becomeHunter(giant) -- still sitting at home (redeem has already marked it "Saving")
 	end
 	if giant.root then
 		puffOfSmoke(giant.position + Vector3.new(0, HUNT_HEIGHT / 2, 0), HUNT_HEIGHT)
@@ -1392,6 +1396,44 @@ function LairGiants.Prowl()
 	end
 end
 
+-- Christmas is saved, and it's time to go home (called by Homecoming): the
+-- jolly giants spin up into the sky from the stone circle in a whirl of
+-- sparkles and are gone ("Leaving", then "Gone"). Yields until they've left.
+function LairGiants.Depart()
+	local leaving = {}
+	for _, giant in giants do
+		if giant.root and giant.state == "Saved" then
+			leaving[giant] = giant.root.CFrame
+			setState(giant, "Leaving")
+			for _, emitter in giant.model:GetDescendants() do
+				if emitter:IsA("ParticleEmitter") and emitter.Name == "JollySparkles" then
+					emitter.Rate = 90
+				end
+			end
+		end
+	end
+	if next(leaving) == nil then
+		return
+	end
+	local started = os.clock()
+	while os.clock() - started < DEPART_TIME do
+		local t = os.clock() - started
+		for giant, from in leaving do
+			if giant.root then
+				local progress = t / DEPART_TIME
+				local rise = progress * progress * DEPART_HEIGHT -- slowly at first, then faster and faster
+				local spin = progress * progress * 9
+				giant.root.CFrame = (from + Vector3.new(0, rise, 0)) * CFrame.Angles(0, spin, 0)
+			end
+		end
+		RunService.Heartbeat:Wait()
+	end
+	for giant in leaving do
+		setState(giant, "Gone")
+		giant.model.Parent = ServerStorage
+	end
+end
+
 ---------------------------------------------------------------------------
 -- Set up
 ---------------------------------------------------------------------------
@@ -1469,6 +1511,14 @@ function LairGiants.Init()
 	end)
 	for _, player in Players:GetPlayers() do
 		player.CharacterAdded:Connect(onCharacter)
+	end
+
+	-- Studio only, for testing the ending: setting the workspace attribute
+	-- DebugSaveChristmas saves Christmas straight away.
+	if RunService:IsStudio() then
+		workspace:GetAttributeChangedSignal("DebugSaveChristmas"):Connect(function()
+			task.spawn(redeem)
+		end)
 	end
 
 	local nextIntruderCheck = 0

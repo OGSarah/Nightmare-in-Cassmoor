@@ -121,6 +121,8 @@ ServerScriptService                                       [repo]
 ├── Campsite        (ModuleScript: camp gear, log seats, sleeping bags, fires, water bucket, telescope)
 ├── MapSystem       (ModuleScript: what the map can draw, where each player has been, saved discoveries)
 ├── CastleDreadmoor (ModuleScript: the drawbridge, rolling boulders, swinging logs, fire-breathing gargoyles and the moat)
+├── NorthPole       (ModuleScript: Mrs. Claus, the elves, and Good Santa and Rudolph coming home)
+├── Homecoming      (ModuleScript: the ending: the giants leave, Santa comes home, Christmas morning)
 └── EnemyAI/
     ├── Catch        (ModuleScript: the shared catch and respawn)
     ├── Patrols      (ModuleScript: street routes for the giants' prowls and the shadow reindeer)
@@ -513,7 +515,7 @@ Roblox changes these rules often, so check the current pages before inviting any
 - **Night:** `RitualAtmosphere` fades its base look from the place's afternoon to a night palette over 10 s once `NightmareStarted` is set. Night means ClockTime 21.6, blue ambient, thicker blue atmosphere and slightly desaturated colours. Every zone (castle, Hollow, underworld, North Pole, ritual) blends from that night instead of the day.
 - **Quest log** (`QuestLog.client.luau`): its own ScreenGui, shown once `NightmareStarted` is set and the HUD is on.
   - The **Book** button sits under the HUD's item list. B, D-pad up or the button toggle the book through the Input Action System; while it's open, a high-priority sinking context closes it with gamepad B or the X.
-  - The right page lists 7 steps: candles and lighter (inventory), reach the castle (noticed on the client within 230 studs of it), `RitualDone`, `UnderworldOpen`, the pillow (inventory), `ChristmasSaved` and `SantaHome` (set by the homecoming, still to be built).
+  - The right page lists 8 steps: candles and lighter (inventory), reach the castle (noticed on the client within 230 studs of it), `RitualDone`, `UnderworldOpen`, the pillow (inventory), `ChristmasSaved`, `SantaHome` (set by the homecoming) and `ChristmasMorning` (visit Santa at home).
   - A step counts as done if any later step is. A red dot on the button marks a step reached since the book was last opened.
 
 ### Definition of Done
@@ -672,7 +674,24 @@ Locked → Preparing → Lit → Luring → Complete
 - [x] Each zone has its own lighting (`RitualAtmosphere`), the water is dark underground and a drone hangs in the cavern (`Underworld.client`).
 - [x] Story messages, flashes and camera shakes go through the `Story` remote (`Story.luau` / `Story.client.luau`).
 - [x] **Test portals (temporary):** `Portal_Test_MainHouse` and `Portal_Test_Underworld` have been removed.
-- [ ] Add an **ending scene** (Christmas morning, everything back to normal).
+- [x] Add an **ending scene** (Christmas morning, everything back to normal). See *The ending* below.
+
+### The ending
+
+- **`Homecoming.luau`** waits for `ChristmasSaved`, then:
+  - after 20 s calls `LairGiants.Depart()`: both giants go `Leaving`, their sparkles burst and they rise 120 studs while spinning over 6.5 s, then go `Gone` (moved to ServerStorage). `GiantChase.client` treats `Leaving` as merry.
+  - 7 s later calls `NorthPole.SantaComesHome(Homecoming.ChristmasMorning)`, and tells everyone to visit Santa at home.
+- **`NorthPole.SantaComesHome`:**
+  - Good Santa (`ServerStorage.Good_Santa_Template`, built in Studio from Mrs. Claus's R15 rig with a red coat, fur trim, belt, boots, beard and hat) appears at the gate in sparkles with sleigh bells and walks to the porch.
+  - Mrs. Claus's routine is cancelled; she goes out through the front door (`Doors.SetOpen`, so it works even if the elves shut it) to meet him. They talk, Rudolph appears in his stall (a clone of Blitzen at x 540 with a glowing red nose, and the stall sign changes to "Welcome home, Rudolph! ♥"), and `SantaHome` is set.
+  - She goes back in and her routine restarts; Santa follows, the front door shuts, he sits in `Santas_Armchair` and his Talk prompt turns on.
+  - Mrs. Claus has new lines for `SantaHome` and `ChristmasMorning`.
+- **Talking to Santa** thanks the player by their boy's name. The first time anyone talks to him, 8 s later `Homecoming.ChristmasMorning()` runs (once):
+  - `Story.Morning(nil)` for everyone; after the 2.6 s white fade-in it sets `ChristmasMorning`, builds `workspace.Christmas_Morning` (10 presents under the Main House tree, and a 2.4× copy of that tree on the Town Square paving with 16 presents), sets everyone's checkpoint to the Main House and moves them by the tree.
+  - `Story.client` (kind `Morning`): white fade, three captions, Christmas music through `AudioMix` Music, credits rolling up the screen (from the menu's credits), then a "Merry Christmas!" notice. Free roam carries on.
+  - `RitualAtmosphere.client` switches its base look to a sunny morning (ClockTime 9) at once, replacing the night.
+  - The enemies are already gone: the shadow reindeer and spirits vanish on `ChristmasSaved`, and the giants have left.
+- **Testing in Studio:** `workspace:SetAttribute("DebugSaveChristmas", true)` (from the command bar during play) runs the same redemption as leading the giants into the circle, so the ending can be tested without playing the whole story. It only works in Studio.
 
 ### Technical Notes
 

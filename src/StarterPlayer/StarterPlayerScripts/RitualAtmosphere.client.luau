@@ -18,6 +18,9 @@
 --     NightmareStarted), the whole town fades over about ten seconds from the
 --     afternoon to a cold, dark blue night, and every place above is blended
 --     from that night instead of from the day.
+--   * Christmas morning: once Christmas morning comes (workspace attribute
+--     ChristmasMorning, set by Homecoming while the screen is white), the town
+--     is a bright, sunny, snowy morning, straight away.
 -- Moving between places blends smoothly from one look to the next.
 
 local Lighting = game:GetService("Lighting")
@@ -332,12 +335,38 @@ if nightAmount > 0 then
 	base = blend(day, forward(night), nightAmount)
 end
 
+-- Christmas morning: bright sun on the snow, a clear blue sky.
+local morning: Palette = {
+	ClockTime = 9,
+	Brightness = 3,
+	Ambient = rgb(130, 130, 140),
+	OutdoorAmbient = rgb(165, 170, 185),
+	ExposureCompensation = 0.15,
+	AtmosphereDensity = 0.28,
+	AtmosphereColor = rgb(205, 220, 240),
+	AtmosphereDecay = rgb(140, 165, 205),
+	AtmosphereHaze = 0.6,
+	Saturation = 0.12,
+	Contrast = 0.05,
+	Tint = rgb(255, 250, 242),
+}
+local isMorning = workspace:GetAttribute("ChristmasMorning") == true
+if isMorning then
+	base = morning
+end
+
 local current: Palette = table.clone(base)
 local settled = true
+local snap = false
 
 RunService.RenderStepped:Connect(function(dt)
+	if not isMorning and workspace:GetAttribute("ChristmasMorning") then
+		isMorning = true
+		base = morning
+		snap = true -- the screen is white: change straight away
+	end
 	local wantNight = if workspace:GetAttribute("NightmareStarted") then 1 else 0
-	if nightAmount ~= wantNight then
+	if not isMorning and nightAmount ~= wantNight then
 		local step = dt / NIGHT_FADE_SECONDS
 		nightAmount = if wantNight > nightAmount then math.min(nightAmount + step, wantNight) else math.max(nightAmount - step, wantNight)
 		base = blend(day, forward(night), nightAmount)
@@ -358,6 +387,14 @@ RunService.RenderStepped:Connect(function(dt)
 		if bestZone then
 			target = blend(base, forward(bestZone.palette), bestStrength)
 		end
+	end
+
+	if snap then
+		snap = false
+		current = table.clone(target)
+		apply(current)
+		settled = true
+		return
 	end
 
 	-- follow the target smoothly, and stop working once it's reached

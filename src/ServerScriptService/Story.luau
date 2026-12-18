@@ -9,6 +9,8 @@
 --                                      flickering, a sting, sleigh bells, Evil Santa's
 --                                      laugh, a red flash and the captions
 --   ("OpenBook")                       opens the black book (the quest log)
+--   ("Morning")                        Christmas morning: the screen fades to white
+--                                      and back, then captions, music and the credits
 -- Pass a player to send to just them, or nil for everyone.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -51,6 +53,10 @@ end
 
 function Story.OpenBook(player: Player)
 	send(player, "OpenBook")
+end
+
+function Story.Morning(player: Player?)
+	send(player, "Morning")
 end
 
 return Story

@@ -127,7 +127,7 @@ local function onStateChanged(giant: Giant)
 		task.delay(2, SantaVoice.Say, "ThankYou")
 	end
 	if giant.bells then
-		local merry = giant.state == "Saved"
+		local merry = giant.state == "Saved" or giant.state == "Leaving"
 		giant.bells.PlaybackSpeed = if merry then 1.1 else 0.7
 		giant.bells.Volume = if merry then 0.6 else 0.9
 		if (isHunting(giant) or merry) and not giant.bells.IsPlaying then

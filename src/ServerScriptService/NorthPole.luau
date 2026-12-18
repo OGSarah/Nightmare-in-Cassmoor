@@ -10,7 +10,20 @@
 --
 -- Press E (Talk) near her and she stops, turns to you and says something.
 -- What she says changes once Christmas is saved (workspace attribute
--- ChristmasSaved, set by LairGiants).
+-- ChristmasSaved, set by LairGiants), once Santa is home (SantaHome) and on
+-- Christmas morning (ChristmasMorning).
+--
+-- Santa comes home (NorthPole.SantaComesHome, called by Homecoming once the
+-- giants have left the stone circle): Good Santa (ServerStorage.
+-- Good_Santa_Template, an R15 rig built in Studio from Mrs. Claus's) appears
+-- with sleigh bells and sparkles just inside the gate and walks up to the
+-- house. Mrs. Claus stops what she's doing and hurries out onto the porch to
+-- meet him, they talk, Rudolph appears in his empty stall in the Reindeer Barn
+-- (a copy of Blitzen with a glowing red nose, and the "Gone missing" sign on
+-- his stall says "Welcome home"), and SantaHome is set. Then
+-- Santa goes in and sits in his armchair by the fire, and Mrs. Claus carries on
+-- with her day. Press E (Talk) near Santa: the first time, he thanks you and
+-- sends you home to bed, and Homecoming starts Christmas morning.
 --
 -- She walks with PathfindingService and plays Roblox's default R15 idle, walk
 -- and sit animations from the server, which replicate to everyone.
@@ -31,6 +44,7 @@ local PathfindingService = game:GetService("PathfindingService")
 local Players = game:GetService("Players")
 local ServerStorage = game:GetService("ServerStorage")
 
+local CharacterSelect = require(script.Parent.CharacterSelect)
 local Doors = require(script.Parent.Doors)
 
 local NorthPole = {}
@@ -130,6 +144,27 @@ local TALK_SAVED = {
 	"The workshop will be humming again by morning!",
 }
 
+local TALK_SANTA_HOME = {
+	"Santa's home! Sitting in his own chair by the fire, just as it should be.",
+	"Thank you for bringing him home, dear. I'll never forget it.",
+	"Have you said hello to Rudolph? He's in his stall, nose glowing like a lantern.",
+	"Go and talk to Santa, sweetheart. He's been asking about you.",
+}
+
+local TALK_MORNING = {
+	"Merry Christmas, dear! Did you find your presents?",
+	"Santa's fast asleep in his chair. He's earned it.",
+	"Cocoa and gingerbread for breakfast, it's Christmas!",
+	"The elves are already back at work in the workshop. Busy, busy!",
+}
+
+local TALK_SANTA_MORNING = {
+	"Ho ho ho! Merry Christmas, %s!",
+	"I hope you liked what you found under the tree.",
+	"Rudolph says thank you too. Well, he snorted. That means thank you.",
+	"Next Christmas Eve, I'll stay well away from strange black books. Ho ho ho!",
+}
+
 type Npc = {
 	model: Model,
 	humanoid: Humanoid,
@@ -141,6 +176,7 @@ type Npc = {
 	bubbleToken: number,
 	pausedUntil: number,
 	talkIndex: { [Player]: number },
+	routineThread: thread?,
 }
 
 local function loadTrack(animator: Animator, id: string, priority: Enum.AnimationPriority): AnimationTrack?
@@ -311,7 +347,9 @@ local function routine(claus: Npc)
 		face(claus, spot.look)
 		local stay = random:NextNumber(spot.stay.Min, spot.stay.Max)
 		local lines = spot.lines
-		if workspace:GetAttribute("ChristmasSaved") and spot.name == "Window" then
+		if workspace:GetAttribute("SantaHome") and spot.name == "Window" then
+			lines = { "What a night... and he's home safe and sound.", "Snow's falling. Perfect for Christmas morning." }
+		elseif workspace:GetAttribute("ChristmasSaved") and spot.name == "Window" then
 			lines = { "I can feel it... he's on his way home!", "The sky looks merrier already." }
 		end
 		task.delay(random:NextNumber(1, 3), function()
@@ -328,6 +366,8 @@ local function routine(claus: Npc)
 	end
 end
 
+local mrsClaus: Npc? = nil
+
 local function talk(claus: Npc, player: Player)
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
@@ -335,8 +375,10 @@ local function talk(claus: Npc, player: Player)
 	if root and root:IsA("BasePart") then
 		face(claus, root.Position - claus.root.Position)
 	end
-	local lines = if workspace:GetAttribute("ChristmasSaved")
-		then TALK_SAVED
+	local lines = if workspace:GetAttribute("ChristmasMorning")
+		then TALK_MORNING
+		elseif workspace:GetAttribute("SantaHome") then TALK_SANTA_HOME
+		elseif workspace:GetAttribute("ChristmasSaved") then TALK_SAVED
 		elseif workspace:GetAttribute("ElvesHome") then TALK_ELVES_HOME
 		else TALK_WAITING
 	local n = (claus.talkIndex[player] or 0) % #lines + 1
@@ -408,7 +450,8 @@ local function setUp(model: Instance)
 		claus.talkIndex[player] = nil
 	end)
 
-	task.spawn(routine, claus)
+	mrsClaus = claus
+	claus.routineThread = task.spawn(routine, claus)
 end
 
 
@@ -832,6 +875,289 @@ local function comeHome(instantly: boolean)
 		end
 		task.wait(ELF_STAGGER)
 	end
+end
+
+---------------------------------------------------------------------------
+-- Santa comes home
+---------------------------------------------------------------------------
+
+local SANTA_MEET = Vector3.new(586, 2, -1420) -- on the walk in front of the porch
+local CLAUS_MEET = Vector3.new(592, 2, -1420) -- at the foot of the porch steps
+local SANTA_WALK_SPEED = 11
+local RUDOLPH_STALL_X = 540 -- the empty stall between Vixen and Comet
+local SLEIGH_BELLS = "rbxassetid://6974173557" -- "Sleigh Bells" (CC0)
+
+local santa: Npc? = nil
+local santaThanked = false
+
+-- Stops Mrs. Claus's day where she is (getting her up if she's sitting).
+local function stopRoutine(claus: Npc)
+	if claus.routineThread then
+		pcall(task.cancel, claus.routineThread)
+		claus.routineThread = nil
+	end
+	claus.humanoid:MoveTo(claus.root.Position)
+	setWalking(claus, false)
+	if claus.humanoid.Sit then
+		if claus.tracks.sit then
+			claus.tracks.sit:Stop(0.3)
+		end
+		claus.humanoid.Sit = false
+		claus.humanoid.Jump = true
+		task.wait(0.6)
+	end
+end
+
+local function jingle(position: Vector3)
+	local part = Instance.new("Part")
+	part.Name = "Sleigh_Bells"
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.Transparency = 1
+	part.Size = Vector3.new(1, 1, 1)
+	part.Position = position + Vector3.new(0, 4, 0)
+	part.Parent = workspace
+	local emitter = Instance.new("AudioEmitter")
+	emitter:SetDistanceAttenuation({ [0] = 1, [60] = 0.5, [220] = 0 })
+	emitter.Parent = part
+	local audio = Instance.new("AudioPlayer")
+	audio.Asset = SLEIGH_BELLS
+	audio.Volume = 1.2
+	audio.Parent = part
+	local wire = Instance.new("Wire")
+	wire.SourceInstance = audio
+	wire.TargetInstance = emitter
+	wire.Parent = audio
+	audio:Play()
+	task.delay(12, part.Destroy, part)
+end
+
+-- Rudolph appears in his stall in the Reindeer Barn: a copy of Blitzen with a
+-- glowing red nose.
+local function rudolphHome()
+	local northPole = house() and (house() :: Instance).Parent
+	local barn = northPole and northPole:FindFirstChild("Reindeer_Barn")
+	local herd = barn and barn:FindFirstChild("Reindeer")
+	local blitzen = herd and herd:FindFirstChild("Blitzen")
+	if not (herd and blitzen and blitzen:IsA("Model")) or herd:FindFirstChild("Rudolph") then
+		return
+	end
+	local rudolph = blitzen:Clone()
+	rudolph.Name = "Rudolph"
+	local pivot = blitzen:GetPivot()
+	rudolph:PivotTo(pivot + Vector3.new(RUDOLPH_STALL_X - pivot.Position.X, 0, 0))
+	local nose = rudolph:FindFirstChild("Nose")
+	if nose and nose:IsA("BasePart") then
+		nose.Color = Color3.fromRGB(255, 30, 30)
+		nose.Material = Enum.Material.Neon
+		nose.Size *= 1.25
+		local glow = Instance.new("PointLight")
+		glow.Color = Color3.fromRGB(255, 50, 40)
+		glow.Range = 14
+		glow.Brightness = 2.5
+		glow.Parent = nose
+	end
+	rudolph.Parent = herd
+	sparkle(rudolph:GetPivot().Position - Vector3.new(0, 3, 0))
+	-- the "Gone missing... Come home soon, Rudolph!" sign on his stall
+	local interior = barn and barn:FindFirstChild("Interior")
+	local sign = interior and interior:FindFirstChild("Rudolph_Sign")
+	local label = sign and sign:FindFirstChildWhichIsA("TextLabel", true)
+	if label then
+		label.Text = "Welcome home,\nRudolph! ♥"
+	end
+end
+
+-- Walks someone through Santa's front door, opening it first if it's shut.
+local function throughFrontDoor(npc: Npc, target: Vector3)
+	local front = door("Front_Door")
+	if front then
+		Doors.SetOpen(front, true)
+	end
+	walkTo(npc, target)
+end
+
+local function armchair(): Seat?
+	local h = house()
+	local chair = h and h:FindFirstChild("Santas_Armchair", true)
+	local seat = chair and chair:FindFirstChildWhichIsA("Seat")
+	return seat
+end
+
+local function santaTalk(player: Player, onFirstTalk: (Player) -> ())
+	local npc = santa
+	if not npc or not workspace:GetAttribute("SantaHome") then
+		return
+	end
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	npc.pausedUntil = os.clock() + TALK_PAUSE
+	if root and root:IsA("BasePart") then
+		face(npc, root.Position - npc.root.Position)
+	end
+	local name = CharacterSelect.NameOf(player)
+	if not santaThanked and not workspace:GetAttribute("ChristmasMorning") then
+		santaThanked = true
+		say(npc, "Ho ho ho! " .. name .. "! You saved Christmas, you and your friend!", 4.5)
+		task.delay(4.5, function()
+			say(npc, "Now, off home to bed with you. When you wake up... it will be Christmas morning!", 5.5)
+		end)
+		task.delay(8, onFirstTalk, player)
+		return
+	end
+	local lines = TALK_SANTA_MORNING
+	if not workspace:GetAttribute("ChristmasMorning") then
+		lines = { "Ho ho ho! Off to bed now, Christmas morning is nearly here!" }
+	end
+	local n = (npc.talkIndex[player] or 0) % #lines + 1
+	npc.talkIndex[player] = n
+	say(npc, string.format(lines[n], name), TALK_PAUSE)
+end
+
+-- Santa comes home (see the top of this file). Yields until he's in his chair.
+-- onFirstTalk is called the first time someone talks to him there.
+function NorthPole.SantaComesHome(onFirstTalk: (Player) -> ())
+	if santa then
+		return
+	end
+	local template = ServerStorage:FindFirstChild("Good_Santa_Template")
+	local folder = house() and (house() :: Instance).Parent
+	if not (template and template:IsA("Model") and folder) then
+		warn("[NorthPole] ServerStorage.Good_Santa_Template or Santa's House is missing")
+		workspace:SetAttribute("SantaHome", true)
+		return
+	end
+
+	-- he appears just inside the gate, with a jingle of sleigh bells
+	local model = template:Clone()
+	model.Name = "Santa"
+	local humanoid = model:FindFirstChildOfClass("Humanoid") :: Humanoid
+	local root = model:FindFirstChild("HumanoidRootPart") :: BasePart
+	local head = model:FindFirstChild("Head") :: BasePart
+	local height = humanoid.HipHeight + root.Size.Y / 2
+	model:PivotTo(CFrame.lookAt(GATE_INSIDE + Vector3.new(0, height - 2 + 0.4, 0), SANTA_MEET + Vector3.new(0, height - 2, 0)))
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.Anchored = false
+		end
+	end
+	humanoid.DisplayName = "Santa"
+	humanoid.WalkSpeed = SANTA_WALK_SPEED
+	sparkle(GATE_INSIDE)
+	jingle(GATE_INSIDE)
+	model.Parent = folder
+	pcall(function()
+		root:SetNetworkOwner(nil)
+	end)
+	local animator = humanoid:FindFirstChildOfClass("Animator")
+	if not animator then
+		animator = Instance.new("Animator")
+		animator.Parent = humanoid
+	end
+	local gui, label = makeBubble(head)
+	local npc: Npc = {
+		model = model,
+		humanoid = humanoid,
+		root = root,
+		head = head,
+		tracks = {
+			idle = loadTrack(animator, IDLE_ANIM, Enum.AnimationPriority.Idle),
+			walk = loadTrack(animator, WALK_ANIM, Enum.AnimationPriority.Movement),
+			sit = loadTrack(animator, SIT_ANIM, Enum.AnimationPriority.Action),
+		},
+		bubble = label,
+		bubbleGui = gui,
+		bubbleToken = 0,
+		pausedUntil = 0,
+		talkIndex = {},
+	}
+	santa = npc
+	if npc.tracks.idle then
+		npc.tracks.idle:Play()
+	end
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "Talk_Prompt"
+	prompt.ActionText = "Talk"
+	prompt.ObjectText = "Santa"
+	prompt.KeyboardKeyCode = Enum.KeyCode.E
+	prompt.HoldDuration = 0
+	prompt.MaxActivationDistance = 10
+	prompt.RequiresLineOfSight = false
+	prompt.Enabled = false
+	prompt.Parent = root
+	prompt.Triggered:Connect(function(player)
+		santaTalk(player, onFirstTalk)
+	end)
+	Players.PlayerRemoving:Connect(function(player)
+		npc.talkIndex[player] = nil
+	end)
+	task.wait(0.6)
+	say(npc, "Ho ho ho! Home at last!", 4)
+
+	-- Mrs. Claus hears the bells and hurries out to meet him
+	local claus = mrsClaus
+	local clausReady = claus == nil
+	if claus then
+		task.spawn(function()
+			stopRoutine(claus)
+			say(claus, "Sleigh bells...? Could it be...? SANTA!", 4)
+			throughFrontDoor(claus, PORCH)
+			walkTo(claus, CLAUS_MEET)
+			face(claus, SANTA_MEET - CLAUS_MEET)
+			clausReady = true
+		end)
+	end
+	walkTo(npc, SANTA_MEET)
+	face(npc, CLAUS_MEET - SANTA_MEET)
+	local waited = os.clock()
+	while not clausReady and os.clock() - waited < 25 do
+		task.wait(0.25)
+	end
+
+	-- the welcome home
+	local function line(who: Npc?, text: string, seconds: number)
+		if who then
+			say(who, text, seconds + 0.5)
+		end
+		task.wait(seconds)
+	end
+	line(claus, "Oh, my dear! You're home! I was so worried about you.", 4.5)
+	line(npc, "Two brave boys broke that wicked spell, my love. Logan and Declan!", 5)
+	line(claus, "And Rudolph? Is he all right?", 3.5)
+	rudolphHome()
+	line(npc, "Right as rain, and already in his stall with a carrot. Ho ho ho!", 5)
+	line(claus, "Come in out of the cold. The cocoa's hot and your chair's by the fire.", 4.5)
+	workspace:SetAttribute("SantaHome", true)
+
+	-- in they go: Santa to his armchair, Mrs. Claus back to her day
+	if claus then
+		task.spawn(function()
+			task.wait(1.5)
+			walkTo(claus, PORCH)
+			throughFrontDoor(claus, KITCHEN_BY_DOOR)
+			claus.routineThread = task.spawn(routine, claus)
+		end)
+	end
+	walkTo(npc, PORCH)
+	throughFrontDoor(npc, KITCHEN_BY_DOOR)
+	local seat = armchair()
+	if seat then
+		walkTo(npc, seat.Position + seat.CFrame.LookVector * 3 + Vector3.new(0, -2, 0))
+		task.wait(1.5) -- Mrs. Claus is through the door by now
+		local front = door("Front_Door")
+		if front then
+			task.spawn(Doors.SetOpen, front, false)
+		end
+		if not seat.Occupant then
+			seat:Sit(humanoid)
+			if npc.tracks.sit then
+				npc.tracks.sit:Play(0.3)
+			end
+		end
+	end
+	prompt.Enabled = true
+	say(npc, "Ahh... there's no place like home.", 5)
 end
 
 function NorthPole.Init()

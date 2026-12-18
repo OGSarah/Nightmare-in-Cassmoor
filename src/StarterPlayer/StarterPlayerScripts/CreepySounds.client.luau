@@ -169,6 +169,9 @@ local function findRudolphHead(): BasePart?
 end
 
 local function isSantaHome(): boolean
+	if workspace:GetAttribute("ChristmasSaved") then
+		return false -- he's good again, and later gone home to the North Pole
+	end
 	for _, giant in CollectionService:GetTagged("LairGiant") do
 		if giant:GetAttribute("GiantName") == "Santa" then
 			return (giant:GetAttribute("GiantState") or "Home") == "Home"

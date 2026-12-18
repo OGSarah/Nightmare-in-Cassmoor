@@ -69,6 +69,7 @@ local STEPS: { Step } = {
 	},
 	{ text = "Lead Evil Santa and Rudolph into the stone circle with the pillow.", done = attribute("ChristmasSaved") },
 	{ text = "See Santa and Rudolph home to the North Pole.", done = attribute("SantaHome") },
+	{ text = "Visit Santa in his house, and wish him a merry Christmas.", done = attribute("ChristmasMorning") },
 }
 
 -- The screen -------------------------------------------------------------------
@@ -405,7 +406,7 @@ local function updateAvailable()
 end
 hud:GetPropertyChangedSignal("Enabled"):Connect(updateAvailable)
 workspace:GetAttributeChangedSignal("NightmareStarted"):Connect(updateAvailable)
-for _, name in { "RitualDone", "UnderworldOpen", "ChristmasSaved", "SantaHome" } do
+for _, name in { "RitualDone", "UnderworldOpen", "ChristmasSaved", "SantaHome", "ChristmasMorning" } do
 	workspace:GetAttributeChangedSignal(name):Connect(render)
 end
 updateAvailable()
