@@ -25,13 +25,17 @@ Currently WIP: the whole story can be played from start to finish in the greybox
 9. [Locations](#locations)
 10. [Open Questions](#open-questions)
 11. [Project Structure](#project-structure)
-12. [Getting Started](#getting-started)
-13. [How to Use Rojo](#how-to-use-rojo)
-14. [Development Workflow](#development-workflow)
-15. [Testing](#testing)
-16. [Roadmap](#roadmap)
-17. [To Do](#to-do)
-18. [License](#license)
+12. [Technical Notes](#technical-notes)
+13. [Getting Started](#getting-started)
+14. [How to Use Rojo](#how-to-use-rojo)
+15. [Development Workflow](#development-workflow)
+16. [Testing](#testing)
+17. [Team Access](#team-access)
+18. [Icon and Thumbnails](#icon-and-thumbnails)
+19. [Publishing](#publishing)
+20. [Roadmap](#roadmap)
+21. [To Do](#to-do)
+22. [License](#license)
 
 ---
 
@@ -44,7 +48,7 @@ Currently WIP: the whole story can be played from start to finish in the greybox
 | Platform        | Roblox (PC, Mobile, Console)                |
 | Genre           | Holiday Horror / Puzzle Adventure           |
 | Perspective     | Third-person (default Roblox camera)        |
-| Player Count    | 1–2 players (co-op as Logan & Declan) — *TBC* |
+| Player Count    | 1–2 players (alone as Logan or Declan, or co-op as both) |
 | Setting         | The town of Cassmoor, Christmas Eve        |
 | Target Audience | All ages; spooky, not gory                  |
 
@@ -67,7 +71,7 @@ What you can play right now (December 2026):
 - **The underworld**: the River Styx with Charon's ferry, Cerberus, the Asphodel Meadows and Lethe, the fire river, Tartarus, the Palace of Hades and the Elysian Fields.
 - **The North Pole**, Good Santa's secret village, hidden at the end of a hedge-lined lane and a candy-cane path through the forest, where Mrs. Claus waits for Santa, the three elves come home once the ritual is done, and Santa and Rudolph come home once Christmas is saved.
 - **Things to ride**: a bicycle, snowmobiles, a canoe that goes almost everywhere the creek goes, and Charon's ferry.
-- **A live map** (minimap and full map on **M**) that only shows the places, roads and creek you've found, with a "Discovered" pop-up and a little musical sting for each new place.
+- **A live map** (minimap and full map on **M**) that only shows the places, roads and creek you've found, with a "Discovered" pop-up for each new place.
 - **Checkpoints** along the way (Town Square, the Main House, the ritual approach, Frostbite Pass, the Frostbite Hollow archway, the lair path, North Pole Lane, Creek Spring and the Elysian Fields): once you reach one you come back there when Santa and Rudolph catch you, and you keep your items.
 - **A main menu** over a slowly drifting view of Castle Dreadmoor, with Play, Settings (master, music, sound effects and ambience volume), Credits and Quit.
 
@@ -80,7 +84,7 @@ On Christmas Eve in the quiet town of Cassmoor, Logan stumbles across a **strang
 
 The book holds the only way to stop them: a **ritual**. Logan and Declan must gather **candles**, track down a **lighter**, and use a **pillow** as a lure to draw the enemy into the ritual circle. In the final confrontation, they must **throw the lighter** to seal the darkness back into the **underworld** before Christmas morning.
 
-In the game as it is now, the ritual makes a **Magic Key** that opens the **Gate of the Underworld**; deep in the underworld lies the **pillow**, and carrying it leads Santa and Rudolph back to the ritual circle, where they turn good again. Freed by the ritual, Santa's three elves, who had been turned into evil spirits, find their way home to the North Pole. The lighter is thrown at the ritual's candles to light them.
+In the game as it is now, the ritual makes a **Magic Key** that opens the **Gate of the Underworld**; deep in the underworld lies the **pillow**, and carrying it leads Santa and Rudolph back to the ritual circle, where they turn good again. Freed by the ritual, Santa's three elves, who had been turned into evil spirits, find their way home to the North Pole. The lighter is thrown at the ritual's candles to light them. Once Christmas is saved, Santa and Rudolph fly home to the North Pole, and talking to Santa there brings Christmas morning.
 
 > ⚠️ *Narrative is in draft. Story beats are subject to change following Product Owner review.*
 
@@ -97,27 +101,32 @@ In the game as it is now, the ritual makes a **Magic Key** that opens the **Gate
 ## Core Gameplay Loop
 
 ```
- ┌──────────────┐     ┌───────────────┐     ┌────────────────┐
- │   Explore    │ ──▶ │  Find Items   │ ──▶ │ Avoid / Escape │
- │   Cassmoor  │     │ (candles etc.)│     │  Evil Spirits  │
- └──────────────┘     └───────────────┘     └────────────────┘
-        ▲                                            │
-        │                                            ▼
- ┌──────────────┐     ┌───────────────┐     ┌────────────────┐
- │  Next Area / │ ◀── │  Perform the  │ ◀── │  Lure the      │
- │  Underworld  │     │    Ritual     │     │  Enemy (Pillow)│
- └──────────────┘     └───────────────┘     └────────────────┘
+ ┌──────────────┐    ┌──────────────┐    ┌──────────────┐    ┌──────────────┐
+ │ Find the     │──▶ │ Collect the  │──▶ │ Get into     │──▶ │ The ritual:  │
+ │ black book   │    │ 5 candles    │    │ Castle       │    │ throw the    │
+ │ (night falls)│    │ & the lighter│    │ Dreadmoor    │    │ lighter      │
+ └──────────────┘    └──────────────┘    └──────────────┘    └──────┬───────┘
+                                                                     │ Magic Key
+ ┌──────────────┐    ┌──────────────┐    ┌──────────────┐    ┌──────▼───────┐
+ │  Christmas   │◀── │ Santa comes  │◀── │ Lure Santa & │◀── │ Underworld:  │
+ │  morning     │    │ home to the  │    │ Rudolph into │    │ fetch the    │
+ │  (credits)   │    │ North Pole   │    │ the circle   │    │ pillow       │
+ └──────────────┘    └──────────────┘    └──────────────┘    └──────────────┘
+
+   All the way through: avoid Santa and Rudolph, the shadow reindeer and the spirits.
+   If one catches you, you're back at your last checkpoint with your items.
 ```
 
-1. **Explore** Cassmoor and uncover clues from the black book.
-2. **Collect** ritual components: the black book, 5 candles and the lighter.
-3. **Survive** encounters with evil spirits, Evil Santa, and the Evil Reindeer.
-4. **Perform** the ritual at the ritual site: **throw the lighter** at the candles to light them, and a giant **Magic Key** forms in a vortex in front of you.
-5. **Paddle** the canoe up the creek with the key to the **Gate of the Underworld** in the mountains past Frostbite Hollow, and unlock it.
-6. **Descend** the River Acheron into the **underworld** and find the **pillow** in the Elysian Fields.
-7. **Lure** Santa and Rudolph out of their lair with the pillow and lead them back to the ritual site, where they are turned good and jolly again.
-8. **Visit** the North Pole, where Mrs. Claus is waiting and the elves are home again.
-
+1. **Start.** Press **Play**, choose 1 or 2 players and pick Logan or Declan. You start on the Main House porch on a quiet afternoon, and nothing hunts you yet.
+2. **Find the black book** on the old writing desk in the Main House. The opening scene plays for everyone, night falls and the book opens as the quest log (**Book** button or **B**), which ticks off each step. From now on the candles and the lighter can be taken, and the enemies come out: Santa and Rudolph prowl the streets, three shadow reindeer run the roads and five spirits haunt the town.
+3. **Collect** the 5 candles and the lighter around town. Items are shared by both players. Walk over checkpoints on the way so that being caught brings you back nearby.
+4. **Get into Castle Dreadmoor** at the end of Wraithwood Road: dodge the boulders and swinging logs on Boulder Run, crank the drawbridge down at the winch and cross between the gargoyles' fire. If you pick up the magic wand from the Creek Spring gazebo first, the boulders, logs, gargoyles and moat all stop.
+5. **Perform the ritual** at the altar in the courtyard (hold **E** with the book, the candles and the lighter). The candles appear on their stands and wait: **throw the lighter** at them to light them. The runes blaze and a giant **Magic Key** forms. The ritual also frees Santa's three elves, who go home to the North Pole.
+6. **Open the Gate of the Underworld** in the cliff over the creek's last pool, beside Santa's Lair: paddle the canoe up the creek from the Cassmoor Woods pond (or walk up and swim the last bit) and use the key on the lock.
+7. **Fetch the pillow.** Go down the River Acheron, cross the Styx, get past Cerberus, the Asphodel Meadows and the fire river to the Elysian Fields, and take the pillow from its shrine. A portal there takes you back to the gate pool.
+8. **Lure Santa and Rudolph.** Carry the pillow into their lair, or near them while they prowl. They follow you instead of chasing, and nobody can catch whoever carries it. Lead them back to the stone circle in the castle courtyard, where they turn good and jolly. **Christmas is saved**, and the shadow reindeer and spirits vanish.
+9. **See them home.** Santa and Rudolph rise into the sky and fly home. At the North Pole (at the end of North Pole Lane and the candy-cane path) Good Santa arrives, Mrs. Claus welcomes him on the porch, Rudolph is back in his stall and Santa sits in his armchair.
+10. **Christmas morning.** Talk to Santa. Everyone wakes by the Main House tree on a sunny morning with presents at home and in Town Square, the credits roll, and you can keep exploring Cassmoor as long as you like.
 
 ## Requirements
 
@@ -328,7 +337,7 @@ NightmareInCassmoor/
 │   │       ├── GiantChase.client.luau            # Roars, stomps, Rudolph's bell, Santa's taunts, his pillow and jolly lines, and the caught screen
 │   │       ├── InventoryController.client.luau   # Draws the ritual item list on the HUD
 │   │       ├── LeafCrunch.client.luau            # Dead leaves crunch underfoot on the Frostbite Hollow path
-│   │       ├── Map.client.luau                   # The minimap, the full map (M) and the "Discovered" pop-up and sting
+│   │       ├── Map.client.luau                   # The minimap, the full map (M) and the "Discovered" pop-up
 │   │       ├── NorthPole.client.luau             # The North Pole's toy trains, the workshop conveyor belt and its spinning gears, its Christmas music and its sound effects
 │   │       ├── Playground.client.luau            # Moves the swings, seesaw, rockers and merry-go-round, and slides you down the slide
 │   │       ├── PortalTravel.client.luau          # Walk through a portal to come out of the one it links to
@@ -351,10 +360,9 @@ NightmareInCassmoor/
 │       ├── Cassmoor/
 │       ├── RitualSite/
 │       └── Underworld/
-├── docs/                     # Design notes, story drafts, concept art
 ├── aftman.toml               # Pins the Rojo version
 ├── default.project.json      # Rojo project file
-├── IMPLEMENTATION_PLAN.md    # Step-by-step build plan and progress
+├── LICENSE
 └── README.md
 ```
 
@@ -395,6 +403,7 @@ Workspace.Cassmoor.Greybox
 ├── Creek                    # Cassmoor Creek's structures: the tunnel under the 4-way stop (Creek_Tunnel: ravine walls, walkways, stairs, railings, ribs, lamps, footbridge and waterfalls), the two Main Street bridges, the footbridges and the Park_Waterfall
 └── Pets                     # German Shepherd, orange cat, tabby cat and fluffy white cat (driven by PetSystem)
 ServerStorage.North_Pole_Elves # Jingle, Twinkle and Pip (R15, tagged NorthPoleElf, Bed attribute 1-3), copied into the North Pole by NorthPole once the ritual is done
+ServerStorage templates       # Shadow_Reindeer_Template, Spirit_Template, Elf_Spirit_Template, Good_Santa_Template, Castle_Raven_Template and Castle_Wraith_Template
 Workspace.RitualSite         # Runes, dead trees, gravestones, mist, wisps, and the Ritual_Altar (altar, book, candle stands, Altar_Prompt), in the courtyard of Castle Dreadmoor
 Workspace.Underworld         # Underworld_Gate (doors, lock, Prompt_Spot, Canoe_Barrier, Portal_UnderworldGate), Acheron_Tunnel, Styx (docks, Ferry, shades, mist), Cerberus_Gate, Asphodel_Meadows (Lethe), Phlegethon, Tartarus, Palace_of_Hades, Elysian_Fields (Pillow_Shrine with the Pillow, Portal_Elysium)
 Workspace.Terrain            # The snow ground under the whole town (top at y 0), Cassmoor Creek, Creek Spring, the hill, moat, courtyard and Boulder Run of Castle Dreadmoor and the snow ground west of town round it, the woods pond, the pine forest floor, the snowy hills at the map edges, the lair mountain, the snow over the east side of town, the park creek, the salt pile, and the snow ground, creek branch, moat and island of the North Pole
@@ -405,14 +414,154 @@ StarterGui.MainMenu          # Menu layout: Card with Main, Settings, Credits an
 
 Doors: a door is a Model tagged `Door` with one child Model per leaf, each holding a part named `Leaf` (its width along the leaf's X). Give the leaf `OpenAngle` and `HingeSide` (1 or -1) to swing it, or `SlideOffset` (a Vector3 in the leaf's space) to slide it. On the door, `Sound` picks Wood, Glass, Metal, Barn, Gate or Garage, and `Label`, `StartOpen` and `PromptDistance` are optional. The Public Works bay doors (PlowSystem) and the lair door (LairDoor) work their own way.
 
-Animals are found by attribute, so new ones work without code changes: cows and bulls need `AnimalInteractionReady = true` (a name starting with "Bull" makes it a bull), and pets need `PetKind` set to `Dog` or `Cat`.
+## Technical Notes
+
+How the game is built, system by system: the tags, attributes, numbers and gotchas the scripts rely on. What each place and character is like for the player is in [Current Build](#current-build), [Characters](#characters) and [Locations](#locations).
+
+### Architecture
+
+The game is **server-authoritative**: the server owns game state (inventory, ritual progress, enemies, the story), and clients only handle input, UI, sound and visual effects. Clients talk to the server through the `RemoteEvent`s in `ReplicatedStorage.Remotes`.
+
+```
+┌──────────────────────────────── CLIENT ────────────────────────────────┐
+│  MainMenu · HUD · QuestLog · ThrowController · Map · Story (scenes)     │
+│  RitualAtmosphere (lighting) · AudioMix (volume) · effects and sounds   │
+└───────────────────────────────────┬────────────────────────────────────┘
+                                    │ RemoteEvents (checked on the server)
+┌───────────────────────────────────▼──────────────── SERVER ────────────┐
+│  GameManager ─ starts every module in order                             │
+│  Story: OpeningScene · Inventory · RitualSystem · ThrowSystem ·         │
+│         Underworld · LureSystem · LairGiants · NorthPole · Homecoming   │
+│  Enemies: LairGiants · EnemyAI (Catch, Patrols, EvilReindeer, Spirits)  │
+│  Players: CharacterSelect · Checkpoints · StoryTools                    │
+│  World: CastleDreadmoor · Doors · Vehicles · PlowSystem · MapSystem ... │
+└─────────────────────────────────────────────────────────────────────────┘
+               ReplicatedStorage.Modules: ItemConfig, ThrowConfig,
+               CharacterLooks, CreekLines ... (shared by both sides)
+```
+
+Each server system is a **ModuleScript**. The one `GameManager` Script requires them and starts them in order, so systems can call each other (for example `Inventory.Has(player, "Lighter")`).
+
+**Golden rule:** never trust the client. Any request from a client ("I picked up the lighter", "I threw the lighter") is checked on the server before it changes game state.
+
+**Story attributes on `workspace`**, in the order they're set:
+
+| Attribute | Set by | When |
+| --- | --- | --- |
+| `NightmareStarted` | `OpeningScene` | The black book is found |
+| `RitualPerforming` | `RitualSystem` | While the ritual runs (cleared 4 s after the key forms) |
+| `AwaitingFlame` | `RitualSystem` | While the candles wait for the lighter |
+| `RitualDone` | `RitualSystem` | The Magic Key has formed |
+| `CastleSpellBroken` | `CastleDreadmoor` | The magic wand is picked up (any time) |
+| `UnderworldOpen` | `Underworld` | The key opens the Gate of the Underworld |
+| `ChristmasSaved` | `LairGiants` | Santa and Rudolph are turned good in the circle |
+| `ElvesHome` | `NorthPole` | The elves reach their bedroom (after `RitualDone`) |
+| `SantaHome` | `NorthPole` | Santa has met Mrs. Claus on the porch |
+| `ChristmasMorning` | `Homecoming` | Someone has talked to Santa at home |
+
+**Player attributes:** `Character` (Logan or Declan), `Checkpoint` (the last pad's name), `CaughtBy` (shows the caught screen), `ChilledUntil` (a spirit's touch), `Sleeping` (in a sleeping bag), and the volume settings `MasterVolume`, `MusicVolume`, `EffectsVolume` and `AmbienceVolume`.
+
+### Building the map
+
+**🔒 Privacy rule: Cassmoor is fictional.** Because the game will be public, the map must **not** be based on where anyone on the team actually lives:
+
+- Don't recreate real homes, streets, schools, parks or neighbourhood layouts.
+- Don't use real addresses, street names, house numbers or recognisable local landmarks or businesses.
+- Don't model the inside of anyone's real house (room layout, belongings, family photos).
+- Mix ideas from movies, books and imagination instead. A good test: *someone who knows the team shouldn't be able to recognise any place in the game.*
+
+**General**
+
+- The greybox lives in `Workspace.Cassmoor.Greybox` so it can be swapped for detailed models later. Aim for a town that takes about 2–3 minutes to cross on foot.
+- North is −Z. The town's snow terrain has its top at y 0; creek water is at y −4 (`CreekLines.WATER_Y`) and −20 in the tunnel and gorge (`GORGE_WATER_Y`). Invisible walls in `Boundaries` close the map: x −1040 (Castle Dreadmoor), −492 (the pine forest) and 840 (east), z −1814 (north) and the far south past the underworld (z 5206). Only `Spawn_Main_House` is enabled.
+- **Streaming:** models that must be seen from far away or found by scripts at any distance are `ModelStreamingMode = Persistent` (`Hollow_Gloom`, the snow plows, the portals, `MenuCamera`, the lair giants); small animated models are `Atomic` so all their parts arrive together. Things the server builds at runtime (`Workspace.Enemies`, `Christmas_Morning`) follow the same rule.
+- **Animals** are found by attribute, so new ones work without code changes: `AnimalInteractionReady = true` for cows and bulls (a name starting with "Bull" makes it a bull), `PetKind = "Dog"` or `"Cat"` for pets. They're anchored and moved by the server with `PivotTo`, with the pivot at their feet. When swapping in detailed models, keep the attributes, the part names (`Head`, `Tail`, `CowMoo`) and the pivot.
+- **Seats** tagged `LogSeat` (with an optional `SeatLabel`) have `CanTouch` off so bumping into them doesn't sit you; `Campsite` gives each a **Sit** prompt.
+- **Ladders:** walking off a deck doesn't grab a ladder in Roblox. An invisible part tagged `LadderTop` (facing out, with a `HangAt` attribute) at the top lets the `Campsite` client put you on the ladder when you walk over it.
+- **Terrain:** to move terrain use `Terrain:CopyRegion`/`PasteRegion` slice by slice; to raise ground, shift voxel columns with `ReadVoxels`/`WriteVoxels` (voxel surface = cell bottom + 2 + 4 × occupancy). Leave columns with water in them alone.
+- **Gotchas:** text in a `RichText` label must write `<` as `&lt;`. The Glass material hides `SurfaceGui` text behind it, so see-through windows with signs behind them use transparent SmoothPlastic. Lights inside multi-storey buildings need `Shadows` on, or they shine through the floor above. Signs use `SurfaceGui`s with `SizingMode = PixelsPerStud`.
+
+**Areas**
+
+- **Frostbite Hollow and the lair.** The brick wall crosses town at z 1435 (an invisible `Swimmer_Block` under its creek arch). Frostbite Pass climbs from y 0 to y 40 at the clearing (never steeper than about 4%); the Hollow climbs from y 40 at the archway (z 2125) to y 96 at the lair (floor y 97). `RitualAtmosphere`, `HollowAir` and `CreepySounds` start at the archway and are full from z 2260 (darkest from z 2460). The iron fence has invisible `Collision` sheets, which the `Canoe` collision group passes through. Trees tagged `SwayTree` (`Base`, `Height`, `Kind` attributes) sway within 110 studs of the camera with `BulkMoveTo`, every other frame; `Perch_Branch` and `Perch_Snow` parts don't move, so the owls stay put. Owls tagged `CreepyOwl` watch within 70 studs; only `Skittish` ones fly, at 22 studs (`OwlSystem` decides, the client plays it), and come back a minute later. Leaf drifts are tagged `LeafPatch` with a `Radius`. `GhostDeerHerd` moves six ghost deer (template `ReplicatedStorage.Assets.Ghost_Deer`): at most one within 90 studs of a player, and one crosses the path every 16–32 s. The lair's dolls (`CreepyDoll`) turn only while off screen, within 50 studs.
+- **Cassmoor Creek.** `CreekLines` holds the centre lines (`West`, `East`, `South`, `North`; points on `South` carry the water height as a third number, and `AT_WATER_Y` lists the lines at `WATER_Y`) and `waterfalls`. The map, the canoe, `CreekSounds` and the crayfish all read it.
+- **Vehicles** (`Vehicles` + `VehicleDriver`, tags `Snowmobile`, `Bicycle`, `Canoe`). Speeds in studs/s: running 16, bicycle 21, Santa 22, Rudolph 24, snowmobile 48, canoe 14. The rider's client drives (network ownership); a vehicle left alone for 150 s goes home. The canoe raycasts the terrain ahead and stops if it isn't water; within 18 studs of a waterfall it looks from above the falls so it can drop down and climb back. It and its paddler are in the `Canoe` collision group (no collisions with `Default`), and getting out puts you on dry ground within 32 studs.
+- **Snow plows** (`PlowSystem`, tag `SnowPlow`, `Bay` attribute): one leaves every 70–160 s at 22 studs/s; asphalt marked `PlowRoad` gets a layer of snow (`Workspace.Road_Snow`) that they clear and that grows back. A plow knocks players aside (25 damage).
+- **Portals** (`PortalTravel`, tag `Portal`, `PortalId`/`LinksTo`, `Enabled = false` switches one off; streamed `Persistent`). Not usable while riding a vehicle.
+- **Crayfish** (`Crayfish` client, `CrayfishCatch`, `Remotes.Crayfish`): they follow the `Creek_Path` points, flee anyone moving faster than 3 studs/s within 9 studs, and slip away 30% of the time when caught. Gamepad and touch dropping is a `DropCrayfish` InputAction in a `CrayfishContext`, enabled only while one is held. A caught one is replaced after 45 s; a dropped one leaves after 90 s.
+- **Playground** (`Playground` + client, rides tagged `PlaygroundRide` with `RideType` and `Pivot`): each client moves the rides itself. The merry-go-round's push is stored in `Angle0`/`Omega0`/`T0` and worked out by `PlaygroundMotion`, so everyone sees the same angle. `GhostUntil` sets an empty swing swinging.
+- **Campsite** (`Campsite` + client, `Remotes.Camp`): `SleepingBag`, `CampItem` (with `ItemName` and a `Handle`; the original waits in `ServerStorage.CampItemsInUse` and comes back after 120 s on the ground), `Campfire` (`Lit` attribute), the bucket (`Full`; fills where `ReadVoxels` finds water within 7 studs, or at a well) and the `Telescope` (`ViewFrom`, `Target`; the server streams in the area round `ViewFrom`).
+- **Home life** (`HomeLife` client): `FireCrackle` (only while `Lit`), `PetSnake`, `SingingFish` and `PlayableMusic` (the server writes `SongStart`; `Song` and `SongLength` attributes), `RockingChair` (rocks in time with `GetServerTimeNow`). `Wells` handles models tagged `Well`.
+- **Pets** (`PetSystem`) path with `PathfindingService`: they notice players within 40 studs of home, follow within 75, never step onto road parts (except the Town Square paving), and cats use a 0.6 agent radius to fit through doors.
+- **Farm** (`CowSystem`, `Farm`): cows walk only while a player is near the pasture, drink at `DRINK_SPOTS` and walk `BARN_ROUTE` to a free `Cow_Spot`. Hens (`Chicken`) lay up to 3 eggs per nest (`BrownEggs`).
+- **Town Square shops** (`TownShops` + client, `Remotes.Shop`): Models tagged `ShopItem` (`ItemName`, `Use` = Eat, Drink, Hammer or Swing, `ActionText`, a `Handle`) give a Tool copy (one of each, up to 8; food lasts three clicks). Parts tagged `ShopAction` run their `Action` (Register, Bell, Gong, PunchBag, BoardBreak, PaintShaker, KeyCutter, FuelPump, Mister, Globe, Read or Message).
+- **Christmas lights** (`ChristmasLights` client): a Folder or Model tagged `ChaseLights` with `Mode` (`Chase`, `Blink` or `Twinkle`), `Steps` and `Interval`; its `Bulb` parts have `LitColor` and `Step`. Only within 260 studs.
+- **Live map** (`MapSystem`, `Map` client, `Remotes.Map`). The server builds everything the map can draw at startup (with streaming the client only has nearby parts): places from `MapSystem.PLACES` (a region, a label spot and shapes, taken from models with `from` paths or given as rectangles and circles), and roads, paths and creek lines cut into pieces of up to 60 studs. It checks each player every 0.4 s on a 100-stud grid; a piece is found within 80 studs. Discoveries are saved in the `MapDiscoveries` data store under `User_<UserId>` with `UpdateAsync` (every 2 minutes, on leaving and on shutdown). In Studio this needs **Studio access to API services**; without it the map starts empty each time.
+- **Castle Dreadmoor** (`CastleDreadmoor` + client). The stone circle's centre is (−700, 50, −1560) (`RitualSystem.CENTER`, `RitualAtmosphere`, the giants' `siteSpot`s). The drawbridge turns round its hinge over 6 s (winch: hold E 1.5 s) and rises again once it's been down 90 s with nobody within 80 studs, but never during the ritual. Boulders roll every 3.2–5.2 s while someone is within 320 studs (top speed 42). The logs swing with periods of 3.6 and 3.0 s through 58°; the client swings them from `GetServerTimeNow()` and the server works out where they are from the same formula. Gargoyles (`CastleGargoyle`) take turns on a 7 s cycle with their eyes flaring 0.8 s before. Wraiths (`CastleWraith`, template in `ServerStorage`) fly on routes from their `Radius`, `RadiusSwing`, `Height`, `HeightSwing`, `Speed`, `Weave` and `Phase` attributes, within 700 studs of you. The wand (`FloatingWand` tag) sets `CastleSpellBroken`.
+- **The North Pole** (`NorthPole` + client). Island centre (570, −1420), moat radius 150–190. The candy-cane path follows `x = 245 + 135t, z = −1420 + 40 sin(2πt) sin(πt)`. The client turns `ToyTrain`s (`Centre`, `Speed`), carries `ConveyorBelt` toys (`Centre`, `HalfLength`, `Radius`, `Speed`, each toy's `Offset`) and spins `SpinningGear`s within 220 studs, and plays the Christmas playlist inside the gate (x > 436 and within 150 of the centre). The map's North Pole region starts at the gate (x 432), so the path doesn't give it away. Mrs. Claus (`MrsClaus`, R15, network owner the server) is walked with `PathfindingService` between her spots. The elves (`NorthPoleElf`, `Bed` 1–3) wait in `ServerStorage.North_Pole_Elves` and open doors with `Doors.SetOpen(door, open)`; if the server starts with `RitualDone` set, they're simply at home.
+- **The underworld** (`Underworld` + client) is in the same place as the town (the cavern is terrain at x −232..232, z 3880..5156); players move with `PivotTo` or the portals. If it ever gets too big, `TeleportService:TeleportAsync()` to a separate place is the fallback. Parts tagged `UnderworldHazard` (the fire river, Tartarus) throw you back to safety.
+
+### Menu, players and checkpoints
+
+- **Main menu.** `StarterGui.MainMenu` (`IgnoreGuiInset`, `ResetOnSpawn = false`, set in `init.meta.json`). The layout is built in Studio: `Card` holds `MainPage` (title, tagline and the `ButtonStack`) plus `SettingsPage`, `CreditsPage` and `QuitPage`, each with a `BackButton`. `MenuController` shows one page at a time; if you rename buttons or pages in Studio, update it to match. The player-count, waiting and character pages are built in code from the Studio ones (`QuitPage` as the page template, the Play button as the button template).
+- **Settings.** Four volume rows (Master, Music, Sound Effects, Ambience): `MenuController` clones the Studio-built Master row for the other three. Each moves in steps of 10% and sets its player attribute, which `AudioMix` applies.
+- **Behind the menu.** `MenuCameraPoint` sits inside a Model streamed `Persistent`, and the controller calls `RequestStreamAroundAsync` so the castle is there to look at; the backdrop is 0.45 transparent. Your character's root is anchored on the client and the touch controls are hidden until **Play**. Roblox doesn't let a game close itself, so **Quit** explains how to leave through the Roblox menu.
+- **Characters** (`CharacterSelect`, `CharacterLooks`, `Remotes.ChooseCharacter`). The menu sends `("Hello")` and `("Pick", name)`; the server answers `("Picks", picks)`, `("Taken", name, byName)` or `("Chosen", name)`. Picks are handled one at a time, so two clicks on the same boy give him to the first. The pick is stored in the `Character` attribute and freed when the player leaves. Choosing reloads the character with `Player:LoadCharacterWithHumanoidDescriptionAsync`; `CharacterSelect.Respawn(player)` does the same after a catch, and any other respawn is dressed on `CharacterAdded` with `Humanoid:ApplyDescriptionResetAsync` (checked with `CharacterLooks.IsWearing`). `StarterPlayer.LoadCharacterAppearance` is off. `CharacterSelect.NameOf(player)` gives the boy's name for captions. The name over the head is `Humanoid.DisplayName`. Declan is `HeightScale` 0.88 with width and depth 0.92.
+- **Menu portraits** are built on the client with `Players:CreateHumanoidModelFromDescriptionAsync` in a `WorldModel` inside a `ViewportFrame`; a model built on the server and copied over doesn't show its layered clothing. Both use the same camera, so Declan looks shorter.
+- **Outfits** are catalog items, which any game can put on a character. Items by other creators can be taken off sale or moderated; if a piece goes missing, swap its id in `CharacterLooks`.
+- **2 players.** The place's server size is 2 (Open Cloud `serverSize`, also under Game Settings → Places). 2 Players calls `SocialService:CanSendGameInviteAsync` / `PromptGameInvite`.
+- **Checkpoints** (`Checkpoints`): every 0.5 s, a player within 14 studs of a pad in `Greybox.Checkpoints` gets its name in `Checkpoint` and a "Checkpoint reached" notice (quiet for the first one). On `CharacterAdded` the new character is moved onto that pad, facing the pad's front.
+
+### Items, the black book and the quest log
+
+- **Items.** `ReplicatedStorage.Modules.ItemConfig` defines every item (name, HUD label, icon, how many are needed, list order, `NeedsBook`); adding one there puts it on the HUD. Pickups are anything tagged `Pickup` with an `ItemId` attribute; `Inventory` adds a **Pick up** prompt (E) if the model has none. Counts are shared by the team. A `collected` guard stops two players taking the same item, and only living players can pick up.
+- **Inventory API** (server): `Inventory.Count(itemId)`, `Inventory.Has(player, itemId, amount?)`, `Inventory.Remove(player, itemId, amount?)`, `Inventory.HasEverything()`, `Inventory.OnCollected(callback)`. The `player` argument is kept so the API won't change if inventories become per-player.
+- **Networking and HUD.** The server sends the whole count table with `InventoryChanged:FireAllClients(counts)`; a client that joins late calls `InventoryChanged:FireServer()` for a snapshot. The HUD (`StarterGui.HUD.ItemList`, built in Studio) clones its hidden `RowTemplate` for each item and stays hidden until **Play**.
+- **Prompt keys:** items use **E**; the dog and cats use **G** and **F**, because Roblox shows only one prompt per key and the pets' prompts were hiding items.
+- **Story tools** (`StoryTools.Give/Take/Has/Holder`): the Magic Key, the pillow, the magic wand and the lighter are Tools in `ReplicatedStorage.Assets` with a `StoryItem` attribute. They're also put in StarterGear so they survive a respawn. If the holder leaves, each goes back where it belongs: the key over the altar, the pillow to its shrine, the lighter to the other player.
+- **The opening scene** (`OpeningScene`): the first time the `BlackBook` is collected it sets `NightmareStarted`, sends `Story.Nightmare(nil, finderName)` to everyone and, 13 s later, `Story.OpenBook(finder)`; the other player gets a notice. The scene (`Story.client`, kind `Nightmare`) never moves the camera, so it can't break anything: a `ColorCorrectionEffect` flicker for 3 s, the APM "Midnight Horror - Sting", sleigh bells, thunder, Evil Santa's laugh (an `AudioTextToSpeech` in his lair voice, VoiceId 1, pitch −9, speed 0.8, with an echo, generated when the game starts), a red flash, camera shakes and four captions.
+- **Locked items:** `Inventory` refuses items marked `NeedsBook` (the candles and the lighter) until `NightmareStarted`, and `LairGiants.checkForIntruders` does nothing until then.
+- **Quest log** (`QuestLog.client`): its own ScreenGui, shown once `NightmareStarted` is set and the HUD is on. The **Book** button sits under the item list; B, D-pad up or the button toggle it through the Input Action System, and while it's open a high-priority sinking context closes it with gamepad B or the X. The right page lists 8 steps: candles and lighter (inventory), reach the castle (noticed on the client within 230 studs of it), `RitualDone`, `UnderworldOpen`, the pillow (inventory), `ChristmasSaved`, `SantaHome` and `ChristmasMorning`. A step counts as done if any later step is, and a red dot marks a step reached since the book was last opened. The book's words are a first draft in this script.
+
+### Enemies
+
+- **Everything waits for `NightmareStarted`.** The shadow reindeer and spirits live in `Workspace.Enemies` (created at runtime, each model `Atomic`) and vanish in gold sparkles once `ChristmasSaved` is set.
+- **The shared catch** (`EnemyAI/Catch`): `Catch.Player(player, byName)` sets `CaughtBy` (`GiantChase.client` shows "<byName> caught you!"), stops the player and after 1.6 s respawns them with `CharacterSelect.Respawn`; the checkpoint does the rest. `Catch.CanCatch` is false while riding a snowmobile, carrying the pillow, already caught, or for 6 s after respawning (`Catch.JustRespawned`).
+- **Street routes** (`EnemyAI/Patrols`): closed loops of points along the road centrelines: `Patrols.Santa`, `Patrols.Rudolph` and the three `Patrols.Reindeer`, plus `Patrols.Nearest(route, position)`. Change the points there to change where they go.
+- **Santa and Rudolph** (`LairGiants`, models tagged `LairGiant`, `GiantState` attribute: Home, Waking, Chasing, Returning, Lured, Patrolling, Saving, Saved, Leaving, Gone).
+  - *In the lair:* walking halfway into the cavern wakes them; they shrink to about 23 studs tall to fit the 26-stud door and chase the nearest player. The lair door (`LairDoor.SetLocked`) stays open while they hunt. They give up at z 2610, a third of the way back along the path, and walk home.
+  - *In town:* at night, with both at home, nobody near the lair and no pillow out, they come out together 75 s after the book (a prowl lasts 150 s, then they rest at home for 90 s before the next), appearing in red smoke on their routes ("The ground shakes..." within 300 studs) and walking at 12 studs/s. They spot catchable players within 90 studs with a clear line of sight, path to the last place they saw you every 0.7 s (`PathfindingService`, agent radius 4, height 12, no jumping) and give up after 6 s without seeing you or getting closer. When the prowl ends, or once one catches someone, it vanishes home.
+- **Shadow reindeer** (`EnemyAI/EvilReindeer`, template `ServerStorage.Shadow_Reindeer_Template`): the anchored `Body` is moved each Heartbeat with a ground raycast and a gallop bob. **Trot** at 13 studs/s, looking every 0.25 s for a catchable player within 55 studs it can see; **Warn** for 0.9 s (snort, eyes flare); **Dash** at 34 studs/s for up to 2.4 s, turning at most 55°/s, stopping at anything solid ahead and catching anyone within 5 studs; **Rest** 2.5 s; **Return** to the nearest route point (in a puff of smoke if stuck for 0.8 s or after 12 s). The hooves are a looping `AudioPlayer` that follows its speed, heard up to 110 studs.
+- **Spirits** (`EnemyAI/Spirits` + `Spirits.client`, templates `Spirit_Template` and `Elf_Spirit_Template`). Five spirits (`EvilSpirit`) drift within 65 studs of their haunts at 4.5 studs/s and go straight for the nearest player within 60 studs at 9 studs/s, through walls, never more than 110 studs from home. A touch (3.5 studs) sets `ChilledUntil` (server time + 3 s) and `WalkSpeed` 7; the spirit then sets `Faded` for 8 s and drifts off. The client fades them with `LocalTransparencyModifier` (seen within 22 studs, gone by 60) and plays the frost screen and ice crackle. Whispers are a looping `AudioEmitter`, heard within 45 studs. The three elf spirits (`ElfSpirit`) float outside the North Pole gate, caption "Help us..." within 22 studs (every 25 s per player), and fade out once `RitualDone` sets `Freed`.
+
+### The ritual, the lighter and the lure
+
+- **The ritual** (`RitualSystem.perform`): hold E at the altar with the book, 5 candles and the lighter (missing items are listed). The book opens, the candles appear and are tagged `RitualTarget`, `AwaitingFlame` is set and the caption "Throw the lighter at them to light them!" repeats every 45 s. `RitualSystem.LightCandles(candle)` lights all five starting from the one hit; then the runes blaze, the ground shakes and the **Magic Key** forms in a vortex in front of whoever started it. "Take" gives the `Magic_Key` tool; if its carrier leaves before the gate is open, it floats back over the altar.
+- **The lighter tool.** `ReplicatedStorage.Assets.Lighter_Tool` (`StoryItem` "Lighter", can't be dropped). `ThrowSystem` gives it when the lighter is collected; if whoever has it leaves, it goes to the other player or the next to arrive.
+- **Aiming** (`ThrowController.client`): an `InputContext` (enabled only while the lighter is in your hand) with one Bool `InputAction`, bound to `MouseLeftButton`, `ButtonR2` and a THROW `TextButton` (shown when `UserInputService.PreferredInput` is Touch, just left of the jump button). Holding charges a strength from 0.15 to 1 over 1.1 s. A `Beam` between two attachments on `Terrain` draws the arc as a Bézier curve, with a ring where it lands (found by stepping the path with raycasts). Letting go fires `Remotes.ThrowLighter(direction, strength)`. A click that starts on a button or panel doesn't aim.
+- **Throwing** (`ThrowSystem`): checks the arguments (types, NaN, size), a 0.8 s cooldown and that the lighter is in the thrower's hand, then launches a server-owned copy at `ThrowConfig.Speed(strength)` (40 to 105 studs/s). It's grippy and doesn't bounce. `ThrowConfig` is shared by the arc and the throw, so they match (tested to within 0.2 studs). Each frame the path is checked against `RitualTarget` candles (within 3 studs counts). A miss settles (or after 8 s) with a **Pick up** prompt; a lighter that falls below `FallenPartsDestroyHeight + 40` or into water comes back to the altar after 10 s.
+- **The gate** (`Underworld`): hold E at the lock (from the canoe, or swimming) with the key. The doors open, `CanoeBarrier` goes, `UnderworldOpen` is set and `Portal_UnderworldGate` is enabled.
+- **The pillow** (`Pillow_Tool`, `StoryItem` "Pillow") waits in the Elysian Fields shrine and goes back there if its carrier leaves.
+- **The lure** (`LureSystem`, `LairGiants`): `LureSystem` records the carrier's trail (a point every 4 studs; a gap over 60 studs is a jump, such as a portal). When the carrier comes into the lair or within 100 studs of the giants, they go **Lured** and walk the trail (Santa 18 and Rudolph 32 studs behind, speeding up to 75 when they fall behind and puffing across jumps). Once a lured giant stands in the circle (and the other arrives, or after 25 s), both are **Saved** and `ChristmasSaved` is set.
+
+### The ending
+
+- **`Homecoming`** waits for `ChristmasSaved`. After 20 s it calls `LairGiants.Depart()`: the giants go `Leaving`, rise 120 studs while spinning over 6.5 s in a burst of sparkles, then go `Gone` (moved to `ServerStorage`). 7 s later it calls `NorthPole.SantaComesHome(Homecoming.ChristmasMorning)` and tells everyone to visit Santa.
+- **`NorthPole.SantaComesHome`:** Good Santa (`ServerStorage.Good_Santa_Template`, built from Mrs. Claus's R15 rig with a Santa outfit made of parts) appears at the gate with sparkles and sleigh bells. Mrs. Claus's routine is cancelled and she goes out through the front door (`Doors.SetOpen`, so it works even if the elves shut it) to meet him on the porch. While they talk, Rudolph appears in his stall (a clone of Blitzen at x 540 with a glowing red nose, and the sign changes to "Welcome home, Rudolph! ♥") and `SantaHome` is set. She goes back to her routine; he goes in, the front door shuts, he sits in `Santas_Armchair` and his **Talk** prompt turns on.
+- **Christmas morning:** the first time anyone talks to Santa, 8 s later `Homecoming.ChristmasMorning()` runs (once). It sends `Story.Morning(nil)` to everyone and, after the 2.6 s white fade-in, sets `ChristmasMorning`, builds `workspace.Christmas_Morning` (10 presents under the Main House tree, and a 2.4× copy of that tree with 16 presents on the Town Square paving), sets everyone's checkpoint to the Main House and moves them beside the tree. `Story.client` plays the captions, the Christmas music (through `AudioMix` Music) and the credits (taken from the menu's credits page), then a "Merry Christmas!" notice. `RitualAtmosphere` switches to a sunny morning at once (ClockTime 9).
+
+### Sound and lighting
+
+- **Volume** (`AudioMix`, client): builds `SoundService.AudioMix`, an `AudioFader` each for Music, Ambience and Effects into a Master fader and the `AudioDeviceOutput`. Client scripts play through `AudioMix.Output(category)` or `AudioMix.Connect(source, category)` instead of making their own output. `SoundService.DefaultListenerLocation` is `None` and AudioMix puts an `AudioListener` on the camera, wired into Effects, so every 3D `AudioEmitter` follows the Effects volume. Old `Sound` objects are put in the `LegacySounds` SoundGroup (Master × Effects). New sounds should use the Audio API (`AudioPlayer`, `AudioEmitter`).
+- **Lighting** (`RitualAtmosphere.client`) is the only script that sets `Lighting`. It keeps a base look (afternoon, then night from `NightmareStarted`, ClockTime 21.6 with blue ambient and thicker haze, then morning from `ChristmasMorning`) and blends towards each zone's look by distance: the castle's stormy gloom, Frostbite Hollow, each underworld zone, the North Pole's rosy dusk (clock 17.8, full within 230 studs of the centre, gone by 330) and the ritual's purple dark while `RitualPerforming` (full within 75 studs, gone by 190).
+- **Audio rules:** only use audio you own, that is free to use in the Creator Store, or that is in the public domain; don't upload copyrighted songs. Keep it **spooky, not gory** (NFR-03): scares come from sound, darkness and surprise.
 
 ## Getting Started
 
 ### Prerequisites
 
 - [Roblox Studio](https://create.roblox.com/) (latest version)
-- A Roblox account with access to the place (it is on the developer's account; a Group comes later, see the Implementation Plan's Step 4b)
+- A Roblox account with access to the place (it is on the developer's account; a Group comes later, see [Team Access](#team-access))
 - [Rojo](https://rojo.space/) and [VS Code](https://code.visualstudio.com/) to edit scripts (see [How to Use Rojo](#how-to-use-rojo))
 
 ### Running the Game Locally
@@ -510,105 +659,11 @@ Added porch pets that can be petted
 
 Playtesting is led by the Product Owners, **Logan** and **Declan**.
 
-### Test Checklist (per build)
-
-- [ ] Play asks how many players; 1 Player goes to Choose Your Character, 2 Players opens the friend invite and a waiting page (Start Without Them goes on to choosing), and someone joining a game already going goes straight to choosing
-- [ ] Both character cards show the boy in his outfit, Declan shorter; picking one starts the game as that boy, with his name over his head, and he keeps his look, height and name after being caught or falling off the map
-- [ ] With two players (Studio: Test → Clients and Servers, 2 players), each picks a different boy, the other's card greys out with "Taken by" and their name, clicking the same boy at the same moment gives him to only one of you, the other player gets a notice saying who you're playing, and when a player leaves their boy is free again
-- [ ] Main menu loads and all buttons work (Play, Settings, Credits, Quit, and Back on each page); behind it the camera drifts slowly in front of Castle Dreadmoor and your character doesn't move
-- [ ] The four volume rows (master, music, sound effects, ambience) go up and down in tens; music at 0% is silent, and sound effects and ambience follow their own rows
-- [ ] On a phone the menu fits on screen and the thumbstick and jump button only appear after Play
-- [ ] Players start on the Main House porch; walking onto a checkpoint shows "Checkpoint reached" (not for the first one), and being caught brings you back to the last checkpoint you reached, facing on, with your items
-- [ ] The dog and cats walk up to you near their homes, can be petted (G for the dog, F for the cats), and go back to their porch when you leave
-- [ ] Cows moo when you come near and can be tipped; the bull chases you and stays inside the pasture
-- [ ] Wraithwood Road turns west off the north end of Main Street (the opposite way from North Pole Lane) with its signpost, and winds to the foot of Boulder Run; the map draws it as you go
-- [ ] On Boulder Run boulders roll down every few seconds (not too fast to dodge) and the two spiked logs swing across the ramp; getting hit by either sends you back to the bottom with a caption
-- [ ] The drawbridge starts raised; holding E at the winch lowers it (chains rattle, the crank turns) and the lever inside raises or lowers it; it rises on its own a while after everyone leaves
-- [ ] The gargoyles take turns breathing fire on the drawbridge, their eyes flare first, and the fire sends you back to the bank; falling in the moat sends you back to the bank too
-- [ ] Creepy music fades in inside the castle walls and out when you leave; wind, ravens, lightning and thunder round the castle; the gloom is stormy but you can still see
-- [ ] Five wraiths fly in and around the castle with glowing eyes and mist trails; getting near one makes it turn to stare and wail, and they never hurt you
-- [ ] The footbridge crosses the creek to the Creek Spring gazebo, the benches can be sat on, and the decorations are all there and lit
-- [ ] The magic wand floats and bobs over its pedestal in the gazebo; holding E puts it in your hand, everyone sees the caption, no more boulders roll, the logs settle and hang still, the gargoyles stop breathing fire and the moat doesn't throw you out, but the drawbridge stays up until someone cranks the winch
-- [ ] The ritual still works in the castle courtyard: it only goes dark and purple while the ritual is being performed (back to normal a few seconds after the key forms), and Santa and Rudolph follow the pillow over the drawbridge and through the gate into the stone circle
-- [ ] The map shows Castle Dreadmoor, the Ritual Site inside it and Creek Spring where the old site was, and the map reaches far enough west for the castle; you can't walk off the new west edge
-- [ ] Before the black book is found, candles and the lighter say "It's just an ordinary candle... for now." and can't be taken, and Santa and Rudolph don't wake in the lair
-- [ ] Picking up the black book plays the opening scene once for everyone (flicker, sting, sleigh bells, thunder, Evil Santa's laugh, red flash, captions), night falls over about ten seconds, and the book then opens for the finder while the other player gets a notice
-- [ ] The Book button appears under the item list once the book is found; it, **B** or D-pad up opens and closes the book (B on a gamepad or the X closes it); done steps are ticked, the next is in bold, later ones stay hidden, and a red dot shows when a new step has been reached
-- [ ] At night the town is dark blue but you can still find your way, the Christmas lights glow, and the castle, Frostbite Hollow, the underworld and the North Pole still get their own looks
-- [ ] Every item (book, 5 candles, lighter, pillow) can be picked up with **E**, exactly once, and the HUD list updates for everyone
-- [ ] Lighter can be found without excessive difficulty
-- [ ] Ritual completes only when the book, 5 candles and lighter are collected, and the Magic Key appears and can be taken
-- [ ] The Gate of the Underworld stays shut (and stops canoes) until the Magic Key is used on it, then opens and lights the portal beside the pool
-- [ ] The canoe goes through the gate, down the three Acheron waterfalls and onto the Styx
-- [ ] Charon's ferry crosses the Styx and you can ride it; Cerberus watches you and can be petted
-- [ ] Falling into the fire river or Tartarus throws you back to safety; drinking from Lethe blurs the screen and comes back
-- [ ] The pillow can be picked up in the Elysian Fields, and the Elysium portal takes you back to the gate pool
-- [ ] Carrying the pillow into the lair makes Santa and Rudolph follow you (and they never catch you); leading them into the stone circle turns them good and jolly
-- [ ] Picking up the lighter puts it in your hand with a hint at the bottom of the screen; holding the left mouse button (RT, or the THROW button by the jump button on a phone) draws a glowing arc and a charge bar, and letting go throws it where the arc showed
-- [ ] Clicking the Book button, the item list or the map with the lighter out doesn't throw it
-- [ ] At the ritual the candles appear and wait with "Throw the lighter at them"; a throw that hits a candle lights all five one after another and the ritual carries on to the Magic Key
-- [ ] A missed throw lands and stays put with a Pick up prompt; a lighter lost in water or off the world comes back to the ritual altar after 10 seconds
-- [ ] Evil Santa and Rudolph behave correctly in the lair
-- [ ] At night Santa and Rudolph come out to prowl the streets (with a "The ground shakes..." caption), chase you when they see you, give up when they lose you, go home after catching someone or when the prowl ends, and can be lured with the pillow
-- [ ] The shadow reindeer trot the roads with their hooves thudding, stop and snort with their eyes flaring when they see you, charge in a straight line, stop at walls, and catch you if they reach you
-- [ ] After being caught you come back at your last checkpoint and nothing catches you again for a few seconds
-- [ ] Spirits only show up when you're close, float through walls towards you and whisper; a touch frosts the screen and slows you for 3 seconds, then the spirit fades and drifts away
-- [ ] The elf spirits outside the North Pole gate say "Help us... we can't get home..." when you come near, and fade away in sparkles once the ritual is done
-- [ ] About 20 seconds after Christmas is saved, Santa and Rudolph rise out of the stone circle in sparkles and are gone
-- [ ] Good Santa walks in through the North Pole gate with sleigh bells, Mrs. Claus comes out onto the porch to meet him, Rudolph appears in his stall with the "Welcome home" sign, and Santa sits in his armchair (front door shut behind him)
-- [ ] Talking to Santa thanks you by name, then starts Christmas morning for both players: white fade, waking by the Main House tree, sunny sky, presents at home and in Town Square, captions, music and credits, then free roam
-- [ ] On Christmas morning no enemies are left, and the book's last step is ticked
-- [ ] The shadow reindeer and spirits vanish once Christmas is saved
-- [ ] Sound effects play at the correct moments
-- [ ] Snow plows leave the garage, drive their routes, honk at you and knock you aside if you stay in the road
-- [ ] Snowmobiles can be ridden (hold **E**), are about three times running speed and go back to the garage when left
-- [ ] Santa and Rudolph catch players on foot, never players riding a snowmobile, and the lair door stays open while they hunt
-- [ ] Trees in Frostbite Hollow sway in the wind and groan; only some owls fly away
-- [ ] Frostbite Hollow is foggy, windy and cold from just past the archway, you can see your breath, and leaves crunch on the path
-- [ ] Icicles hang from the Frostbite Hollow branches, and the storm clouds and mountain fog show from far away
-- [ ] Walking through the portal in the farm barn's hayloft takes you to the Frostbite Hollow clearing, and the portal there takes you back up to the loft
-- [ ] In the park playground you can swing, seesaw, rock on the reindeer and duck, spin and ride the merry-go-round and go down the slide, and jumping gets you off
-- [ ] Standing still by the park creek, a crayfish creeps up and you can catch it with E; clicking snaps its claws, clicking by the creek lets it go, and Backspace, B on a controller or the on-screen Drop button on a phone drops it on the ground (or back into the creek) where anyone can pick it up
-- [ ] Cassmoor Creek runs from the moat behind the Main House backyard, the Modern House and the Log Cabin, into the pond, through the tunnel under the 4-way stop and out into the gorge, which the park creek pours into, and through Frostbite Hollow; the tunnel stairs, walkways and footbridge can be walked, and cars and players cross the Main Street bridges
-- [ ] The Main House stairs lead up to the hallway, Logan's room, the bathroom and Declan's room; in the backyard you can sit in the Adirondack chairs, see the pool covered with snow, walk into the pole barn from the driveway and hear the fire crackle; the upstairs isn't too bright; Logan's snake moves and Declan's singing bass sings when you press its button (everyone hears it)
-- [ ] In the pine forest the animals wander and run away when you get close, bugs crawl and fly near you and birds chirp
-- [ ] The footbridge behind the pole barn leads to the campsite; you can sit on the camp logs and fallen logs, sleep in a sleeping bag and jump to wake up, and pick up the lantern, flashlight, marshmallow stick, canteen and buckets
-- [ ] A bucket fills at the creek, puts out the campfire and the backyard fire pit (the crackle stops), and holding E on the fire lights it again
-- [ ] The trail leads from the bridge to the tree house; you can climb the ladder up onto the deck and climb back down by walking off the deck toward the ladder, and the telescope shows Frostbite Hollow; you can look around, zoom and stop looking
-- [ ] The Main House has the parents' bedroom off the upstairs hallway, a covered patio under it, and room to walk past Logan's bean bag
-- [ ] Logan's room is a gamer room: the monitors and the "Logan" sign glow neon blue, the keyboard keys glow, the top game in the stack reads *Nightmare in Cassmoor*, you can sit in the gamer chair, and the closet doors still open past the desk
-- [ ] The bicycle can be ridden from the Main House porch, is a bit faster than running, and Santa and Rudolph still catch bike riders
-- [ ] The minimap shows where you are (north up) and the name of the place you're in; **M**, the View button or tapping it opens the full map, which can be dragged and zoomed
-- [ ] A place only appears on the map after you have been there (with a "Discovered" pop-up and a musical sting), and roads, paths and the creek fill in as you pass them; with Studio access to API services on (or in a published game), your map is still there after rejoining
-- [ ] The canoe on the woods pond can be paddled (hold **E**) along both creek branches, under the Main Street bridges, down the pond waterfall, through the tunnel and down the gorge, and back up the waterfalls; it won't paddle onto land, it goes under the brick wall and the Frostbite Hollow fence and up the creek's steps to the lair pool, and jumping out puts you on the nearest bank
-- [ ] The lair's dolls turn to watch you when you look away
-- [ ] The cows and the bull walk about, eat at the ring feeders and walk down the creek ramps to drink; cows on the barn side walk up the lane into a barn stall and back out
-- [ ] The chickens peck, cluck and roost, the rooster crows, hens lay eggs in the nest boxes, and pressing E at a nest box collects its eggs into the basket and adds to the count on the sign
-- [ ] Every house and building door opens and closes with E (with a sound), including the farmhouse, barn, coop, pasture gate, garage, police and school doors
-- [ ] The farmhouse on the hill can be walked through and its chairs sat in (E); the rocking chairs on both porches and in the parlor rock and creak while you sit in them, and everyone sees them rock
-- [ ] Pressing E at the wells in the Main House backyard and behind the farmhouse winds the bucket down with a creak and a splash and brings it up full; the camp water bucket fills at a well
-- [ ] The farmhouse bathroom door in the bedroom opens with E, and you can sit in the bathtub
-- [ ] The farmhouse pump organ plays Jingle Bells when you press E, everyone nearby hears it, and its keys and pedals move
-- [ ] Every Town Square shop door (and the gas station cooler doors) opens and closes with E, and no doorway is blocked
-- [ ] In the shops you can take food, drinks and tools (one of each), eat and drink them by clicking, and use the registers, bells, gas pumps, key machine, paint shaker, produce mister, globe, gong, punching bags, training dummy and the board to break; the library's staff picks open in a book on screen
-- [ ] The shop lights chase, blink and twinkle, and the decorations look different at each shop
-- [ ] The library, hardware store, dojo, gas station and grocery store appear on the map once you've been there
-- [ ] The pasture fence and gate arch lights chase, the Public Works roof lights and cone-tree beacon flash, the park light tunnel sends waves of light along the path and the picnic shelter lights twinkle
-- [ ] Holly Berry Lane, Cedar Bend Road and Juniper Court join Main Street at their STOP signs, can be walked or driven to their cul-de-sacs, and show up on the map once you've been there; no house, tree or lamp is in the road
-- [ ] The side street house lights, the lantern lamps and the Juniper Court tree light up and twinkle, chase or blink
-- [ ] The iron fence goes all the way round Frostbite Hollow from both sides of the archway, and you can't get through it or over it anywhere except under the archway
-- [ ] The brick wall hides Frostbite Pass and the Hollow from town, you can't get past it except along the road through its gate (or by canoe under it), its gate lanterns are lit and both gate pillars have Christmas wreaths
-- [ ] Main Street curves right through the brick wall gate onto Frostbite Pass, which can be walked or driven (snowmobile, bicycle) uphill through the mountains to the clearing; the road sits on the ground all the way, and Frostbite Pass shows up on the map
-- [ ] Swimmers can't get through the brick wall's creek arch or under the iron fence, but the canoe can
-- [ ] The Hollow climbs uphill from the archway to the lair; the fog, sounds, owls, ghost deer and Santa and Rudolph's chase all still work there
-- [ ] No Juniper Court house or tree hangs over the creek gorge
-- [ ] North Pole Lane leads on from the north end of Main Street between tall hedges to the turnaround, there are no signs saying where it goes, and the map only says North Pole once you're through the village gate; and the candy-cane path winds through the forest under every arch to the bridge; you can't get through the pine ring anywhere else, and you can't see the village from outside it
-- [ ] On the North Pole island the house, workshop and barn doors open with E; the house and workshop trains go round, the workshop conveyor belt carries its toys round and the gears spin; the lights chase, blink and twinkle and snow falls
-- [ ] Mrs. Claus walks between the window, the fire, the Nice List, the rocking chair (she sits in it), the stove and the baking island without getting stuck, talks to herself, and pressing E makes her stop, turn to you and talk; her lines change once Christmas is saved
-- [ ] You can sit in Santa's sleigh and on the house and workshop seats, and the North Pole shows on the map once you've been there, with "Discovered" banners for Santa's House, the Elf Workshop and the Reindeer Barn as you walk into each
-- [ ] After the ritual, the three elves appear in sparkles inside the village gate, walk to Santa's House, open the front door and their bedroom door, go in and close the doors; then they play checkers, visit the toy chest and hat hooks, sleep in their beds and talk when you press E (sleepy while asleep)
-- [ ] Christmas music fades in once you're through the Santa's Village gate and fades out when you leave; near the trains, conveyor belt, toy machines, workbenches, reindeer and sleigh you hear their sounds
-- [ ] No players fall through the map or get stuck
+- **Two players:** in Studio use **Test → Clients and Servers** with 2 players.
+- **Phones and tablets:** use the Device Simulator, and test on real devices before release.
+- **Frame rate:** use the **MicroProfiler** (`Ctrl+F6`) to find drops; the target is 30+ FPS on phones (NFR-04).
+- **Skipping to the ending:** during a Studio playtest, run `workspace:SetAttribute("DebugSaveChristmas", true)` in the command bar. It turns Santa and Rudolph good as if they'd been led into the circle, so the homecoming and Christmas morning can be tested without playing the whole story. It only works in Studio.
+- **Tracking bugs:** keep a simple list or use GitHub Issues with the labels `bug`, `polish` and `blocker`.
 
 ### Bug Reports
 
@@ -619,63 +674,107 @@ When reporting a bug, include:
 - **Steps to make it happen again**
 - **Device used** (PC, tablet, phone, console)
 
+## Team Access
+
+The place is on the developer's own account and stays **Private** while it's being built. Logan and Declan play on the developer's device, or in person, until there's a build worth sharing; then they get real access. Code always stays with the developer: all scripts live in Git and sync through Rojo.
+
+**Age rules to know (as of December 2026).** Roblox changes these often, so check [Team Create & collaboration](https://create.roblox.com/docs/projects/collaboration) and [age check info](https://about.roblox.com/age-estimation) before inviting anyone.
+
+| Situation | What Roblox currently requires |
+| --------- | ------------------------------ |
+| Group / Community membership | No separate age minimum was found for joining or creating a group. Features differ by age: for example, the group **Wall** is limited to users **13+**. |
+| Adding collaborators in Team Create | The Group or game **owner must complete an age check** before collaborators can join. |
+| Collaborating across age groups | By default, collaborators must be in compatible age groups. An under-9 account can collaborate with users under 13; 9–12 with users under 16; 13–15 with users 9–17; 18+ with users 16 and older. |
+| Collaborating outside your age group | Each person must be a **trusted friend** of the collaborators, or have **permission from a linked parent account**. Trusted-friend requests from users under 13 need parental approval. |
+| Working alone in Team Create | No age check needed. The requirement applies only when adding collaborators. |
+
+> ⚠️ **Parents:** because the developer is an adult and Logan and Declan are children, Roblox's rules likely require the trusted-friend or parent-permission route (or both). Link a parent account and review the collaboration settings.
+
+If collaboration is blocked, skip Team Create: the developer builds everything, and Logan and Declan playtest builds and give feedback in person or over screen share. Collaborators, if any, build map and UI only: they must not edit scripts, `ReplicatedStorage.Modules` or `Remotes`, because Rojo overwrites those on the next sync.
+
+## Icon and Thumbnails
+
+The **icon** is the first thing players see in search results and on the home page.
+
+| Asset       | Size                      | Format     | Notes                                             |
+| ----------- | ------------------------- | ---------- | ------------------------------------------------- |
+| Icon        | **512 × 512 px** (square) | PNG or JPG | Shown small with rounded corners; keep the subject centred |
+| Thumbnails  | **1920 × 1080 px** (16:9) | PNG or JPG | Up to 10; shown on the experience page            |
+
+Check the [Roblox Creator Documentation](https://create.roblox.com/docs) for the latest sizes and rules before uploading.
+
+**Making them**
+
+1. **Concepts (Logan and Declan):** each sketches 2–3 icon ideas on paper, and the team votes. Some directions: Evil Santa's silhouette with glowing red eyes against a snowy night; the black book lit by a single candle; an evil reindeer peering through a frosted window.
+2. **Stage the shot in Studio:** a small "photo set" with the characters or enemies posed, one strong light source and a dark background; hide the UI and capture a high-resolution screenshot.
+3. **Edit** (Photopea, GIMP, Krita or Canva): crop to 512 × 512 with the subject in the centre ~80%, boost contrast and colour (red, white and dark blue work well), avoid small text, and check it still reads at ~100 px.
+4. **Thumbnails:** 3–5 gameplay shots at 1920 × 1080: the town, the ritual, a chase, the underworld, Christmas morning.
+5. **Upload** in Studio under **Home → Game Settings → Basic Info**, save, and wait for moderation.
+
+**Content rules:** no Roblox logo or other games' characters or logos; no copyrighted art or images from the internet (only your own screenshots and drawings); no real photos of the team, their homes or their town; spooky but within the Community Standards (no blood or gore); and the icon must honestly show the game.
+
+## Publishing
+
+1. Fill in the experience **description** (use the repository's About text), and set the genre and supported devices.
+2. Complete the **Maturity & Compliance questionnaire** on the Creator Dashboard (needed for horror themes).
+3. Final playthrough sign-off from Logan and Declan.
+4. **File → Publish to Roblox**, then set the experience to **Public**.
+5. Tag the release in Git as `v1.0.0`.
+6. 🎉 Celebrate with a team launch-night playthrough.
+
 ## Roadmap
 
 | Milestone | Goal                                                      | Status     |
 | --------- | --------------------------------------------------------- | ---------- |
 | **M0**    | Pre-production: story, requirements, open questions       | 🟡 Active  |
 | **M1**    | Greybox Cassmoor map + main menu                         | 🟡 Active  |
-| **M2**    | Item system: book, candles, lighter, pillow               | 🧪 In Testing (the book's story trigger is still to do) |
+| **M2**    | Item system: book, candles, lighter, pillow               | 🧪 In Testing |
 | **M3**    | Enemy AI: Evil Santa, Reindeer, spirits                   | ✅ Done    |
 | **M4**    | Ritual scene + lighter throw mechanic                     | ✅ Done    |
-| **M5**    | Underworld level                                          | ✅ Done    |
+| **M5**    | Underworld level and the ending                           | ✅ Done    |
 | **M6**    | Sound design, lighting, Christmas polish                  | 🟡 Active  |
 | **M7**    | Playtest, bug fixing, and public release                  | 🔲 Planned |
 
 ## To Do
 
-Features and jobs still to build, roughly in order of importance. The [Implementation Plan](IMPLEMENTATION_PLAN.md) has the details for each step.
+Features and jobs still to do, roughly in order of importance.
 
 ### Decisions needed from Logan and Declan
 
-- [x] Single-player with a character choice, or two-player co-op as Logan and Declan? **A 1- or 2-player game: alone you pick either boy, and two players choose between themselves.**
-- [x] What is the lighter thrown at, and where does the throw fit in the story now that the ritual makes the Magic Key? **At the ritual's candles, to light them.**
 - [ ] Whose pillow is it?
 - [ ] How many candles should the ritual need? (5 for now)
-- [x] What happens when an enemy catches you? **You respawn at the last checkpoint you reached and keep your items.**
-- [ ] Final hiding spots for the items, from the paper map.
+- [ ] Final hiding spots for the items: Logan and Declan draw a paper map of a **made-up** Cassmoor (see the [privacy rule](#building-the-map)) with the houses, streets and where items might hide, and the items move there.
+- [ ] What Logan wears. His look is a placeholder; swap the item ids in `CharacterLooks.luau` once he says.
+- [ ] The words inside the black book (the ritual instructions and the warning). A first draft is in `QuestLog.client.luau` for Logan and Declan to rewrite.
+
+### Testing still to do
+
+- [ ] Two players together (Test → Clients and Servers, 2 players): both picking at once, the taken card greying out, a leaver's boy being freed, and the ending playing for both.
+- [ ] Throwing the lighter with a gamepad (RT). It's only been tried with the mouse and a simulated phone.
+- [ ] Play the whole story through to Christmas morning without the `DebugSaveChristmas` switch.
+- [ ] The `rbxassetid://203785492 ... Asset type does not match` error that shows on every playtest. That id is an audio clip ("Pop Close Sound"), and a scan of the whole place (in Edit and during play) and the repo found nothing using it, so it most likely comes from a Studio plugin or the tester's avatar. Check that it doesn't show in the published game.
 
 ### Story and gameplay
 
-- [x] **Logan and Declan** as playable characters, with their outfits and names over their heads (FR-02). A 1- or 2-player game (servers hold 2).
-- [x] **The opening scene** when the black book is found: lights flicker, a sleigh bell and Evil Santa's laugh, the book's pages on screen as a quest log, and the rest of the game unlocking (FR-03).
-- [x] **Throwing the lighter**: aim with an arc, throw it at the ritual's candles to light them, and pick it up again after a miss (FR-08).
-- [x] **Evil Santa and Rudolph roaming Cassmoor**, not just chasing from the lair: patrol, chase, lured, return (FR-09).
-- [x] **The rest of the evil reindeer** as enemies (FR-10): three shadow reindeer on the town's roads.
-- [x] **Evil spirits** that float through walls and appear and fade near players (FR-11), including the three elves as spirits before the ritual frees them.
-- [x] **Checkpoints**: respawn at the last checkpoint you reached instead of the Main House.
-- [x] **Santa and Rudolph come home** to the North Pole after Christmas is saved: they fly off from the stone circle, Rudolph's stall and Mrs. Claus's welcome. (No sleigh yet: Santa walks in through the gate.)
-- [x] **An ending scene**: Christmas morning, with everything back to normal.
+- [ ] **Lighter tuning**: small, but with a faint glow or flicker so it can be spotted ("tiny but not that tiny"). Testers should find it in under about 5 minutes.
+- [ ] **The black book's look**: all black, with subtle glowing symbols.
 - [ ] **Castle Dreadmoor's keep**: its door is only for show; it could open onto a hall, stairs up to the battlements, or where the book's secrets are kept.
-- [ ] **Lighter tuning**: small but easy enough to spot.
+- [ ] **Santa's sleigh** in the homecoming: for now Santa walks in through the North Pole gate.
 
 ### Sound, look and menu
 
-- [x] Make the menu's volume setting work: group sounds into Music, Effects and Ambience and apply the `MasterVolume` setting to all of them.
-- [ ] Menu music, footsteps on snow, wind and distant bells, and warning sounds for enemies (sleigh bells, hooves, spirit whispers).
-- [x] Point the menu camera at a spooky scene, stop your character walking around behind the menu, and check the menu on phones and tablets.
-- [x] Night-time lighting and colder, darker colours after the book is found.
-- [ ] Swap the greybox buildings for detailed models.
+- [ ] Menu music (for example a creepy music-box version of a public-domain carol), footsteps on snow, and wind and distant bells around town.
+- [ ] Snowfall around the camera in town (only the North Pole has it now).
+- [ ] Swap the greybox buildings, fences, lamp posts and trees for detailed models.
+- [ ] A proper model for Good Santa (he's built from Mrs. Claus's body with a Santa outfit made of parts).
 
 ### Before release
 
-- [x] Remove the test portals between the Main House backyard and the underworld (`Portal_Test_MainHouse` and `Portal_Test_Underworld`).
-- [ ] Find and fix the `rbxassetid://203785492 ... Asset type does not match` error that shows on every playtest. That id is an audio clip ("Pop Close Sound") and nothing in the place or the repo uses it, so it most likely comes from a Studio plugin or the tester's avatar. Check that it doesn't show in the published game.
 - [ ] Test on PC, phone, tablet and console, and keep 30+ FPS on phones (NFR-04).
 - [ ] Check everything against the Roblox Community Standards and fill in the Maturity & Compliance questionnaire (NFR-05).
-- [ ] Game icon and thumbnails.
-- [ ] Set up a Group and invite Logan and Declan as testers (once the age rules allow it).
-- [ ] Friends and family playtest, final sign-off from Logan and Declan, then publish.
+- [ ] [Game icon and thumbnails](#icon-and-thumbnails).
+- [ ] [Team access](#team-access) for Logan and Declan: check the age rules first; parents review and approve each account's settings (link a parent account); the developer completes Roblox's age check; create a Group if wanted (a one-time Robux cost) and move the experience to it, with Logan and Declan as testers rather than editors; set up trusted friends if Roblox asks.
+- [ ] A friends and family playtest, with no open `blocker` bugs, then [publish](#publishing).
 
 ## License
 
