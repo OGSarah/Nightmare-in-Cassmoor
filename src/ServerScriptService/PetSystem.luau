@@ -1,8 +1,17 @@
--- PetSystem: the pets that live at the houses (Main House porch, Log Cabin, Modern House).
--- Works on every Model in Workspace with a PetKind attribute ("Dog" or "Cat").
+-- PetSystem: the pets that live at the houses (Main House porch, Log Cabin, Modern House,
+-- the DOOOM house off Frostbite Pass).
+-- Works on every Model in Workspace with a PetKind attribute ("Dog", "Cat",
+-- "Poodle" or "Sheepdog").
 -- When a player is near the pet's house, the pet walks up to them and stays close,
 -- following them inside the house too. When nobody is near, it walks back to its
--- spot. Players can pet them.
+-- spot. Players can pet them. The poodle greets each player it reaches with a happy
+-- yip and a wag.
+-- A guard dog (the sheepdog) never leaves its spot and can't be petted: it stands up
+-- and barks at anyone near its house, turning to face them, and sits back down once
+-- they've gone. "Near" is within its GuardRadius attribute of its GuardCenter
+-- attribute (a Vector3, the middle of the house), or of its spot if those aren't set.
+-- Pets whose parts have "Stand" and "Sit" CFrame attributes (relative to the pivot)
+-- sit while they're at their spot with nothing to do, and stand to walk or bark.
 -- Pets walk straight at their goal when nothing is in the way, and otherwise
 -- follow a PathfindingService path (round walls, through doorways, past furniture).
 -- The models are built in Studio (Workspace.Cassmoor.Greybox.Pets); their pivot
@@ -37,6 +46,10 @@ type Kind = {
 	-- doorway, which is narrower because its door is swung open inside it.
 	agentRadius: number,
 	agentHeight: number,
+	soundSpeed: number?, -- playback speed of its sound (lower is deeper)
+	greets: boolean?, -- yips and wags when it first reaches someone
+	guard: boolean?, -- stays on its spot and barks at people near its house; no "Pet" prompt
+	barkRadius: number?, -- guard dogs: how near counts, if the model has no GuardRadius
 }
 
 local KINDS: { [string]: Kind } = {
@@ -50,6 +63,33 @@ local KINDS: { [string]: Kind } = {
 		gamepadKey = Enum.KeyCode.ButtonB,
 		agentRadius = 1,
 		agentHeight = 3,
+	},
+	Poodle = {
+		displayName = "Standard Poodle",
+		speed = 11,
+		stopDistance = 4,
+		soundId = "rbxassetid://99723552215501", -- "Dog bark", played higher as a happy yip
+		soundSpeed = 1.3,
+		hopHeight = 0.7,
+		key = Enum.KeyCode.G,
+		gamepadKey = Enum.KeyCode.ButtonB,
+		agentRadius = 1.2,
+		agentHeight = 4,
+		greets = true,
+	},
+	Sheepdog = {
+		displayName = "Old English Sheepdog",
+		speed = 0,
+		stopDistance = 0,
+		soundId = "rbxassetid://99723552215501", -- "Dog bark", played lower for a big dog
+		soundSpeed = 0.78,
+		hopHeight = 0.35,
+		key = Enum.KeyCode.G,
+		gamepadKey = Enum.KeyCode.ButtonB,
+		agentRadius = 1.4,
+		agentHeight = 4,
+		guard = true,
+		barkRadius = 40,
 	},
 	Cat = {
 		displayName = "Cat",
@@ -71,9 +111,11 @@ type Pet = {
 	kind: Kind,
 	home: CFrame,
 	tail: BasePart?,
-	tailRest: CFrame?, -- tail CFrame relative to the pivot
-	sound: Sound,
-	sparkles: ParticleEmitter,
+	tailExtras: { BasePart }, -- parts named "Tail_*" that move with the tail
+	offsets: { [BasePart]: { Stand: CFrame, Sit: CFrame? } }, -- each part relative to the pivot, per pose
+	pose: string, -- "Stand" or "Sit"
+	sound: AudioPlayer,
+	sparkles: ParticleEmitter?,
 	target: BasePart?, -- the HumanoidRootPart it is walking to
 	busyUntil: number, -- paused while being petted
 	lastPetted: number,
@@ -83,6 +125,12 @@ type Pet = {
 	computing: boolean, -- a path is being computed
 	clearLine: boolean, -- nothing in the way of walking straight to the goal
 	ignoreUntil: { [BasePart]: number }, -- players it couldn't reach recently
+	greeted: BasePart?, -- the player it last greeted (greeting pets)
+	guardCenter: Vector3,
+	guardRadius: number,
+	nextBark: number, -- guard dogs
+	barkCount: number,
+	quietSince: number,
 }
 
 local pets: { Pet } = {}
@@ -175,19 +223,52 @@ local function face(pet: Pet, point: Vector3)
 	end
 end
 
-local function wagTail(pet: Pet)
-	local tail, rest = pet.tail, pet.tailRest
-	if not (tail and rest) then
+local function offsetOf(pet: Pet, part: BasePart): CFrame
+	local o = pet.offsets[part]
+	return if pet.pose == "Sit" and o.Sit then o.Sit else o.Stand
+end
+
+-- Sits the pet down or stands it up (only pets built with Sit poses can sit).
+local function setPose(pet: Pet, pose: string)
+	if pet.pose == pose then
 		return
+	end
+	pet.pose = pose
+	local pivot = pet.model:GetPivot()
+	for part in pet.offsets do
+		part.CFrame = pivot * offsetOf(pet, part)
+	end
+end
+
+local function playSound(pet: Pet)
+	pet.sound.TimePosition = 0
+	pet.sound:Play()
+end
+
+local function wagTail(pet: Pet)
+	local tail = pet.tail
+	if not tail then
+		return
+	end
+	local rest = offsetOf(pet, tail)
+	local extras = {}
+	for _, part in pet.tailExtras do
+		extras[part] = rest:Inverse() * offsetOf(pet, part)
 	end
 	-- Rotate around the end of the tail that joins the body.
 	local base = CFrame.new(0, 0, -tail.Size.Z / 2)
+	local function swing(angle: number)
+		local cf = pet.model:GetPivot() * rest * base * CFrame.Angles(0, angle, 0) * base:Inverse()
+		tail.CFrame = cf
+		for part, offset in extras do
+			part.CFrame = cf * offset
+		end
+	end
 	for i = 1, 8 do
-		local angle = math.rad(if i % 2 == 0 then 30 else -30)
-		tail.CFrame = pet.model:GetPivot() * rest * base * CFrame.Angles(0, angle, 0) * base:Inverse()
+		swing(math.rad(if i % 2 == 0 then 30 else -30))
 		task.wait(0.08)
 	end
-	tail.CFrame = pet.model:GetPivot() * rest
+	swing(0)
 end
 
 local function hop(pet: Pet)
@@ -199,6 +280,12 @@ local function hop(pet: Pet)
 		task.wait(0.025)
 	end
 	pet.model:PivotTo(start)
+end
+
+local function isAlive(root: BasePart): boolean
+	local character = root.Parent
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	return root.Parent ~= nil and humanoid ~= nil and humanoid.Health > 0
 end
 
 local function onPetted(pet: Pet, player: Player)
@@ -214,16 +301,71 @@ local function onPetted(pet: Pet, player: Player)
 		face(pet, root.Position)
 	end
 
-	pet.sound:Play()
-	pet.sparkles:Emit(12)
+	setPose(pet, "Stand")
+	playSound(pet)
+	if pet.sparkles then
+		pet.sparkles:Emit(12)
+	end
 	task.spawn(wagTail, pet)
 	hop(pet)
 end
 
-local function isAlive(root: BasePart): boolean
-	local character = root.Parent
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	return root.Parent ~= nil and humanoid ~= nil and humanoid.Health > 0
+-- A greeting pet reaching someone new: a happy yip, a wag and a little bounce.
+local function greet(pet: Pet)
+	pet.busyUntil = os.clock() + 1.1
+	playSound(pet)
+	task.spawn(wagTail, pet)
+	hop(pet)
+end
+
+-- Guard dogs: the nearest living player within the guard radius of the house.
+local function intruder(pet: Pet): BasePart?
+	local best, bestDistance = nil, pet.guardRadius
+	for _, player in Players:GetPlayers() do
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if root and root:IsA("BasePart") and isAlive(root) then
+			local distance = flat(root.Position - pet.guardCenter).Magnitude
+			if distance <= bestDistance then
+				best, bestDistance = root, distance
+			end
+		end
+	end
+	return best
+end
+
+local function bark(pet: Pet)
+	-- "woof woof", with a toss of the body each time
+	for i = 1, 2 do
+		playSound(pet)
+		hop(pet)
+		if i == 1 then
+			task.wait(0.3)
+		end
+	end
+end
+
+local function guardUpdate(pet: Pet, now: number)
+	local target = pet.target
+	if target and target.Parent then
+		setPose(pet, "Stand")
+		face(pet, target.Position)
+		pet.quietSince = now
+		if now >= pet.nextBark then
+			pet.barkCount += 1
+			-- bark in bursts, with a breather now and then
+			local rest = if pet.barkCount % 4 == 0 then 4 else 0
+			pet.nextBark = now + 1.4 + math.random() * 1.2 + rest
+			pet.busyUntil = now + 0.9
+			task.spawn(bark, pet)
+		end
+	elseif now - pet.quietSince > 3 then
+		-- everyone's gone: settle back on the spot and sit
+		if pet.model:GetPivot() ~= pet.home then
+			pet.model:PivotTo(pet.home)
+		end
+		setPose(pet, "Sit")
+		pet.barkCount = 0
+	end
 end
 
 -- Where the player is standing (their feet), for pathfinding.
@@ -319,6 +461,10 @@ end
 
 -- Picks the pet's target and makes sure it has a path when it needs one.
 local function plan(pet: Pet)
+	if pet.kind.guard then
+		pet.target = intruder(pet)
+		return
+	end
 	pet.target = chooseTarget(pet)
 	local target = pet.target
 	local goal = if target then feet(target) else pet.home.Position
@@ -346,12 +492,75 @@ local function setUpPet(model: Model)
 
 	local home = model:GetPivot()
 
-	local sound = Instance.new("Sound")
+	local emitter = Instance.new("AudioEmitter")
+	emitter.Name = "PetEmitter"
+	emitter:SetDistanceAttenuation({ [0] = 1, [20] = 0.5, [60] = 0 })
+	emitter.Parent = head
+	local sound = Instance.new("AudioPlayer")
 	sound.Name = "PetSound"
-	sound.SoundId = kind.soundId
-	sound.Volume = 0.6
-	sound.RollOffMaxDistance = 60
+	sound.Asset = kind.soundId
+	sound.Volume = if kind.guard then 0.8 else 0.6
+	sound.PlaybackSpeed = kind.soundSpeed or 1
 	sound.Parent = head
+	local wire = Instance.new("Wire")
+	wire.SourceInstance = sound
+	wire.TargetInstance = emitter
+	wire.Parent = sound
+
+	-- each part's place relative to the pivot, standing and (if it can) sitting
+	local offsets = {}
+	local sits = false
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then
+			local stand = part:GetAttribute("Stand")
+			local sit = part:GetAttribute("Sit")
+			offsets[part] = {
+				Stand = if typeof(stand) == "CFrame" then stand else home:ToObjectSpace(part.CFrame),
+				Sit = if typeof(sit) == "CFrame" then sit else nil,
+			}
+			sits = sits or typeof(sit) == "CFrame"
+		end
+	end
+	local tailExtras = {}
+	for _, part in model:GetChildren() do
+		if part:IsA("BasePart") and string.match(part.Name, "^Tail_") then
+			table.insert(tailExtras, part)
+		end
+	end
+	local tail = model:FindFirstChild("Tail")
+	local guardCenter = model:GetAttribute("GuardCenter")
+	local guardRadius = model:GetAttribute("GuardRadius")
+	local pet: Pet = {
+		model = model,
+		kind = kind,
+		home = home,
+		tail = if tail and tail:IsA("BasePart") then tail else nil,
+		tailExtras = tailExtras,
+		offsets = offsets,
+		pose = "",
+		sound = sound,
+		sparkles = nil,
+		target = nil,
+		busyUntil = 0,
+		lastPetted = -math.huge,
+		waypoints = nil,
+		waypointIndex = 1,
+		pathGoal = nil,
+		computing = false,
+		clearLine = true,
+		ignoreUntil = {},
+		greeted = nil,
+		guardCenter = if typeof(guardCenter) == "Vector3" then guardCenter else home.Position,
+		guardRadius = if typeof(guardRadius) == "number" then guardRadius else kind.barkRadius or NOTICE_RADIUS,
+		nextBark = 0,
+		barkCount = 0,
+		quietSince = -math.huge,
+	}
+	setPose(pet, if sits then "Sit" else "Stand")
+	table.insert(pets, pet)
+	if kind.guard then
+		return -- guard dogs can't be petted
+	end
 
 	local sparkles = Instance.new("ParticleEmitter")
 	sparkles.Name = "PetSparkles"
@@ -376,27 +585,7 @@ local function setUpPet(model: Model)
 	prompt.KeyboardKeyCode = kind.key
 	prompt.GamepadKeyCode = kind.gamepadKey
 	prompt.Parent = head
-
-	local tail = model:FindFirstChild("Tail")
-	local pet: Pet = {
-		model = model,
-		kind = kind,
-		home = home,
-		tail = if tail and tail:IsA("BasePart") then tail else nil,
-		tailRest = if tail and tail:IsA("BasePart") then home:ToObjectSpace(tail.CFrame) else nil,
-		sound = sound,
-		sparkles = sparkles,
-		target = nil,
-		busyUntil = 0,
-		lastPetted = -math.huge,
-		waypoints = nil,
-		waypointIndex = 1,
-		pathGoal = nil,
-		computing = false,
-		clearLine = true,
-		ignoreUntil = {},
-	}
-	table.insert(pets, pet)
+	pet.sparkles = sparkles
 
 	prompt.Triggered:Connect(function(player)
 		onPetted(pet, player)
@@ -409,8 +598,18 @@ local function update(dt: number)
 		if now < pet.busyUntil then
 			continue
 		end
+		if pet.kind.guard then
+			guardUpdate(pet, now)
+			continue
+		end
 
 		local target = pet.target
+		if not (target and target.Parent) then
+			pet.greeted = nil
+		end
+		if target or flat(pet.home.Position - pet.model:GetPivot().Position).Magnitude > 0.2 then
+			setPose(pet, "Stand")
+		end
 		local goal = if target and target.Parent then target.Position else pet.home.Position
 		local stopDistance = if target and target.Parent then pet.kind.stopDistance else 0.1
 
@@ -438,12 +637,17 @@ local function update(dt: number)
 			-- Walk up to the player, then keep facing them.
 			if walkTowards(pet, target.Position, pet.kind.stopDistance, dt) then
 				face(pet, target.Position)
+				if pet.kind.greets and pet.greeted ~= target then
+					pet.greeted = target
+					task.spawn(greet, pet)
+				end
 			end
 		elseif walkTowards(pet, pet.home.Position, 0.1, dt) then
-			-- Back on its spot: settle into its original pose.
+			-- Back on its spot: settle into its original pose, sitting if it can.
 			if pet.model:GetPivot() ~= pet.home then
 				pet.model:PivotTo(pet.home)
 			end
+			setPose(pet, "Sit")
 		end
 	end
 end

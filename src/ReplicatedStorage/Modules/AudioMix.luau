@@ -12,7 +12,7 @@
 -- AudioListener, which goes through the Effects fader. (SoundService's
 -- DefaultListenerLocation is None in the place, so this is the only listener.)
 --
--- Older Sound objects (a few on cows, pets and pickups, and any built in
+-- Older Sound objects (a few on cows and pickups, and any built in
 -- Studio) don't go through wires, so every one is put in the "LegacySounds"
 -- SoundGroup here, whose volume follows Master x Effects.
 --

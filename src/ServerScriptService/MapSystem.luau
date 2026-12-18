@@ -405,14 +405,14 @@ local PLACES: { PlaceSpec } = {
 	{
 		id = "frostbite_cabin",
 		minor = true,
-		name = "Cabin in the Pines",
+		name = "The DOOOM House",
 		region = { -190, 1688, -90, 1835 },
 		label = { -140, 1690 },
 		shapes = {
 			{ kind = "forest", circle = { -140, 1748, 92 } },
 			{ kind = "clearing", rect = { -186, 1694, -94, 1806 } },
 			{ kind = "path", line = { -134, 1792, -122, 1834, 8 } },
-			{ kind = "building", from = "Frostbite_Cabin.Cabin" },
+			{ kind = "building", from = "DOOOM_House.Cabin" },
 		},
 	},
 	{
