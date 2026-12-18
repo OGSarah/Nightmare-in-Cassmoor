@@ -173,7 +173,7 @@ Requirements are prioritised using the **MoSCoW** method: **M**ust have, **S**ho
 | **Logan**  | Main character. Finds the strange black book that sets the story in motion. Grey hooded jacket, blue plaid shirt, black jeans and sneakers, brown hair. |
 | **Declan** | Main character. Logan's partner in stopping the nightmare. Shorter than Logan; blue glasses, teal zip hoodie over a navy tee, grey sweat pants and sneakers. |
 
-Their outfits are catalog items listed in `CharacterLooks.luau`; swap an item's id there to change what they wear.
+Both have a player-avatar body (the ROBLOX Boy body with the classic round head) instead of Roblox's blocky default, with their own classic face: Good Intentioned for Logan, Silly Fun for Declan. Their bodies, faces and outfits are catalog items listed in `CharacterLooks.luau`; swap an item's id there to change how they look.
 
 ### Antagonists
 

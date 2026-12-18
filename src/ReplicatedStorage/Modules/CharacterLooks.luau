@@ -6,6 +6,10 @@
 -- Roblox catalog (the number in an item's URL). Layered clothing (Jacket,
 -- Sweater, Pants and so on) needs IsLayered and an Order (higher is worn on
 -- top); classic Shirt and Pants are image clothing under the layered pieces.
+--
+-- Both boys have a player-avatar body instead of Roblox's default blocky one:
+-- the ROBLOX Boy body (bundle 109), with the classic round head and a classic
+-- face each (Face, a catalog face id).
 
 local CharacterLooks = {}
 
@@ -20,6 +24,7 @@ export type Look = {
 	Name: string,
 	Blurb: string,
 	Accessories: { Accessory },
+	Face: number,
 	Shirt: number?,
 	Pants: number?,
 	SkinColor: Color3,
@@ -31,6 +36,16 @@ export type Look = {
 
 local SKIN = Color3.fromRGB(234, 184, 146)
 
+-- The body both boys use (catalog asset ids). Head stays 0, the classic head.
+local BODY = {
+	Torso = 376532000, -- ROBLOX Boy Torso
+	LeftArm = 376530220, -- ROBLOX Boy Left Arm
+	RightArm = 376531012, -- ROBLOX Boy Right Arm
+	LeftLeg = 376531300, -- ROBLOX Boy Left Leg
+	RightLeg = 376531703, -- ROBLOX Boy Right Leg
+}
+CharacterLooks.Body = BODY
+
 CharacterLooks.Order = { "Logan", "Declan" }
 
 CharacterLooks.Looks = {
@@ -41,6 +56,7 @@ CharacterLooks.Looks = {
 			{ AssetId = 8516620262, AccessoryType = Enum.AccessoryType.Jacket, IsLayered = true, Order = 3 }, -- Hooded Jacket - Gray (Roblox)
 			{ AssetId = 376548738, AccessoryType = Enum.AccessoryType.Hair, IsLayered = false }, -- Brown Charmer Hair (Roblox)
 		},
+		Face = 7317793, -- Good Intentioned (Roblox)
 		Shirt = 398635081, -- Blue Plaid Shirt (Roblox)
 		Pants = 382538503, -- Black Jeans with Sneakers (Roblox)
 		SkinColor = SKIN,
@@ -57,6 +73,7 @@ CharacterLooks.Looks = {
 			{ AssetId = 82740071505684, AccessoryType = Enum.AccessoryType.Face, IsLayered = false }, -- Light Blue Glasses
 			{ AssetId = 63690008, AccessoryType = Enum.AccessoryType.Hair, IsLayered = false }, -- Pal Hair (Roblox)
 		},
+		Face = 7699174, -- Silly Fun (Roblox)
 		SkinColor = SKIN,
 		TorsoColor = Color3.fromRGB(30, 45, 90), -- a navy tee under the hoodie
 		-- Declan is the shorter of the two.
@@ -82,6 +99,10 @@ function CharacterLooks.Describe(name: string): HumanoidDescription
 	if look.Pants then
 		description.Pants = look.Pants
 	end
+	for property, id in BODY do
+		(description :: any)[property] = id
+	end
+	description.Face = look.Face
 	description.HeadColor = look.SkinColor
 	description.LeftArmColor = look.SkinColor
 	description.RightArmColor = look.SkinColor
@@ -115,7 +136,9 @@ function CharacterLooks.IsWearing(humanoid: Humanoid, name: string): boolean
 			return false
 		end
 	end
-	return math.abs(applied.HeightScale - look.HeightScale) < 0.01
+	return applied.Torso == BODY.Torso
+		and applied.Face == look.Face
+		and math.abs(applied.HeightScale - look.HeightScale) < 0.01
 end
 
 return CharacterLooks
