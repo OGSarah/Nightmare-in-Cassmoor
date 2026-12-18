@@ -81,7 +81,7 @@ local PLACES: { PlaceSpec } = {
 	{
 		id = "fox_hollow_road",
 		name = "Fox Hollow Road",
-		region = { -1080, -190, -640, 830 },
+		region = { -1100, -190, -640, 830 },
 		label = { -870, 300 },
 		shapes = {
 			{ kind = "building", from = "West_Hills.Homes.Home_Singlewide" },
@@ -102,6 +102,35 @@ local PLACES: { PlaceSpec } = {
 		},
 	},
 	{
+		id = "pumpkin_patch",
+		name = "Pumpkin Patch",
+		region = { -775, 165, -660, 250 },
+		label = { -712, 162 },
+		minor = true,
+		shapes = {
+			{ kind = "field", rect = { -736, 168, -664, 244 } },
+			{ kind = "lot", rect = { -774, 194, -746, 234 } },
+			{ kind = "building", from = "West_Hills.Farmland.Pumpkin_Farm.Pumpkin_Stand" },
+		},
+	},
+	{
+		id = "corn_maze",
+		name = "Corn Maze",
+		region = { -760, 250, -655, 470 },
+		label = { -708, 366 },
+		shapes = {
+			{ kind = "field", rect = { -756, 262, -660, 358 } },
+			{ kind = "field", rect = { -756, 372, -660, 470 } },
+		},
+	},
+	{
+		id = "north_fields",
+		name = "North Fields",
+		region = { -1050, -705, -810, -595 },
+		minor = true,
+		shapes = { { kind = "field", rect = { -1050, -705, -810, -595 } } },
+	},
+	{
 		id = "millers_pond",
 		name = "Miller's Pond",
 		region = { -785, 500, -710, 576 },
@@ -111,7 +140,7 @@ local PLACES: { PlaceSpec } = {
 	{
 		id = "sugarbush_lane",
 		name = "Sugarbush Lane",
-		region = { -1040, -345, -890, -170 },
+		region = { -1060, -350, -880, -170 },
 		label = { -955, -330 },
 		minor = true,
 		shapes = {
@@ -124,20 +153,21 @@ local PLACES: { PlaceSpec } = {
 	{
 		id = "birch_court",
 		name = "Birch Court",
-		region = { -1045, 505, -880, 675 },
-		label = { -960, 680 },
+		region = { -1055, 495, -880, 685 },
+		label = { -960, 690 },
 		minor = true,
 		shapes = {
 			{ kind = "building", from = "West_Hills.Homes.Home_Birch_Colonial" },
 			{ kind = "building", from = "West_Hills.Homes.Home_Birch_Cape" },
 			{ kind = "building", from = "West_Hills.Homes.Home_Birch_Ranch" },
+			{ kind = "field", rect = { -1075, 715, -925, 815 } },
 		},
 	},
 	{
 		id = "tamarack_court",
 		name = "Tamarack Court",
-		region = { -905, 840, -715, 985 },
-		label = { -805, 990 },
+		region = { -920, 840, -700, 1000 },
+		label = { -805, 1005 },
 		minor = true,
 		shapes = {
 			{ kind = "building", from = "West_Hills.Homes.Home_Tamarack_Ranch" },
