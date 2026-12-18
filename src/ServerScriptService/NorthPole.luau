@@ -460,7 +460,7 @@ end
 ---------------------------------------------------------------------------
 
 local ELF_TAG = "NorthPoleElf"
-local ELF_HOME_DELAY = 6 -- seconds after the ritual before they appear at the gate
+local ELF_HOME_DELAY = 9 -- seconds after the ritual before they appear at the gate (ElfGhosts shows them freed in town first)
 local ELF_STAGGER = 1.6 -- seconds between each elf setting off
 
 local GATE_INSIDE = Vector3.new(446, 2, -1420)

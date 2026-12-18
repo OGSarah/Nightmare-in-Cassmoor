@@ -5,8 +5,11 @@
 -- within NEAR studs of you, fading to nothing by FAR, so they seem to come out
 -- of the dark. Their glow and mist fade with them. One that has just touched
 -- someone (Faded attribute) fades right out.
--- Elf spirits (tagged "ElfSpirit") are seen from further off, and fade away
--- when they're set free (Freed attribute).
+-- The elves' ghosts (tagged "ElfSpirit", from ElfGhosts) are seen from further
+-- off, so you can get out of their way. When one is set free its tag comes off
+-- and it shows as it really is again.
+-- A light with a Brightness attribute (a ghost's red glow, which the server
+-- flares) is faded from that brightness instead of its starting one.
 --
 -- When a spirit touches you (your ChilledUntil attribute), the screen turns
 -- icy blue with frost creeping in from the edges, and ice crackles, for as
@@ -54,10 +57,24 @@ local function track(model: Instance, near: number, far: number)
 end
 
 local function untrack(model: Instance)
+	local look = looks[model :: Model]
 	looks[model :: Model] = nil
+	if look then
+		for part in look.parts do
+			part.LocalTransparencyModifier = 0
+		end
+		for light, brightness in look.lights do
+			if light.Parent then
+				light.Brightness = light:GetAttribute("Brightness") or brightness
+			end
+		end
+		for _, emitter in look.emitters do
+			emitter.Enabled = true
+		end
+	end
 end
 
-for tag, range in { EvilSpirit = { 22, 60 }, ElfSpirit = { 40, 75 } } do
+for tag, range in { EvilSpirit = { 22, 60 }, ElfSpirit = { 50, 110 } } do
 	for _, model in CollectionService:GetTagged(tag) do
 		track(model, range[1], range[2])
 	end
@@ -90,7 +107,8 @@ RunService.RenderStepped:Connect(function(dt)
 			part.LocalTransparencyModifier = hidden
 		end
 		for light, brightness in look.lights do
-			light.Brightness = brightness * visible
+			local base = light:GetAttribute("Brightness")
+			light.Brightness = (if typeof(base) == "number" then base else brightness) * visible
 		end
 		for _, emitter in look.emitters do
 			emitter.Enabled = visible > 0.08

@@ -6,9 +6,9 @@
 --            Bend Road and Juniper Court.
 --   Rudolph: Market Crossroad east to the park road and west to its end, then
 --            south down Main Street towards the Main House.
---   The shadow reindeer each trot a shorter loop: Blitzen's down the middle
---   of Main Street, Comet's along Market Crossroad and the Public Works road,
---   Cupid's up north Main Street and round Cedar Bend Road.
+--   The elves' ghosts each float a shorter loop: Jingle's down the middle
+--   of Main Street, Twinkle's along Market Crossroad and the Public Works
+--   road, Pip's up north Main Street and round Cedar Bend Road.
 
 local Patrols = {}
 
@@ -103,9 +103,9 @@ Patrols.Rudolph = build({
 	end,
 })
 
-Patrols.Reindeer = {
+Patrols.Elves = {
 	{
-		name = "Blitzen",
+		name = "Jingle",
 		route = build({
 			function(r)
 				outAndBack(r, { v(-23, 247), v(-18, 0), v(12, -400), v(18, -560) })
@@ -113,7 +113,7 @@ Patrols.Reindeer = {
 		}),
 	},
 	{
-		name = "Comet",
+		name = "Twinkle",
 		route = build({
 			function(r)
 				append(r, reversed(MARKET_WEST))
@@ -133,7 +133,7 @@ Patrols.Reindeer = {
 		}),
 	},
 	{
-		name = "Cupid",
+		name = "Pip",
 		route = build({
 			function(r)
 				append(r, { v(-28, 500), v(-14, 700), v(-3, 860) })

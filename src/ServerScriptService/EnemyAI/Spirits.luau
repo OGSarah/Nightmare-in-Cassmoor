@@ -1,4 +1,4 @@
--- Spirits: the restless dead of Cassmoor, and the lost spirits of Santa's elves.
+-- Spirits: the restless dead of Cassmoor.
 --
 -- Evil spirits (five, tagged "EvilSpirit", from ServerStorage.Spirit_Template)
 -- haunt Town Square, the school, Cassmoor Woods, the log cabin and Holly Berry
@@ -11,11 +11,7 @@
 -- you. After a touch the spirit fades (its Faded attribute) and drifts home.
 -- They're gone once Christmas is saved (ChristmasSaved).
 --
--- Elf spirits (three, tagged "ElfSpirit", from ServerStorage.Elf_Spirit_Template)
--- float sadly outside the Santa's Village gate. Come close and they say "Help
--- us... we can't get home...". Once the ritual is done (RitualDone) they're
--- set free (their Freed attribute): they fade away in sparkles and the real
--- elves come home (NorthPole).
+-- (The ghosts of Santa's elves are in ElfGhosts.)
 --
 -- Everything here moves on the server (anchored, a new CFrame each Heartbeat)
 -- and every spirit whispers through an AudioEmitter. Spirits.client fades them
@@ -42,12 +38,8 @@ local CHILL_TIME = 3
 local CHILL_SPEED = 7
 local FADED_TIME = 8
 local HOVER = 4.5 -- height of a spirit's middle above the ground
-local ELF_HOVER = 3
-local ELF_TALK_RANGE = 22
-local ELF_TALK_EVERY = 25
 
 local WHISPER = "rbxassetid://9125440141"
-local ELF_COLOR = Color3.fromRGB(190, 255, 215)
 
 local HAUNTS = {
 	Vector3.new(0, 0, 250), -- Town Square
@@ -55,13 +47,6 @@ local HAUNTS = {
 	Vector3.new(-118, 0, 170), -- Cassmoor Woods
 	Vector3.new(60, 0, 810), -- the log cabin
 	Vector3.new(-200, 0, 490), -- Holly Berry Lane
-}
-
--- outside the Santa's Village gate, by the end of the bridge
-local ELF_SPOTS = {
-	Vector3.new(427, 0, -1410),
-	Vector3.new(419, 0, -1420),
-	Vector3.new(427, 0, -1430),
 }
 
 type Spirit = {
@@ -77,17 +62,7 @@ type Spirit = {
 	phase: number,
 }
 
-type ElfSpirit = {
-	model: Model,
-	body: BasePart,
-	position: Vector3,
-	facing: Vector3,
-	phase: number,
-}
-
 local spirits: { Spirit } = {}
-local elves: { ElfSpirit } = {}
-local lastTalk: { [Player]: number } = {}
 local chillToken: { [Player]: number } = {}
 local folder: Folder
 
@@ -320,86 +295,6 @@ local function spawnSpirits()
 	end
 end
 
----------------------------------------------------------------------------
--- Elf spirits
----------------------------------------------------------------------------
-
-local function stepElf(elf: ElfSpirit, dt: number)
-	elf.phase += dt
-	local bob = math.sin(elf.phase * 1.3) * 0.4
-	local drift = Vector3.new(math.sin(elf.phase * 0.4) * 0.8, bob, math.cos(elf.phase * 0.33) * 0.8)
-	-- they turn to look at the nearest player
-	local nearest, nearestDistance = nil, 40
-	for _, player in Players:GetPlayers() do
-		local root = Catch.Root(player)
-		if root then
-			local distance = (root.Position - elf.position).Magnitude
-			if distance < nearestDistance then
-				nearest, nearestDistance = root, distance
-			end
-		end
-	end
-	if nearest then
-		local toward = (nearest.Position - elf.position) * FLAT
-		if toward.Magnitude > 0.1 then
-			elf.facing = elf.facing:Lerp(toward.Unit, math.min(dt * 2, 1)).Unit
-		end
-	end
-	local spot = elf.position + drift
-	-- heads bowed, sadly
-	elf.body.CFrame = CFrame.lookAt(spot, spot + elf.facing) * CFrame.Angles(math.rad(-12), 0, 0)
-end
-
-local function elvesTalk(now: number)
-	for _, player in Players:GetPlayers() do
-		local root = Catch.Root(player)
-		if root and now >= (lastTalk[player] or 0) then
-			for _, elf in elves do
-				if (root.Position - elf.position).Magnitude < ELF_TALK_RANGE then
-					lastTalk[player] = now + ELF_TALK_EVERY
-					Story.Caption(player, "Help us... we can't get home...", 4, ELF_COLOR)
-					break
-				end
-			end
-		end
-	end
-end
-
-local function spawnElves()
-	for index, spot in ELF_SPOTS do
-		local model, body = clone("Elf_Spirit_Template", "ElfSpirit", "Elf_Spirit_" .. index)
-		if model and body then
-			local y = groundY(spot + Vector3.new(0, 8, 0), 3.6) + ELF_HOVER
-			local elf: ElfSpirit = {
-				model = model,
-				body = body,
-				position = Vector3.new(spot.X, y, spot.Z),
-				facing = Vector3.new(-1, 0, 0), -- looking out over the bridge
-				phase = index * 2.1,
-			}
-			body.CFrame = CFrame.lookAt(elf.position, elf.position + elf.facing)
-			model.Parent = folder
-			whisper(body, 0.35, 1.35)
-			table.insert(elves, elf)
-		end
-	end
-end
-
-local function freeElves()
-	local leaving = table.clone(elves)
-	table.clear(elves)
-	for i, elf in leaving do
-		task.delay((i - 1) * 0.5, function()
-			elf.model:SetAttribute("Freed", true)
-			sparkles(elf.position, ELF_COLOR)
-			task.delay(2.5, function()
-				sparkles(elf.position + Vector3.new(0, 2, 0), ELF_COLOR)
-				elf.model:Destroy()
-			end)
-		end)
-	end
-end
-
 local function banishSpirits()
 	for _, spirit in spirits do
 		spirit.model:SetAttribute("Faded", true)
@@ -428,7 +323,6 @@ function Spirits.Init()
 		player.CharacterAdded:Connect(updateFilters)
 	end
 	Players.PlayerRemoving:Connect(function(player)
-		lastTalk[player] = nil
 		chillToken[player] = nil
 		task.defer(updateFilters)
 	end)
@@ -441,11 +335,7 @@ function Spirits.Init()
 		if not workspace:GetAttribute("ChristmasSaved") then
 			spawnSpirits()
 		end
-		if not workspace:GetAttribute("RitualDone") then
-			spawnElves()
-		end
 
-		local nextTalkCheck = 0
 		RunService.Heartbeat:Connect(function(dt)
 			dt = math.min(dt, 0.1)
 			local now = os.clock()
@@ -455,19 +345,6 @@ function Spirits.Init()
 				else
 					for _, spirit in spirits do
 						stepSpirit(spirit, now, dt)
-					end
-				end
-			end
-			if #elves > 0 then
-				if workspace:GetAttribute("RitualDone") then
-					freeElves()
-				else
-					for _, elf in elves do
-						stepElf(elf, dt)
-					end
-					if now >= nextTalkCheck then
-						nextTalkCheck = now + 0.5
-						elvesTalk(now)
 					end
 				end
 			end

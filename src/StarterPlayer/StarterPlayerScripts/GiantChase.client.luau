@@ -12,7 +12,7 @@
 --   * Saved (good again, at the ritual site): Rudolph's bells jingle merrily and
 --     Santa thanks everyone and wishes them a merry Christmas.
 -- If you are caught (the server sets your CaughtBy attribute), the screen fades to
--- black with "Santa caught you!" (or whoever caught you: a shadow reindeer too,
+-- black with "Santa caught you!" (or whoever caught you: an elf's ghost too,
 -- see EnemyAI/Catch) until you respawn.
 
 local CollectionService = game:GetService("CollectionService")

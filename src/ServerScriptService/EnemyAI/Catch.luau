@@ -1,5 +1,5 @@
 -- Catch: what happens when an enemy catches a player, shared by Santa and
--- Rudolph (LairGiants) and the shadow reindeer (EvilReindeer).
+-- Rudolph (LairGiants) and the elves' ghosts (ElfGhosts).
 -- The player stops, their CaughtBy attribute is set (GiantChase.client fades
 -- the screen to black with "<CaughtBy> caught you!"), and after a moment they
 -- respawn as their boy (CharacterSelect.Respawn) at the last checkpoint they
