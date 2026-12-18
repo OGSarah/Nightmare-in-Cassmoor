@@ -1,6 +1,8 @@
 -- Checkpoints: where you come back after you're caught.
 -- The checkpoint parts are built in Studio in Workspace.Cassmoor.Greybox.Checkpoints
--- (named Checkpoint_<Place>). Walk within REACH studs of one and it becomes your
+-- (named Checkpoint_<Place>): each is an invisible pad holding a Lantern_Post model
+-- (a stone pad with a snowflake, a lamp post with a wreath and a hanging lantern;
+-- Checkpoints.client lights your own lantern). Walk within REACH studs of one and it becomes your
 -- checkpoint: the player attribute "Checkpoint" is set to its name and a small
 -- "Checkpoint reached" note shows with a chime (Story.Notice).
 -- Whenever your character spawns (after being caught, or choosing Logan or
