@@ -79,6 +79,73 @@ local PLACES: { PlaceSpec } = {
 		},
 	},
 	{
+		id = "fox_hollow_road",
+		name = "Fox Hollow Road",
+		region = { -1080, -190, -640, 830 },
+		label = { -870, 300 },
+		shapes = {
+			{ kind = "building", from = "West_Hills.Homes.Home_Singlewide" },
+			{ kind = "building", from = "West_Hills.Homes.Home_Log" },
+			{ kind = "building", from = "West_Hills.Homes.Home_Colonial" },
+			{ kind = "building", from = "West_Hills.Scenery.Farm_Stand" },
+		},
+	},
+	{
+		id = "fox_hollow_farm",
+		name = "Fox Hollow Farm",
+		region = { -820, 70, -690, 170 },
+		label = { -760, 170 },
+		minor = true,
+		shapes = {
+			{ kind = "building", from = "West_Hills.Homes.Home_Farmhouse" },
+			{ kind = "building", from = "West_Hills.Scenery.Barn" },
+		},
+	},
+	{
+		id = "millers_pond",
+		name = "Miller's Pond",
+		region = { -785, 500, -710, 576 },
+		minor = true,
+		shapes = { { kind = "water", circle = { -747, 538, 20 } } },
+	},
+	{
+		id = "sugarbush_lane",
+		name = "Sugarbush Lane",
+		region = { -1040, -345, -890, -170 },
+		label = { -955, -330 },
+		minor = true,
+		shapes = {
+			{ kind = "forest", circle = { -977, -313, 46 } },
+			{ kind = "building", from = "West_Hills.Homes.Home_Sugarbush_Cape" },
+			{ kind = "building", from = "West_Hills.Homes.Home_Sugarbush_Ranch" },
+			{ kind = "building", from = "West_Hills.Scenery.Sugar_Shack" },
+		},
+	},
+	{
+		id = "birch_court",
+		name = "Birch Court",
+		region = { -1045, 505, -880, 675 },
+		label = { -960, 680 },
+		minor = true,
+		shapes = {
+			{ kind = "building", from = "West_Hills.Homes.Home_Birch_Colonial" },
+			{ kind = "building", from = "West_Hills.Homes.Home_Birch_Cape" },
+			{ kind = "building", from = "West_Hills.Homes.Home_Birch_Ranch" },
+		},
+	},
+	{
+		id = "tamarack_court",
+		name = "Tamarack Court",
+		region = { -905, 840, -715, 985 },
+		label = { -805, 990 },
+		minor = true,
+		shapes = {
+			{ kind = "building", from = "West_Hills.Homes.Home_Tamarack_Ranch" },
+			{ kind = "building", from = "West_Hills.Homes.Home_Tamarack_Doublewide" },
+			{ kind = "building", from = "West_Hills.Homes.Home_Tamarack_Farmhouse" },
+		},
+	},
+	{
 		id = "hemlock_road",
 		name = "Hemlock Road",
 		region = { -680, -580, -480, 1095 },
@@ -580,6 +647,11 @@ local PIECE_SOURCES: { { any } } = {
 	{ "North_Pole.Candy_Cane_Path", { "Path" }, "path" },
 	{ "North_Pole.Village_Grounds", { "Boulevard", "Workshop_Walk", "Barn_Walk" }, "path" },
 	{ "Roads.Hemlock_Road.Surface", { "Asphalt" }, "road" },
+	{ "Roads.Fox_Hollow_Road.Surface", { "Asphalt" }, "road" },
+	{ "Roads.Sugarbush_Lane.Surface", { "Asphalt" }, "road" },
+	{ "Roads.Birch_Court.Surface", { "Asphalt" }, "road" },
+	{ "Roads.Tamarack_Court.Surface", { "Asphalt" }, "road" },
+	{ "West_Hills.Yards", { "Gravel" }, "gravel" },
 }
 local CREEK_WIDTH = 14
 local GORGE_WIDTH = 18

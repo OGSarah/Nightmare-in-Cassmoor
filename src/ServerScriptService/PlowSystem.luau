@@ -2,12 +2,20 @@
 -- Two plow trucks (Models tagged "SnowPlow", built in Studio, each with a Bay
 -- attribute and an invisible "Root" part that everything else is welded to) wait in
 -- bays 1 and 2 of the Public Works Facility. Every so often one rolls up its bay
--- door, drives out with its amber beacons flashing and plows a route through town:
---   * Plow 1 (route A): north up Main Street almost to the ritual road, then back.
---   * Plow 2 (route B): south down Main Street, west to the end of Market
---     Crossroad, then out to the town park, then back.
+-- door, drives out with its amber beacons flashing and plows a route. Between them
+-- they clear both lanes of every paved road (the centre lines are in PlowRoads);
+-- the dirt and gravel roads are left alone:
+--   * Plow 1 (route A): up Main Street to Hemlock Road, all the way round Hemlock
+--     Road and Fox Hollow Road (into Sugarbush Lane, Birch Court and Tamarack Court
+--     and round their turnarounds), back up Main Street, out along North Pole Lane
+--     and home.
+--   * Plow 2 (route B): down Main Street into Holly Berry Lane and Cedar Bend Road,
+--     round Hemlock Road and Fox Hollow Road the other way, down Main Street again
+--     into Juniper Court and up Frostbite Pass, then west to the end of Market
+--     Crossroad, out to the town park and home.
 -- The roads are dusted with snow (patches made here, one per lane every few
 -- studs). A passing plow scrapes its lane clear and the snow slowly falls back.
+-- The trucks follow the roads up and down hills and tilt with the slope.
 -- Watch out in the road: a plow honks at players in front of it, and anyone it
 -- hits is thrown aside and hurt.
 -- Only the Root moves (it is anchored and its CFrame is set every frame), so very
@@ -19,14 +27,17 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
+local PlowRoads = require(script.Parent.PlowRoads)
+
 local PlowSystem = {}
 
 local TAG = "SnowPlow"
 
-local ROAD_Y = 0.43 -- the top of the roads; plows drive on this
+local ROAD_Y = 0.43 -- the top of the flat town roads and the Public Works lot
+local ABOVE_ROAD = 0.03 -- plows drive this far above the traced road tops
 local LANE_OFFSET = 4.5 -- plows keep right, this far from the centre line
 local ROOT_OFFSET = CFrame.new(0, 2.6, -1.5) -- the Root, relative to the truck's base (forward is -Z)
-local ROAD_SPEED = 22 -- studs per second (players run at 16)
+local ROAD_SPEED = 24 -- studs per second (players run at 16)
 local YARD_SPEED = 7 -- in the garage
 local LOT_SPEED = 14 -- crossing the parking lot
 local LOOK_AHEAD = 7 -- studs; the truck steers towards this far ahead on its route
@@ -58,24 +69,20 @@ local HORN_ASSET = "rbxassetid://9114075901" -- "Diesel Truck Horn Air Horn Exte
 local BEACON_ON = Color3.fromRGB(255, 150, 20)
 local BEACON_OFF = Color3.fromRGB(90, 50, 10)
 
--- Centre lines of the roads the plows drive (x, z), matching the map built in Studio.
-local FORK = Vector3.new(290, 0, 247) -- where Market Crossroad splits east of town
-local MAIN_STREET_NORTH = {
-	Vector3.new(-22.9, 0, 246.7), -- the four-way stop
-	Vector3.new(-18, 0, 0),
-	Vector3.new(18, 0, -500),
-	Vector3.new(28, 0, -900),
-	Vector3.new(14, 0, -1089),
-}
-local MAIN_STREET_SOUTH = {
-	Vector3.new(-22.9, 0, 246.7),
-	Vector3.new(-28, 0, 500),
-	Vector3.new(0, 0, 900),
-	Vector3.new(0, 0, 1330),
-}
-local MARKET_WEST_END = Vector3.new(-188, 0, 246.7)
-local PARK_LOT = Vector3.new(462, 0, 452)
-local LOT_EXIT = Vector3.new(440, 0, 64)
+-- Points on the flat town roads (x, z), matching the map built in Studio. The long
+-- roads come from PlowRoads.
+local FORK = Vector3.new(290, ROAD_Y, 247) -- where Market Crossroad splits east of town
+local FOUR_WAY = Vector3.new(-22.9, ROAD_Y, 246.7) -- the four-way stop on Main Street
+local MARKET_WEST_END = Vector3.new(-188, ROAD_Y, 246.7)
+local PARK_LOT = Vector3.new(462, ROAD_Y, 452)
+local LOT_EXIT = Vector3.new(440, ROAD_Y, 64)
+-- where Hemlock Road leaves Main Street, and where Fox Hollow Road leaves Hemlock Road
+local HEMLOCK_NORTH = Vector3.new(22, 0, -540)
+local HEMLOCK_SOUTH = Vector3.new(0, 0, 1070)
+local FOX_HOLLOW_NORTH = Vector3.new(-590, 0, -150)
+local FOX_HOLLOW_SOUTH = Vector3.new(-588, 0, 800)
+local FOX_HOLLOW_COURTS = { "sugarbush", "birch", "tamarack" }
+local TURN_POINTS = 14 -- points on the circle a plow drives round a turnaround
 
 type Waypoint = { position: Vector3, speed: number }
 
@@ -91,6 +98,7 @@ type Plow = {
 	lengths: { number }, -- cumulative distance to each waypoint
 	facing: Vector3,
 	position: Vector3,
+	slope: number, -- rise over run of the road under the truck
 	engine: AudioPlayer?,
 	horn: AudioPlayer?,
 	spray: ParticleEmitter?,
@@ -125,13 +133,115 @@ local function rightOf(direction: Vector3): Vector3
 	return Vector3.new(-direction.Z, 0, direction.X)
 end
 
+local function flatDirection(from: Vector3, to: Vector3): Vector3?
+	local d = (to - from) * Vector3.new(1, 0, 1)
+	return if d.Magnitude > 0.01 then d.Unit else nil
+end
+
+local function flatDistance(a: Vector3, b: Vector3): number
+	return ((a - b) * Vector3.new(1, 0, 1)).Magnitude
+end
+
+-- A traced road from PlowRoads, as points on top of the asphalt.
+local function roadLine(name: string): { Vector3 }
+	local points = {}
+	for _, p in PlowRoads.lines[name] do
+		table.insert(points, Vector3.new(p[1], p[2] + ABOVE_ROAD, p[3]))
+	end
+	return points
+end
+
+local function nearestIndex(points: { Vector3 }, at: Vector3): number
+	local best, index = math.huge, 1
+	for i, point in points do
+		local d = flatDistance(point, at)
+		if d < best then
+			best, index = d, i
+		end
+	end
+	return index
+end
+
+-- The stretch of a road from the point nearest `from` to the point nearest `to`.
+local function between(points: { Vector3 }, from: Vector3, to: Vector3): { Vector3 }
+	local i, j = nearestIndex(points, from), nearestIndex(points, to)
+	local out = {}
+	for k = i, j, if i <= j then 1 else -1 do
+		table.insert(out, points[k])
+	end
+	return out
+end
+
+-- A dead-end road: out to the end, once round its turnaround (keeping the middle on
+-- the plow's left, as traffic does) and back. With no turnaround it turns in the road.
+local function outAndBack(name: string): { Vector3 }
+	local points = roadLine(name)
+	local turnaround = PlowRoads.turnarounds[name]
+	if not turnaround then
+		local out = {}
+		append(out, points)
+		append(out, reversed(points))
+		return out
+	end
+	local centre = Vector3.new(turnaround[1], turnaround[2] + ABOVE_ROAD, turnaround[3])
+	local radius = turnaround[4]
+	local spur = {}
+	for _, point in points do
+		if flatDistance(point, centre) > radius - 2 then
+			table.insert(spur, point)
+		end
+	end
+	if #spur == 0 then
+		spur = { points[1] }
+	end
+	local entry = spur[#spur]
+	local ringRadius = math.max(radius - 9, 6) -- the lane offset moves it back out
+	local start = math.atan2(entry.Z - centre.Z, entry.X - centre.X)
+	local ring = {}
+	for k = 0, TURN_POINTS do
+		local angle = start - k / TURN_POINTS * math.pi * 2
+		table.insert(ring, centre + Vector3.new(math.cos(angle), 0, math.sin(angle)) * ringRadius)
+	end
+	local out = {}
+	append(out, spur)
+	append(out, ring)
+	append(out, reversed(spur))
+	return out
+end
+
+-- Fox Hollow Road from one end to the other, popping into each court on the way
+-- (only when driving the courts too).
+local function foxHollow(forwards: boolean, withCourts: boolean): { Vector3 }
+	local points = roadLine("fox_hollow")
+	local courtAt = {}
+	if withCourts then
+		for _, court in FOX_HOLLOW_COURTS do
+			local first = PlowRoads.lines[court][1]
+			courtAt[nearestIndex(points, Vector3.new(first[1], 0, first[3]))] = court
+		end
+	end
+	local out = {}
+	local from, to, step = 1, #points, 1
+	if not forwards then
+		from, to, step = #points, 1, -1
+	end
+	for i = from, to, step do
+		append(out, { points[i] })
+		if courtAt[i] then
+			append(out, outAndBack(courtAt[i]))
+			append(out, { points[i] })
+		end
+	end
+	return out
+end
+
 -- Turns a list of road centre points into the lane the plow drives in (keeping
 -- right), with a wide turn wherever the route doubles back on itself.
 local function toLane(points: { Vector3 }): { Vector3 }
 	local lane = {}
 	for i, point in points do
-		local before = if i > 1 then (point - points[i - 1]).Unit else nil
-		local after = if i < #points then (points[i + 1] - point).Unit else nil
+		local before = if i > 1 then flatDirection(points[i - 1], point) else nil
+		local after = if i < #points then flatDirection(point, points[i + 1]) else nil
 		if before and after and before:Dot(after) < -0.5 then
 			-- a U-turn: swing out across the road
 			table.insert(lane, point + rightOf(before) * LANE_OFFSET - before * 6)
@@ -168,7 +278,7 @@ local function buildRoute(home: CFrame, roads: { Vector3 }): { Waypoint }
 		table.insert(route, { position = Vector3.new(point.X, ROAD_Y, point.Z), speed = yardSpeeds[i] })
 	end
 	for _, point in lane do
-		table.insert(route, { position = Vector3.new(point.X, ROAD_Y, point.Z), speed = ROAD_SPEED })
+		table.insert(route, { position = point, speed = ROAD_SPEED })
 	end
 	for i = #yardOut, 1, -1 do
 		local point = yardOut[i]
@@ -178,21 +288,44 @@ local function buildRoute(home: CFrame, roads: { Vector3 }): { Waypoint }
 end
 
 local function routeRoads(bay: number): { Vector3 }
+	local main = roadLine("main")
+	local hemlock = roadLine("hemlock")
+	local northEnd = main[#main]
+	local southEnd = main[1]
 	local roads = {}
 	if bay == 1 then
-		-- Route A: north up Main Street and back
-		append(roads, { FORK })
-		append(roads, MAIN_STREET_NORTH)
-		append(roads, reversed(MAIN_STREET_NORTH))
+		-- Route A: Hemlock Road and Fox Hollow Road with their courts, then north
+		append(roads, { FORK, FOUR_WAY })
+		append(roads, between(main, FOUR_WAY, HEMLOCK_NORTH))
+		append(roads, between(hemlock, HEMLOCK_NORTH, FOX_HOLLOW_NORTH))
+		append(roads, foxHollow(true, true))
+		append(roads, between(hemlock, FOX_HOLLOW_SOUTH, HEMLOCK_SOUTH))
+		append(roads, between(main, HEMLOCK_SOUTH, FOUR_WAY))
+		append(roads, between(main, FOUR_WAY, northEnd))
+		append(roads, outAndBack("north_pole_lane"))
+		append(roads, between(main, northEnd, FOUR_WAY))
 		append(roads, { FORK })
 	else
-		-- Route B: south down Main Street, west along Market Crossroad, out to the park
-		append(roads, { FORK })
-		append(roads, MAIN_STREET_SOUTH)
-		append(roads, reversed(MAIN_STREET_SOUTH))
-		append(roads, { MARKET_WEST_END })
-		append(roads, { MAIN_STREET_SOUTH[1], FORK, PARK_LOT })
-		append(roads, { FORK })
+		-- Route B: the side streets, Hemlock and Fox Hollow the other way, the south end
+		-- and Frostbite Pass, then Market Crossroad and the park
+		local holly = PlowRoads.lines.holly_berry[1]
+		local cedar = PlowRoads.lines.cedar_bend[1]
+		local juniper = PlowRoads.lines.juniper[1]
+		append(roads, { FORK, FOUR_WAY })
+		append(roads, between(main, FOUR_WAY, Vector3.new(holly[1], 0, holly[3])))
+		append(roads, outAndBack("holly_berry"))
+		append(roads, between(main, Vector3.new(holly[1], 0, holly[3]), Vector3.new(cedar[1], 0, cedar[3])))
+		append(roads, outAndBack("cedar_bend"))
+		append(roads, between(main, Vector3.new(cedar[1], 0, cedar[3]), HEMLOCK_SOUTH))
+		append(roads, between(hemlock, HEMLOCK_SOUTH, FOX_HOLLOW_SOUTH))
+		append(roads, foxHollow(false, false))
+		append(roads, between(hemlock, FOX_HOLLOW_NORTH, HEMLOCK_NORTH))
+		append(roads, between(main, HEMLOCK_NORTH, Vector3.new(juniper[1], 0, juniper[3])))
+		append(roads, outAndBack("juniper"))
+		append(roads, between(main, Vector3.new(juniper[1], 0, juniper[3]), southEnd))
+		append(roads, outAndBack("frostbite_pass"))
+		append(roads, between(main, southEnd, FOUR_WAY))
+		append(roads, { MARKET_WEST_END, FOUR_WAY, FORK, PARK_LOT, FORK })
 	end
 	return roads
 end
@@ -212,29 +345,34 @@ end
 local function makeRoadSnow()
 	local folder = Instance.new("Folder")
 	folder.Name = "Road_Snow"
+	-- every stretch of paved road, as pairs of points on its centre line
 	local lines = {
-		{ FORK, MAIN_STREET_NORTH[1] },
-		{ MAIN_STREET_NORTH[1], MARKET_WEST_END },
+		{ FORK, FOUR_WAY },
+		{ FOUR_WAY, MARKET_WEST_END },
 		{ FORK, LOT_EXIT },
 		{ FORK, PARK_LOT },
 	}
-	for i = 1, #MAIN_STREET_NORTH - 1 do
-		table.insert(lines, { MAIN_STREET_NORTH[i], MAIN_STREET_NORTH[i + 1] })
-	end
-	for i = 1, #MAIN_STREET_SOUTH - 1 do
-		table.insert(lines, { MAIN_STREET_SOUTH[i], MAIN_STREET_SOUTH[i + 1] })
+	for name in PlowRoads.lines do
+		local points = roadLine(name)
+		for i = 1, #points - 1 do
+			table.insert(lines, { points[i] - Vector3.yAxis * ABOVE_ROAD, points[i + 1] - Vector3.yAxis * ABOVE_ROAD })
+		end
 	end
 
 	for _, line in lines do
 		local a, b = line[1], line[2]
 		local direction = (b - a).Unit
+		local flat = flatDirection(a, b)
 		local length = (b - a).Magnitude
-		local count = math.max(1, math.floor(length / SNOW_PATCH_LENGTH))
+		if not flat or length < 1 then
+			continue
+		end
+		local count = math.max(1, math.floor(length / SNOW_PATCH_LENGTH + 0.5))
 		local step = length / count
 		for i = 0, count - 1 do
 			local centre = a + direction * (step * (i + 0.5))
 			for _, side in { -1, 1 } do
-				local position = centre + rightOf(direction) * side * LANE_OFFSET
+				local position = centre + rightOf(flat) * side * LANE_OFFSET
 				local patch = Instance.new("Part")
 				patch.Name = "Road_Snow_Patch"
 				patch.Anchored = true
@@ -246,7 +384,8 @@ local function makeRoadSnow()
 				patch.Color = Color3.fromRGB(236, 242, 248)
 				patch.Transparency = SNOW_TRANSPARENCY
 				patch.Size = Vector3.new(SNOW_PATCH_WIDTH, 0.04, step + 0.3)
-				patch.CFrame = CFrame.lookAt(Vector3.new(position.X, ROAD_Y + 0.05, position.Z), Vector3.new(position.X, ROAD_Y + 0.05, position.Z) + direction)
+				local surface = Vector3.new(position.X, position.Y + 0.07, position.Z)
+				patch.CFrame = CFrame.lookAt(surface, surface + direction)
 				patch.Parent = folder
 				local key = gridKey(position.X, position.Z)
 				snowGrid[key] = snowGrid[key] or {}
@@ -367,7 +506,9 @@ local function setDoor(plow: Plow, open: boolean)
 end
 
 local function placeTruck(plow: Plow)
-	local base = CFrame.lookAt(plow.position, plow.position + plow.facing)
+	-- tilt nose up or down with the road
+	local ahead = plow.facing + Vector3.yAxis * plow.slope
+	local base = CFrame.lookAt(plow.position, plow.position + ahead)
 	plow.root.CFrame = base * ROOT_OFFSET
 end
 
@@ -419,6 +560,7 @@ local function endTrip(plow: Plow)
 	-- turn round behind the closed door, ready to drive out next time
 	plow.position = plow.home.Position
 	plow.facing = plow.home.LookVector
+	plow.slope = 0
 	placeTruck(plow)
 	setBeacons(plow, false)
 	if plow.engine then
@@ -496,6 +638,10 @@ local function drive(plow: Plow, dt: number, now: number)
 
 	plow.distance += speed * dt
 	plow.position = pointAt(plow, plow.distance)
+	local behind = pointAt(plow, plow.distance - 4)
+	local front = pointAt(plow, plow.distance + 4)
+	local run = flatDistance(front, behind)
+	plow.slope = if run > 0.5 then math.clamp((front.Y - behind.Y) / run, -0.3, 0.3) else 0
 	placeTruck(plow)
 
 	local onRoad = speed > LOT_SPEED + 1
@@ -554,6 +700,7 @@ local function addPlow(model: Instance)
 		lengths = lengths,
 		facing = home.LookVector,
 		position = home.Position,
+		slope = 0,
 		engine = nil,
 		horn = nil,
 		spray = nil,
