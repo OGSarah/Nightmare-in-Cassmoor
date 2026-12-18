@@ -94,7 +94,7 @@ groundParams.FilterType = Enum.RaycastFilterType.Exclude
 groundParams.RespectCanCollide = true
 
 local function refreshGroundFilter()
-	local ignore = {}
+	local ignore: { Instance } = {}
 	for _, pet in pets do
 		table.insert(ignore, pet.model)
 	end
@@ -102,6 +102,11 @@ local function refreshGroundFilter()
 		if player.Character then
 			table.insert(ignore, player.Character)
 		end
+	end
+	-- and the buddy (the other boy, following a solo player)
+	local buddyFolder = workspace:FindFirstChild("Buddy")
+	if buddyFolder then
+		table.insert(ignore, buddyFolder)
 	end
 	groundParams.FilterDescendantsInstances = ignore
 end

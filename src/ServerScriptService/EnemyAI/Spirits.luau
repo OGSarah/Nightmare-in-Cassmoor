@@ -73,11 +73,16 @@ groundParams.RespectCanCollide = true
 groundParams.IgnoreWater = false
 
 local function updateFilters()
-	local characters = {}
+	local characters: { Instance } = {}
 	for _, player in Players:GetPlayers() do
 		if player.Character then
 			table.insert(characters, player.Character)
 		end
+	end
+	-- and the buddy (the other boy, following a solo player)
+	local buddyFolder = workspace:FindFirstChild("Buddy")
+	if buddyFolder then
+		table.insert(characters, buddyFolder)
 	end
 	groundParams.FilterDescendantsInstances = characters
 end

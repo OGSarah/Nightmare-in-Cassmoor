@@ -146,6 +146,11 @@ local function placeOnGround(position: Vector3, facing: Vector3)
 			table.insert(exclude, other.Character)
 		end
 	end
+	-- and the buddy (the other boy, following a solo player)
+	local buddyFolder = workspace:FindFirstChild("Buddy")
+	if buddyFolder then
+		table.insert(exclude, buddyFolder)
+	end
 	groundParams.FilterDescendantsInstances = exclude
 	local hit = workspace:Raycast(position + Vector3.new(0, 6, 0), Vector3.new(0, -30, 0), groundParams)
 	local ground = if hit then hit.Position else position

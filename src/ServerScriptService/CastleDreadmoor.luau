@@ -14,12 +14,14 @@
 --     once nobody is near it.
 --   * Two gargoyles over the gate take turns breathing fire onto the drawbridge.
 --     Their eyes flare just before. Caught in the fire = back to the bank.
---   * The moat: fall in and something drags you back out onto the bank.
+--   * The moat: alligators (MoatGators) swim in it. Fall in and the nearest one
+--     races over and lunges, throwing you back out onto the bank (unless you
+--     climb out first).
 -- The Magic Wand floats over a pedestal in the gazebo at Creek Spring (a model
 -- tagged FloatingWand). Whoever picks it up (it goes in their hand, StoryTools
 -- "Magic_Wand") breaks the castle's spell for everyone in the server: the
 -- boulders crumble and stop, the logs swing to a stop, the gargoyles go dark
--- and the moat lets you swim. The drawbridge isn't magic, so it still has to be
+-- and the alligators fall asleep, so the moat lets you swim. The drawbridge isn't magic, so it still has to be
 -- cranked down at the winch. Workspace attribute CastleSpellBroken.
 
 local CollectionService = game:GetService("CollectionService")
@@ -29,6 +31,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local TweenService = game:GetService("TweenService")
 
 local CharacterSelect = require(ServerScriptService.CharacterSelect)
+local MoatGators = require(ServerScriptService.MoatGators)
 local Story = require(ServerScriptService.Story)
 local StoryTools = require(ServerScriptService.StoryTools)
 
@@ -470,15 +473,25 @@ end
 -- The moat
 ---------------------------------------------------------------------------
 
+local function inMoat(player: Player): boolean
+	local _, hrp = characterParts(player)
+	if not hrp then
+		return false
+	end
+	local p = hrp.Position
+	local square = math.max(math.abs(p.X - CENTER.X), math.abs(p.Z - CENTER.Z))
+	return square > MOAT_IN and square < MOAT_OUT and p.Y < MOAT_SURFACE and p.Y > GROUND_Y - 24
+end
+
 local function checkMoat()
 	for _, player in Players:GetPlayers() do
-		local _, hrp = characterParts(player)
-		if hrp then
-			local p = hrp.Position
-			local square = math.max(math.abs(p.X - CENTER.X), math.abs(p.Z - CENTER.Z))
-			if square > MOAT_IN and square < MOAT_OUT and p.Y < MOAT_SURFACE and p.Y > GROUND_Y - 24 then
-				throwBack(player, BANK, "Cold hands drag you out of the moat and dump you on the bank...", Color3.fromRGB(40, 70, 60))
-			end
+		if inMoat(player) then
+			-- an alligator comes for them; its bite throws them out
+			MoatGators.Attack(player, function()
+				return not spellBroken and inMoat(player)
+			end, function()
+				throwBack(player, BANK, "SNAP! An alligator lunges at you and you scramble out onto the bank!", Color3.fromRGB(60, 90, 40))
+			end)
 		end
 	end
 end
@@ -522,7 +535,7 @@ local function breakSpell(player: Player?)
 	stillHazards()
 	Story.Flash(nil, Color3.fromRGB(190, 120, 255), 1.2)
 	local who = if player then CharacterSelect.NameOf(player) else "Someone"
-	Story.Caption(nil, who .. " found the magic wand! Castle Dreadmoor's spell is broken: the boulders, logs and gargoyles fall still.", 7, Color3.fromRGB(215, 180, 255))
+	Story.Caption(nil, who .. " found the magic wand! Castle Dreadmoor's spell is broken: the boulders, logs and gargoyles fall still, and the alligators fall asleep.", 7, Color3.fromRGB(215, 180, 255))
 end
 
 local function setUpWand()
@@ -572,6 +585,7 @@ function CastleDreadmoor.Init()
 	setUpPendulums()
 	setUpGargoyles()
 	setUpWand()
+	MoatGators.Init()
 	if workspace:GetAttribute("CastleSpellBroken") then
 		breakSpell(nil)
 	end

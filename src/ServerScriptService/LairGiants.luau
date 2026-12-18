@@ -1113,6 +1113,11 @@ local function updateTownFilters()
 			table.insert(ignore, player.Character)
 		end
 	end
+	-- and the buddy (the other boy, following a solo player)
+	local buddyFolder = workspace:FindFirstChild("Buddy")
+	if buddyFolder then
+		table.insert(ignore, buddyFolder)
+	end
 	townGroundParams.FilterDescendantsInstances = ignore
 	sightParams.FilterDescendantsInstances = ignore
 end
