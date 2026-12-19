@@ -33,9 +33,14 @@ local CREAM = Color3.fromRGB(255, 244, 220)
 
 local LOOK_YAW = math.rad(35) -- how far you can turn the telescope from its target
 local LOOK_PITCH = math.rad(12)
-local FOV_START = 40
-local FOV_MIN = 6
+-- The view is from a long way off through a narrow lens, like a real telescope:
+-- when you start looking it zooms in from FOV_INTRO times wider to FOV_START.
+local FOV_START = 28
+local FOV_MIN = 4
 local FOV_MAX = 60
+local FOV_INTRO = 2.2
+local INTRO_TIME = 3
+local TURN_FOV = 40 -- the zoom at which MOUSE_TURN and STICK_TURN apply as they are
 local MOUSE_TURN = 0.0025 -- radians per pixel, scaled by the zoom
 local STICK_TURN = 0.9 -- radians per second, scaled by the zoom
 
@@ -193,6 +198,36 @@ do
 	end
 end
 
+-- dark when you first put your eye to it, then it clears (and covers the far
+-- side of the map streaming in)
+local lensCap = Instance.new("Frame")
+lensCap.Name = "LensCap"
+lensCap.Size = UDim2.fromScale(1, 1)
+lensCap.BackgroundColor3 = Color3.new(0, 0, 0)
+lensCap.BackgroundTransparency = 1
+lensCap.BorderSizePixel = 0
+lensCap.ZIndex = 2
+lensCap.Parent = lensFrame
+do
+	local capCorner = Instance.new("UICorner")
+	capCorner.CornerRadius = UDim.new(0.5, 0)
+	capCorner.Parent = lensCap
+end
+local focusing = Instance.new("TextLabel")
+focusing.AnchorPoint = Vector2.new(0.5, 0.5)
+focusing.Position = UDim2.fromScale(0.5, 0.5)
+focusing.Size = UDim2.fromScale(0.5, 0.06)
+focusing.BackgroundTransparency = 1
+focusing.Font = FONT
+focusing.TextScaled = true
+focusing.TextColor3 = CREAM
+focusing.Text = "Focusing..."
+focusing.ZIndex = 3
+focusing.Parent = lensCap
+local LENS_CLEAR = TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+local LOAD_WAIT = 8 -- the longest the lens stays dark waiting for the far side to load
+local LOAD_MIN = 2.5 -- and the shortest (the lair's lights and gloom come in after its door)
+
 local scopeHint = Instance.new("TextLabel")
 scopeHint.AnchorPoint = Vector2.new(0.5, 1)
 scopeHint.Position = UDim2.new(0.5, 0, 1, -18)
@@ -284,6 +319,8 @@ type View = {
 	yaw: number,
 	pitch: number,
 	fov: number,
+	intro: number, -- seconds left of the zoom in at the start
+	loading: boolean, -- waiting for the far side to stream in (the lens is dark)
 	saved: {
 		cameraType: Enum.CameraType,
 		fov: number,
@@ -318,6 +355,7 @@ end)
 local function zoomBy(factor: number)
 	local current = view
 	if current then
+		current.intro = 0 -- zooming yourself stops the zoom in
 		current.fov = math.clamp(current.fov * factor, FOV_MIN, FOV_MAX)
 	end
 end
@@ -336,10 +374,11 @@ end
 -- (the real ones stay put), made when you start looking and removed when you
 -- stop. They stand at the telescope's SantaSpot and RudolphSpot attributes
 -- (CFrames on the ground, facing the way they look), take turns to talk in
--- speech bubbles and fidget while they listen. There are three conversations:
--- each time you look you get the next one. When it's over they walk back into
--- the lair: the lair door swings open (for you only, unless it's open already),
--- they go in one after the other, and it shuts behind them. Once Christmas is
+-- speech bubbles and fidget while they listen (the lair Santa sits on his
+-- throne, so his copy is stood up first). There are three conversations: each
+-- time you look you get the next one. When it's over they walk back into the
+-- lair: the lair door swings open (for you only, unless it's open already),
+-- Rudolph goes in first with Santa well behind him, and it shuts behind them. Once Christmas is
 -- saved they're not there any more.
 ---------------------------------------------------------------------------
 
@@ -380,14 +419,15 @@ local SCENE_CONVERSATIONS = {
 	},
 }
 local nextConversation = 1 -- each look plays the next one, round and round
-local SCENE_HEIGHT = { Santa = 23, Rudolph = 20 }
+local SCENE_HEIGHT = { Santa = 25, Rudolph = 20 }
 local LINE_TIME = 3.6 -- seconds per line, plus a little for long ones
 local LINE_GAP = 0.7
 local WALK_SPEED = 7 -- studs a second, going back inside
 -- the way in: the landing in front of the lair door, then down the tunnel
 -- behind it (out of sight once the door shuts)
 local DOOR_FRONT = Vector3.new(0, 0, 3346)
-local TUNNEL_END = Vector3.new(0, 0, 3378)
+local TUNNEL_END = Vector3.new(0, 0, 3380)
+local FOLLOW_GAP = 26 -- Santa keeps this far behind Rudolph going in
 local DOOR_SWING = TweenInfo.new(1.4, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
 
 type Actor = {
@@ -468,6 +508,61 @@ local function giantNamed(name: string): Model?
 	return nil
 end
 
+-- The lair Santa sits on his throne (thighs out in front, shins hanging down).
+-- Outside he stands: his thighs go straight down under his coat, his shins and
+-- boots under them, and his cane comes down to the ground with him.
+local function standUp(santa: Model)
+	local pivot = santa:GetPivot()
+	local torso = santa:FindFirstChild("Torso")
+	if not (torso and torso:IsA("BasePart")) then
+		return
+	end
+	local torsoAt = pivot:ToObjectSpace(torso.CFrame)
+	local hip = torsoAt.Y - torso.Size.Y / 2 -- bottom of the coat
+	local thighLength, shinTop, footBefore, footAfter = 0, nil, math.huge, math.huge
+	for _, part in santa:GetDescendants() do
+		if part:IsA("BasePart") and part.Name == "Thigh" then
+			thighLength = math.max(part.Size.Z, part.Size.Y) * 0.6
+		elseif part:IsA("BasePart") and part.Name == "Shin" then
+			shinTop = pivot:ToObjectSpace(part.CFrame).Y + part.Size.Y / 2
+		end
+	end
+	if not shinTop or thighLength == 0 then
+		return
+	end
+	local legsDown, legsBack = 0, 0
+	for _, part in santa:GetDescendants() do
+		if part:IsA("BasePart") and part.Name == "Shin" then
+			local at = pivot:ToObjectSpace(part.CFrame)
+			legsDown = (hip - thighLength) - shinTop
+			legsBack = torsoAt.Z - at.Z
+			break
+		end
+	end
+	for _, part in santa:GetDescendants() do
+		if part:IsA("BasePart") then
+			local at = pivot:ToObjectSpace(part.CFrame)
+			footBefore = math.min(footBefore, at.Y - part.Size.Y / 2)
+			if part.Name == "Thigh" then
+				part.Size = Vector3.new(part.Size.X, thighLength, part.Size.X)
+				part.CFrame = pivot * CFrame.new(at.X, hip - thighLength / 2, torsoAt.Z)
+			elseif part.Name == "Shin" or part.Name == "Boot" or part.Name == "Boot_Cuff" then
+				part.CFrame = pivot * (at + Vector3.new(0, legsDown, legsBack))
+			end
+		end
+	end
+	for _, part in santa:GetDescendants() do
+		if part:IsA("BasePart") then
+			footAfter = math.min(footAfter, pivot:ToObjectSpace(part.CFrame).Y - part.Size.Y / 2)
+		end
+	end
+	for _, part in santa:GetDescendants() do
+		if part:IsA("BasePart") and part.Name:sub(1, 4) == "Cane" then
+			part.CFrame = part.CFrame - pivot.UpVector * (footBefore - footAfter)
+		end
+	end
+end
+
 local function copyGiant(name: string, spot: CFrame, parent: Instance): Actor?
 	local giant = giantNamed(name)
 	if not giant then
@@ -495,6 +590,9 @@ local function copyGiant(name: string, spot: CFrame, parent: Instance): Actor?
 		end
 	end
 	copy.Name = "Telescope_" .. name
+	if name == "Santa" then
+		standUp(copy)
+	end
 	local _, size = copy:GetBoundingBox()
 	copy:ScaleTo(copy:GetScale() * SCENE_HEIGHT[name] / size.Y)
 	copy:PivotTo(spot)
@@ -611,7 +709,13 @@ local function startScene(model: Model)
 		for name, actor in current.actors do
 			local phase = if name == "Santa" then 0 else 1.7
 			local path = actor.path
-			if path and path[1] then
+			-- Santa waits until Rudolph is well ahead, so he doesn't walk into him
+			local ahead = if name == "Santa" then current.actors.Rudolph else nil
+			local blocked = ahead ~= nil
+				and ahead.path ~= nil
+				and #ahead.path > 0
+				and ((ahead.base.Position - actor.base.Position) * Vector3.new(1, 0, 1)).Magnitude < FOLLOW_GAP
+			if path and path[1] and not blocked then
 				local here = actor.base.Position
 				local goal = Vector3.new(path[1].X, here.Y, path[1].Z)
 				local step = WALK_SPEED * dt
@@ -648,8 +752,8 @@ local function startScene(model: Model)
 
 	-- talking: take turns, line after line; then back inside, Rudolph first,
 	-- and the door shuts behind them
-	local function walkIn(actor: Actor)
-		actor.path = { DOOR_FRONT, TUNNEL_END }
+	local function walkIn(actor: Actor, deeper: number)
+		actor.path = { DOOR_FRONT, TUNNEL_END + Vector3.new(0, 0, deeper) }
 	end
 	local function inside(actor: Actor): boolean
 		return actor.path ~= nil and #actor.path == 0
@@ -676,9 +780,8 @@ local function startScene(model: Model)
 			swingDoor(current.door, true)
 			task.wait(DOOR_SWING.Time * 0.6)
 		end
-		walkIn(rudolph)
-		task.wait(1.6)
-		walkIn(santa)
+		walkIn(rudolph, FOLLOW_GAP)
+		walkIn(santa, 0)
 		while current.alive and not (inside(santa) and inside(rudolph)) do
 			task.wait(0.1)
 		end
@@ -700,6 +803,22 @@ local function startScene(model: Model)
 			actor.model:Destroy()
 		end
 	end)
+end
+
+-- Whether the lair door has streamed in (both its leaves are there).
+local function lairLoaded(): boolean
+	for _, door in CollectionService:GetTagged("LairDoor") do
+		local leaves = 0
+		for _, child in door:GetChildren() do
+			if child:IsA("Model") and child:FindFirstChild("Leaf") then
+				leaves += 1
+			end
+		end
+		if leaves >= 2 then
+			return true
+		end
+	end
+	return false
 end
 
 local function stopLooking()
@@ -751,7 +870,9 @@ local function startLooking(model: Model)
 		base = CFrame.lookAt(eye, target),
 		yaw = 0,
 		pitch = 0,
-		fov = FOV_START,
+		fov = FOV_START * FOV_INTRO,
+		intro = INTRO_TIME,
+		loading = true,
 		saved = {
 			cameraType = camera.CameraType,
 			fov = camera.FieldOfView,
@@ -776,7 +897,23 @@ local function startLooking(model: Model)
 		atmosphere.Haze = 0
 	end
 	camera.CameraType = Enum.CameraType.Scriptable
-	startScene(model)
+	-- keep the lens dark until the lair door has streamed in (a few seconds the
+	-- first time), then clear it, zoom in and start the scene
+	lensCap.BackgroundTransparency = 0
+	task.spawn(function()
+		local waited = 0
+		focusing.TextTransparency = 0
+		while view == current and waited < LOAD_WAIT and (waited < LOAD_MIN or not lairLoaded()) do
+			waited += task.wait(0.2)
+		end
+		if view ~= current then
+			return
+		end
+		current.loading = false
+		TweenService:Create(lensCap, LENS_CLEAR, { BackgroundTransparency = 1 }):Play()
+		TweenService:Create(focusing, LENS_CLEAR, { TextTransparency = 1 }):Play()
+		startScene(model)
+	end)
 	updateScopeHint()
 	scopeGui.Enabled = true
 	context.Enabled = true
@@ -789,7 +926,12 @@ local function startLooking(model: Model)
 		if not v then
 			return
 		end
-		local scale = v.fov / FOV_START
+		if v.intro > 0 and not v.loading then
+			v.intro = math.max(0, v.intro - dt)
+			local left = v.intro / INTRO_TIME
+			v.fov = FOV_START * (1 + (FOV_INTRO - 1) * left * left)
+		end
+		local scale = v.fov / TURN_FOV
 		if UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter then
 			local delta = UserInputService:GetMouseDelta()
 			turnBy(delta.X * MOUSE_TURN * scale, delta.Y * MOUSE_TURN * scale)
@@ -824,7 +966,7 @@ UserInputService.InputChanged:Connect(function(input, processed)
 	if input.UserInputType == Enum.UserInputType.MouseWheel then
 		zoomBy(if input.Position.Z > 0 then 0.85 else 1 / 0.85)
 	elseif input.UserInputType == Enum.UserInputType.Touch and not processed then
-		local scale = view.fov / FOV_START
+		local scale = view.fov / TURN_FOV
 		turnBy(input.Delta.X * MOUSE_TURN * scale, input.Delta.Y * MOUSE_TURN * scale)
 	end
 end)
