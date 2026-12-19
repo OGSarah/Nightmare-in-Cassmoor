@@ -22,7 +22,10 @@
 --   * Telescope: Models tagged "Telescope" with ViewFrom and Target attributes
 --     (where the view is taken from and what it looks at). The "Look" prompt
 --     streams in that area for you and tells your client to look through it
---     (Campsite.client.luau).
+--     (Campsite.client.luau). While you look, your ReplicationFocus is a hidden
+--     part at ViewFrom, so that far-off area stays streamed in at full detail
+--     (on its own, a stream request is soon streamed out again, leaving only
+--     rough low-detail terrain); it goes back to your character when you stop.
 -- Messages to the client go through Remotes.Camp: ("Say", text),
 -- ("Telescope", model). From the client: "Wake", "TelescopeDone".
 
@@ -587,6 +590,19 @@ end
 ---------------------------------------------------------------------------
 
 local stargazing: { [Player]: boolean } = {}
+local focusParts: { [Player]: BasePart } = {}
+
+local function stopStargazing(player: Player)
+	stargazing[player] = nil
+	local focus = focusParts[player]
+	if focus then
+		focusParts[player] = nil
+		if player.ReplicationFocus == focus then
+			player.ReplicationFocus = nil
+		end
+		focus:Destroy()
+	end
+end
 
 local function addTelescope(model: Instance)
 	if not model:IsA("Model") then
@@ -607,6 +623,21 @@ local function addTelescope(model: Instance)
 		pcall(function()
 			player:RequestStreamAroundAsync(target, 10)
 		end)
+		if not stargazing[player] then
+			return
+		end
+		local focus = Instance.new("Part")
+		focus.Name = "Telescope_Focus_" .. player.UserId
+		focus.Anchored = true
+		focus.CanCollide = false
+		focus.CanQuery = false
+		focus.CanTouch = false
+		focus.Transparency = 1
+		focus.Size = Vector3.new(1, 1, 1)
+		focus.Position = target
+		focus.Parent = workspace
+		focusParts[player] = focus
+		player.ReplicationFocus = focus
 		remote:FireClient(player, "Telescope", model)
 		-- keep what you're looking at streamed in
 		task.spawn(function()
@@ -642,23 +673,25 @@ function Campsite.Init()
 		if message == "Wake" then
 			wake(player)
 		elseif message == "TelescopeDone" then
-			stargazing[player] = nil
+			stopStargazing(player)
 		end
 	end)
 
 	Players.PlayerAdded:Connect(function(player)
 		player.CharacterRemoving:Connect(function()
 			wake(player)
+			stopStargazing(player)
 		end)
 	end)
 	for _, player in Players:GetPlayers() do
 		player.CharacterRemoving:Connect(function()
 			wake(player)
+			stopStargazing(player)
 		end)
 	end
 	Players.PlayerRemoving:Connect(function(player)
 		wake(player)
-		stargazing[player] = nil
+		stopStargazing(player)
 	end)
 end
 

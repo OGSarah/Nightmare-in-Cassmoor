@@ -68,13 +68,12 @@ CharacterLooks.Looks = {
 	} :: Look,
 	Declan = {
 		Name = "Declan",
-		Blurb = "Logan's partner against the nightmare. Blue glasses, sunglasses on his head, adidas hoodie, sweat pants and sneakers.",
+		Blurb = "Logan's partner against the nightmare. Blue glasses, adidas hoodie, sweat pants and sneakers.",
 		Accessories = {
 			{ AssetId = 18203406673, AccessoryType = Enum.AccessoryType.Sweater, IsLayered = true, Order = 3 }, -- adidas Void Hoodie Blue over Yellow (adidas)
 			{ AssetId = 138497114009397, AccessoryType = Enum.AccessoryType.Pants, IsLayered = true, Order = 2 }, -- Gray Sweatpants with Sneakers
 			{ AssetId = 82740071505684, AccessoryType = Enum.AccessoryType.Face, IsLayered = false }, -- Light Blue Glasses
 			{ AssetId = 84186729432525, AccessoryType = Enum.AccessoryType.Hair, IsLayered = false }, -- brown curly boy hair (WhoseTrade), short curls
-			{ AssetId = 18167935068, AccessoryType = Enum.AccessoryType.Hat, IsLayered = false }, -- Black Sunglasses on Head (Rockerite Deluxe)
 		},
 		Face = 7699174, -- Silly Fun (Roblox)
 		Shirt = 4578364967, -- White T-Shirt (Redbury Studio), under the hoodie

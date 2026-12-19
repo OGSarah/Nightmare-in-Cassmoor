@@ -6,7 +6,8 @@
 --     zoomed-in view of Frostbite Hollow inside a round eyepiece. The hollow is
 --     too far away for Roblox to draw from the tree house, so the view is taken
 --     from the telescope's ViewFrom attribute (a spot inside the hollow, under
---     the gloom) looking at its Target. Move the mouse, drag, or use the right stick to look
+--     the gloom) looking at its Target: Evil Santa and Rudolph outside their
+--     lair, talking (see "What you see through the telescope" below). Move the mouse, drag, or use the right stick to look
 --     around; scroll, the +/- buttons or the bumpers to zoom; Space, the B button
 --     or the Back button to stop looking.
 --   * Tree house ladder: you climb up it like any ladder. Getting back on at
@@ -328,12 +329,224 @@ local function turnBy(dx: number, dy: number)
 	end
 end
 
+---------------------------------------------------------------------------
+-- What you see through the telescope: Evil Santa and Rudolph standing outside
+-- their lair, talking. Only you see them: they're copies of the lair giants
+-- (the real ones stay put), made when you start looking and removed when you
+-- stop. They stand at the telescope's SantaSpot and RudolphSpot attributes
+-- (CFrames on the ground, facing the way they look), take turns to talk in
+-- speech bubbles and fidget while they listen. Once Christmas is saved they're
+-- not there any more.
+---------------------------------------------------------------------------
+
+local SCENE_LINES = {
+	{ "Santa", "Ho... ho... ho. Any sign of those two boys?" },
+	{ "Rudolph", "Sniffing round the town, boss. I saw them by the old house." },
+	{ "Santa", "Let them come. Nobody outruns us on foot." },
+	{ "Rudolph", "Unless they find a snowmobile..." },
+	{ "Santa", "BAH! Don't even say it!" },
+	{ "Rudolph", "And if they light the candles up at the castle?" },
+	{ "Santa", "Then the nightmare really begins. Heh heh heh..." },
+	{ "Rudolph", "*snort* Hope they bring snacks." },
+	{ "Santa", "Quiet! Did you hear something? Back inside. NOW." },
+}
+local SCENE_HEIGHT = { Santa = 23, Rudolph = 20 }
+local LINE_TIME = 3.6 -- seconds per line, plus a little for long ones
+local LINE_GAP = 0.7
+
+type Actor = { model: Model, base: CFrame, mouth: BasePart?, mouthSize: Vector3?, talking: boolean }
+local scene: { actors: { [string]: Actor }, folder: Folder, alive: boolean }? = nil
+
+local function giantNamed(name: string): Model?
+	for _, giant in CollectionService:GetTagged("LairGiant") do
+		if giant:IsA("Model") and giant:GetAttribute("GiantName") == name then
+			return giant
+		end
+	end
+	return nil
+end
+
+local function copyGiant(name: string, spot: CFrame, parent: Instance): Actor?
+	local giant = giantNamed(name)
+	if not giant then
+		return nil
+	end
+	giant.Archivable = true
+	local copy = giant:Clone()
+	if not copy then
+		return nil
+	end
+	for _, item in copy:GetDescendants() do
+		if item:IsA("LuaSourceContainer") or item:IsA("ProximityPrompt") or item:IsA("Sound") or item:IsA("AudioPlayer") then
+			item:Destroy()
+		end
+	end
+	for _, item in { copy, unpack(copy:GetDescendants()) } do
+		for _, tag in item:GetTags() do
+			item:RemoveTag(tag)
+		end
+		if item:IsA("BasePart") then
+			item.Anchored = true
+			item.CanCollide = false
+			item.CanQuery = false
+			item.CanTouch = false
+		end
+	end
+	copy.Name = "Telescope_" .. name
+	local _, size = copy:GetBoundingBox()
+	copy:ScaleTo(copy:GetScale() * SCENE_HEIGHT[name] / size.Y)
+	copy:PivotTo(spot)
+	-- stand on the ground: put the bottom of the model at the spot
+	local box, boxSize = copy:GetBoundingBox()
+	copy:PivotTo(copy:GetPivot() + Vector3.new(0, spot.Y - (box.Y - boxSize.Y / 2), 0))
+	local mouth = copy:FindFirstChild("Mouth")
+	copy.Parent = parent
+	return {
+		model = copy,
+		base = copy:GetPivot(),
+		mouth = if mouth and mouth:IsA("BasePart") then mouth else nil,
+		mouthSize = if mouth and mouth:IsA("BasePart") then mouth.Size else nil,
+		talking = false,
+	}
+end
+
+local function bubble(actor: Actor, text: string): BillboardGui
+	local head = actor.model:FindFirstChild("Head") :: BasePart?
+	local board = Instance.new("BillboardGui")
+	board.Name = "Speech"
+	board.Adornee = head or actor.model.PrimaryPart
+	board.Size = UDim2.fromScale(14, 4.5) -- in studs, so it zooms with the telescope
+	-- above Santa's hat, and above the tips of Rudolph's antlers
+	board.StudsOffsetWorldSpace = Vector3.new(0, if actor.model.Name == "Telescope_Rudolph" then 11 else 7, 0)
+	board.LightInfluence = 0
+	board.MaxDistance = 1000
+	local panel = Instance.new("TextLabel")
+	panel.Size = UDim2.fromScale(1, 1)
+	panel.BackgroundColor3 = Color3.fromRGB(250, 244, 230)
+	panel.BackgroundTransparency = 0.05
+	panel.TextColor3 = Color3.fromRGB(110, 14, 14)
+	panel.Font = FONT
+	panel.TextScaled = true
+	panel.TextWrapped = true
+	panel.Text = text
+	panel.Parent = board
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0.25, 0)
+	corner.Parent = panel
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft = UDim.new(0.05, 0)
+	pad.PaddingRight = UDim.new(0.05, 0)
+	pad.PaddingTop = UDim.new(0.1, 0)
+	pad.PaddingBottom = UDim.new(0.1, 0)
+	pad.Parent = panel
+	local stroke = Instance.new("UIStroke")
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke.Color = Color3.fromRGB(110, 14, 14)
+	stroke.Thickness = 3
+	stroke.Parent = panel
+	board.Parent = actor.model
+	return board
+end
+
+local function stopScene()
+	local current = scene
+	if not current then
+		return
+	end
+	scene = nil
+	current.alive = false
+	current.folder:Destroy()
+end
+
+local function startScene(model: Model)
+	stopScene()
+	if workspace:GetAttribute("ChristmasSaved") == true then
+		return
+	end
+	local santaSpot = model:GetAttribute("SantaSpot")
+	local rudolphSpot = model:GetAttribute("RudolphSpot")
+	if typeof(santaSpot) ~= "CFrame" or typeof(rudolphSpot) ~= "CFrame" then
+		return
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "Telescope_Scene"
+	folder.Parent = workspace
+	local santa = copyGiant("Santa", santaSpot, folder)
+	local rudolph = copyGiant("Rudolph", rudolphSpot, folder)
+	if not (santa and rudolph) then
+		folder:Destroy()
+		return
+	end
+	-- Rudolph's nose lights up the pair in the dark
+	local nose = rudolph.model:FindFirstChild("Nose")
+	if nose and nose:IsA("BasePart") then
+		local glow = Instance.new("PointLight")
+		glow.Color = Color3.fromRGB(255, 40, 30)
+		glow.Range = 12
+		glow.Brightness = 0.8
+		glow.Parent = nose
+	end
+	local current = { actors = { Santa = santa, Rudolph = rudolph }, folder = folder, alive = true }
+	scene = current
+
+	-- moving: the talker leans in, bobs and works its mouth; the listener
+	-- breathes and now and then nods
+	local start = os.clock()
+	local moving
+	moving = RunService.RenderStepped:Connect(function()
+		if not current.alive then
+			moving:Disconnect()
+			return
+		end
+		local t = os.clock() - start
+		for name, actor in current.actors do
+			local phase = if name == "Santa" then 0 else 1.7
+			local lean, turn, bob
+			if actor.talking then
+				lean = math.rad(4) + math.sin(t * 7 + phase) * math.rad(2.5)
+				turn = math.sin(t * 2.3 + phase) * math.rad(6)
+				bob = math.abs(math.sin(t * 7 + phase)) * 0.3
+			else
+				lean = math.sin(t * 1.4 + phase) * math.rad(1) + math.max(0, math.sin(t * 0.9 + phase) - 0.85) * math.rad(18)
+				turn = math.sin(t * 0.6 + phase) * math.rad(3)
+				bob = math.sin(t * 1.4 + phase) * 0.08
+			end
+			actor.model:PivotTo(actor.base * CFrame.new(0, bob, 0) * CFrame.Angles(-lean, turn, 0))
+			if actor.mouth and actor.mouthSize then
+				local open = if actor.talking then 1 + math.abs(math.sin(t * 11)) * 1.6 else 1
+				actor.mouth.Size = Vector3.new(actor.mouthSize.X, actor.mouthSize.Y * open, actor.mouthSize.Z)
+			end
+		end
+	end)
+
+	-- talking: take turns, line after line, round and round
+	task.spawn(function()
+		task.wait(0.8)
+		while current.alive do
+			for _, line in SCENE_LINES do
+				if not current.alive then
+					return
+				end
+				local actor = current.actors[line[1]]
+				actor.talking = true
+				local board = bubble(actor, line[2])
+				task.wait(LINE_TIME + #line[2] * 0.02)
+				actor.talking = false
+				board:Destroy()
+				task.wait(LINE_GAP)
+			end
+			task.wait(3)
+		end
+	end)
+end
+
 local function stopLooking()
 	local current = view
 	if not current then
 		return
 	end
 	view = nil
+	stopScene()
 	if renderConnection then
 		renderConnection:Disconnect()
 		renderConnection = nil
@@ -401,6 +614,7 @@ local function startLooking(model: Model)
 		atmosphere.Haze = 0
 	end
 	camera.CameraType = Enum.CameraType.Scriptable
+	startScene(model)
 	updateScopeHint()
 	scopeGui.Enabled = true
 	context.Enabled = true
