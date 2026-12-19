@@ -4,8 +4,8 @@
 --   PortalId (string), LinksTo (string): the PortalId of the portal you come out of
 --   Surface: the swirling disc you walk through (a Cylinder part)
 --   Exit: an Attachment on the ground in front of the ring, facing away from it
--- There is one in the hayloft of the farm barn and one in the gravel clearing in
--- front of Frostbite Hollow, linked to each other, and one in the Elysian Fields
+-- There is one in the hayloft of the farm barn and one in a hidden grove deep in
+-- the woods of Frostbite Hollow, linked to each other, and one in the Elysian Fields
 -- linked to one beside the Underworld Gate pool.
 -- A portal with an Enabled attribute of false is dark and can't be used (the
 -- Underworld Gate's, until the gate is opened; see Underworld).
