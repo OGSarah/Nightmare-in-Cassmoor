@@ -80,6 +80,17 @@ local PLACES: { PlaceSpec } = {
 		},
 	},
 	{
+		id = "vet_clinic",
+		minor = true,
+		name = "Animal Clinic",
+		region = { 30, -572, 120, -476 },
+		label = { 80, -470 },
+		shapes = {
+			{ kind = "lot", from = "Vet_Clinic.Lot.Parking_Lot" },
+			{ kind = "building", from = "Vet_Clinic.Building" },
+		},
+	},
+	{
 		id = "fox_hollow_road",
 		name = "Fox Hollow Road",
 		region = { -1160, -190, -640, 830 },
@@ -334,6 +345,17 @@ local PLACES: { PlaceSpec } = {
 			{ kind = "lot", from = "Houses.Log_Cabin.Front_Yard" },
 			{ kind = "building", from = "Houses.Log_Cabin.Log_Walls" },
 			{ kind = "building", from = "Houses.Log_Cabin.Porch" },
+		},
+	},
+	{
+		id = "doctors_office",
+		minor = true,
+		name = "Doctor's Office",
+		region = { 14, 925, 100, 1040 },
+		label = { 64, 925 },
+		shapes = {
+			{ kind = "lot", from = "Doctor_Office.Lot.Parking_Lot" },
+			{ kind = "building", from = "Doctor_Office.Building" },
 		},
 	},
 	{
