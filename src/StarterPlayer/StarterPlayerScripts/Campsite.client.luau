@@ -7,7 +7,8 @@
 --     too far away for Roblox to draw from the tree house, so the view is taken
 --     from the telescope's ViewFrom attribute (a spot inside the hollow, under
 --     the gloom) looking at its Target: Evil Santa and Rudolph outside their
---     lair, talking (see "What you see through the telescope" below). Move the mouse, drag, or use the right stick to look
+--     lair, talking, then going back inside (see "What you see through the
+--     telescope" below). Move the mouse, drag, or use the right stick to look
 --     around; scroll, the +/- buttons or the bumpers to zoom; Space, the B button
 --     or the Back button to stop looking.
 --   * Tree house ladder: you climb up it like any ladder. Getting back on at
@@ -335,27 +336,128 @@ end
 -- (the real ones stay put), made when you start looking and removed when you
 -- stop. They stand at the telescope's SantaSpot and RudolphSpot attributes
 -- (CFrames on the ground, facing the way they look), take turns to talk in
--- speech bubbles and fidget while they listen. Once Christmas is saved they're
--- not there any more.
+-- speech bubbles and fidget while they listen. There are three conversations:
+-- each time you look you get the next one. When it's over they walk back into
+-- the lair: the lair door swings open (for you only, unless it's open already),
+-- they go in one after the other, and it shuts behind them. Once Christmas is
+-- saved they're not there any more.
 ---------------------------------------------------------------------------
 
-local SCENE_LINES = {
-	{ "Santa", "Ho... ho... ho. Any sign of those two boys?" },
-	{ "Rudolph", "Sniffing round the town, boss. I saw them by the old house." },
-	{ "Santa", "Let them come. Nobody outruns us on foot." },
-	{ "Rudolph", "Unless they find a snowmobile..." },
-	{ "Santa", "BAH! Don't even say it!" },
-	{ "Rudolph", "And if they light the candles up at the castle?" },
-	{ "Santa", "Then the nightmare really begins. Heh heh heh..." },
-	{ "Rudolph", "*snort* Hope they bring snacks." },
-	{ "Santa", "Quiet! Did you hear something? Back inside. NOW." },
+local SCENE_CONVERSATIONS = {
+	{
+		{ "Santa", "Ho... ho... ho. Any sign of those two boys?" },
+		{ "Rudolph", "Sniffing round the town, boss. I saw them by the old house." },
+		{ "Santa", "Let them come. Nobody outruns us on foot." },
+		{ "Rudolph", "Unless they find a snowmobile..." },
+		{ "Santa", "BAH! Don't even say it!" },
+		{ "Rudolph", "And if they light the candles up at the castle?" },
+		{ "Santa", "Then the nightmare really begins. Heh heh heh..." },
+		{ "Rudolph", "*snort* Hope they bring snacks." },
+		{ "Santa", "Quiet! Did you hear something? Back inside. NOW." },
+	},
+	{
+		{ "Rudolph", "Boss, the elves won't stop wailing. They want to go home." },
+		{ "Santa", "Home? HA! There's no more Christmas. Not ever." },
+		{ "Rudolph", "Bad news though. Those boys have got the black book." },
+		{ "Santa", "WHAT?! Then they'll know about the candles!" },
+		{ "Rudolph", "Relax. I hid the candles all over town." },
+		{ "Santa", "Good. They'll never find them all. Ho... ho... ho..." },
+		{ "Rudolph", "And the lighter? Where did you put the lighter?" },
+		{ "Santa", "...Where did YOU put it?" },
+		{ "Rudolph", "Uh oh." },
+		{ "Santa", "Inside! We're turning the whole lair upside down!" },
+	},
+	{
+		{ "Santa", "Rudolph. Your nose. Turn it DOWN. The whole town can see us." },
+		{ "Rudolph", "I can't turn it down, boss. It's a nose." },
+		{ "Santa", "Then put a sock on it!" },
+		{ "Rudolph", "Last time I did that I walked into a tree." },
+		{ "Santa", "Hmph. If those boys come knocking, we'll be ready." },
+		{ "Rudolph", "They're sneaky ones. Smart kids." },
+		{ "Santa", "Not smart enough. Ho... ho... HO!" },
+		{ "Rudolph", "Brrr. It's freezing out here. Can we go in?" },
+		{ "Santa", "Fine. Inside. And wipe your hooves." },
+	},
 }
+local nextConversation = 1 -- each look plays the next one, round and round
 local SCENE_HEIGHT = { Santa = 23, Rudolph = 20 }
 local LINE_TIME = 3.6 -- seconds per line, plus a little for long ones
 local LINE_GAP = 0.7
+local WALK_SPEED = 7 -- studs a second, going back inside
+-- the way in: the landing in front of the lair door, then down the tunnel
+-- behind it (out of sight once the door shuts)
+local DOOR_FRONT = Vector3.new(0, 0, 3346)
+local TUNNEL_END = Vector3.new(0, 0, 3378)
+local DOOR_SWING = TweenInfo.new(1.4, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
 
-type Actor = { model: Model, base: CFrame, mouth: BasePart?, mouthSize: Vector3?, talking: boolean }
-local scene: { actors: { [string]: Actor }, folder: Folder, alive: boolean }? = nil
+type Actor = {
+	model: Model,
+	base: CFrame,
+	lift: number, -- how far the pivot is above the feet
+	mouth: BasePart?,
+	mouthSize: Vector3?,
+	talking: boolean,
+	path: { Vector3 }?, -- where it's walking to, one point after another
+}
+type DoorLeaf = { part: BasePart, closed: CFrame, open: CFrame, prompt: ProximityPrompt?, tween: Tween? }
+local scene: { actors: { [string]: Actor }, folder: Folder, alive: boolean, door: { DoorLeaf }? }? = nil
+
+-- The ground on the way in: the landing, then the step up into the tunnel.
+local function floorAt(z: number): number
+	return if z < 3352 then 96.4 else 97.4
+end
+
+-- Whether the server has the lair door open: its prompt says "Close" then.
+local function serverDoorOpen(prompt: ProximityPrompt?): boolean
+	return prompt ~= nil and prompt.ActionText == "Close"
+end
+
+-- The lair door's leaves, if the door is shut (so the giants can open it).
+-- Only for you: the server never hears about it, and the door is put back the
+-- way the server has it when they're inside.
+local function shutLairDoor(): { DoorLeaf }?
+	local leaves = {}
+	for _, door in CollectionService:GetTagged("LairDoor") do
+		local prompt = door:FindFirstChildWhichIsA("ProximityPrompt", true)
+		if serverDoorOpen(prompt) then
+			return nil -- it's open already (someone's been in, or the giants are out)
+		end
+		for _, child in door:GetChildren() do
+			local leaf = child:IsA("Model") and child:FindFirstChild("Leaf")
+			if leaf and leaf:IsA("BasePart") then
+				local side = leaf:GetAttribute("HingeSide") or 1
+				local angle = math.rad(leaf:GetAttribute("OpenAngle") or 90)
+				local closed = leaf.CFrame
+				local hinge = closed * CFrame.new(side * leaf.Size.X / 2, 0, 0)
+				local open = hinge * CFrame.Angles(0, angle, 0) * hinge:ToObjectSpace(closed)
+				table.insert(leaves, { part = leaf, closed = closed, open = open, prompt = prompt })
+			end
+		end
+	end
+	return if #leaves > 0 then leaves else nil
+end
+
+local function swingDoor(leaves: { DoorLeaf }, open: boolean)
+	for _, leaf in leaves do
+		if leaf.tween then
+			leaf.tween:Cancel()
+		end
+		leaf.tween = TweenService:Create(leaf.part, DOOR_SWING, { CFrame = if open then leaf.open else leaf.closed })
+		leaf.tween:Play()
+	end
+end
+
+-- Puts the door back the way the server has it (someone may have opened it
+-- for real while the giants were going in).
+local function restoreDoor(leaves: { DoorLeaf })
+	for _, leaf in leaves do
+		if leaf.tween then
+			leaf.tween:Cancel()
+			leaf.tween = nil
+		end
+		leaf.part.CFrame = if serverDoorOpen(leaf.prompt) then leaf.open else leaf.closed
+	end
+end
 
 local function giantNamed(name: string): Model?
 	for _, giant in CollectionService:GetTagged("LairGiant") do
@@ -404,6 +506,7 @@ local function copyGiant(name: string, spot: CFrame, parent: Instance): Actor?
 	return {
 		model = copy,
 		base = copy:GetPivot(),
+		lift = copy:GetPivot().Y - spot.Y,
 		mouth = if mouth and mouth:IsA("BasePart") then mouth else nil,
 		mouthSize = if mouth and mouth:IsA("BasePart") then mouth.Size else nil,
 		talking = false,
@@ -456,6 +559,9 @@ local function stopScene()
 	scene = nil
 	current.alive = false
 	current.folder:Destroy()
+	if current.door then
+		restoreDoor(current.door)
+	end
 end
 
 local function startScene(model: Model)
@@ -486,14 +592,17 @@ local function startScene(model: Model)
 		glow.Brightness = 0.8
 		glow.Parent = nose
 	end
-	local current = { actors = { Santa = santa, Rudolph = rudolph }, folder = folder, alive = true }
+	local current: any = { actors = { Santa = santa, Rudolph = rudolph }, folder = folder, alive = true }
 	scene = current
+	local lines = SCENE_CONVERSATIONS[nextConversation]
+	nextConversation = nextConversation % #SCENE_CONVERSATIONS + 1
 
 	-- moving: the talker leans in, bobs and works its mouth; the listener
-	-- breathes and now and then nods
+	-- breathes and now and then nods; walking, they turn the way they're going
+	-- and plod along
 	local start = os.clock()
 	local moving
-	moving = RunService.RenderStepped:Connect(function()
+	moving = RunService.RenderStepped:Connect(function(dt)
 		if not current.alive then
 			moving:Disconnect()
 			return
@@ -501,6 +610,24 @@ local function startScene(model: Model)
 		local t = os.clock() - start
 		for name, actor in current.actors do
 			local phase = if name == "Santa" then 0 else 1.7
+			local path = actor.path
+			if path and path[1] then
+				local here = actor.base.Position
+				local goal = Vector3.new(path[1].X, here.Y, path[1].Z)
+				local step = WALK_SPEED * dt
+				local offset = goal - here
+				local nextPos = if offset.Magnitude <= step then goal else here + offset.Unit * step
+				if offset.Magnitude <= step then
+					table.remove(path, 1)
+				end
+				nextPos = Vector3.new(nextPos.X, floorAt(nextPos.Z) + actor.lift, nextPos.Z)
+				local facing = if offset.Magnitude > 0.05 then CFrame.lookAt(here, here + offset) else actor.base
+				local turned = actor.base.Rotation:Lerp(facing.Rotation, math.min(1, dt * 5))
+				actor.base = turned + nextPos
+				local stride = math.sin(t * 9 + phase)
+				actor.model:PivotTo(actor.base * CFrame.new(0, math.abs(stride) * 0.6, 0) * CFrame.Angles(0, 0, stride * math.rad(4)))
+				continue
+			end
 			local lean, turn, bob
 			if actor.talking then
 				lean = math.rad(4) + math.sin(t * 7 + phase) * math.rad(2.5)
@@ -519,23 +646,58 @@ local function startScene(model: Model)
 		end
 	end)
 
-	-- talking: take turns, line after line, round and round
+	-- talking: take turns, line after line; then back inside, Rudolph first,
+	-- and the door shuts behind them
+	local function walkIn(actor: Actor)
+		actor.path = { DOOR_FRONT, TUNNEL_END }
+	end
+	local function inside(actor: Actor): boolean
+		return actor.path ~= nil and #actor.path == 0
+	end
 	task.spawn(function()
 		task.wait(0.8)
-		while current.alive do
-			for _, line in SCENE_LINES do
-				if not current.alive then
-					return
-				end
-				local actor = current.actors[line[1]]
-				actor.talking = true
-				local board = bubble(actor, line[2])
-				task.wait(LINE_TIME + #line[2] * 0.02)
-				actor.talking = false
-				board:Destroy()
-				task.wait(LINE_GAP)
+		for _, line in lines do
+			if not current.alive then
+				return
 			end
-			task.wait(3)
+			local actor = current.actors[line[1]]
+			actor.talking = true
+			local board = bubble(actor, line[2])
+			task.wait(LINE_TIME + #line[2] * 0.02)
+			actor.talking = false
+			board:Destroy()
+			task.wait(LINE_GAP)
+		end
+		if not current.alive then
+			return
+		end
+		current.door = shutLairDoor()
+		if current.door then
+			swingDoor(current.door, true)
+			task.wait(DOOR_SWING.Time * 0.6)
+		end
+		walkIn(rudolph)
+		task.wait(1.6)
+		walkIn(santa)
+		while current.alive and not (inside(santa) and inside(rudolph)) do
+			task.wait(0.1)
+		end
+		if not current.alive then
+			return
+		end
+		if current.door then
+			-- (if someone opened the real door meanwhile, it stays open)
+			swingDoor(current.door, serverDoorOpen(current.door[1].prompt))
+			task.wait(DOOR_SWING.Time + 0.1)
+			if not current.alive then
+				return
+			end
+			restoreDoor(current.door)
+			current.door = nil
+		end
+		-- they're in: nothing more to see out here
+		for _, actor in current.actors do
+			actor.model:Destroy()
 		end
 	end)
 end
