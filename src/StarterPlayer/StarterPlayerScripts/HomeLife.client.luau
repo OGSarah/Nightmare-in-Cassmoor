@@ -9,7 +9,7 @@
 --     plaque and moves its mouth along, the same for everyone. The parts named
 --     "Fish_*" turn with the head, "Jaw" opens and shuts and "Tail" flaps, around
 --     the HeadHinge, JawHinge and TailHinge attachments in the plaque.
---   * Pet snake: Logan's corn snake (a Model tagged "PetSnake") sways gently in
+--   * Pet snake: Logan's corn snake Elmer (a Model tagged "PetSnake") sways gently in
 --     its tank and flicks its tongue every few seconds. Its body is "Seg_N" and
 --     "Joint_N" parts (1 behind the head), plus "Head", "Head_Eye", "Tongue" and
 --     "Tongue_Fork".
